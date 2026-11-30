@@ -189,3 +189,5 @@ npm test           # ng test (Vitest, watch mode); CI uses: npm test -- --watch=
 ```
 
 Use `npx ng generate ...` for new components/services — the Angular CLI isn't installed globally as `ng`.
+
+E2E specs live in `tests/e2e/` (`npx playwright test`; setup and port rules in `@context/foundation/test-stack.md`). They share `tests/e2e/helpers/`: `session.ts` (`emptyStorageState`, `nearbyGeolocation`, `openFreshPage`, `register`, and `logIn`, which fails on the first rejected login instead of retrying into the 5-attempt lockout) and `sightings.ts` (`apiResponse`, `reportSighting`, which fills the report form, optionally with a photo, and returns the path, id and create response). A new spec uses these instead of its own copies.

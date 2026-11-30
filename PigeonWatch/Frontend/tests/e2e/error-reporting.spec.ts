@@ -1,11 +1,9 @@
 import { test, expect } from '@playwright/test';
+import { nearbyGeolocation } from './helpers/session';
 
 const allowedKeys = ['kind', 'context', 'httpStatus', 'errorName', 'traceId', 'route', 'sessionId'];
 
-test.use({
-  geolocation: { latitude: 52.07, longitude: 19.48 },
-  permissions: ['geolocation'],
-});
+test.use(nearbyGeolocation);
 
 test('an unexpected nearby failure shows a reference and reports it with the same trace id', async ({
   page,

@@ -1,76 +1,9 @@
-import { test, expect, type Browser, type Page, type Response } from '@playwright/test';
-
-const emptyStorageState = { cookies: [], origins: [] };
-
-const apiResponse = (page: Page, method: string, path: RegExp): Promise<Response> =>
-  page.waitForResponse(
-    (response) =>
-      path.test(new URL(response.url()).pathname) && response.request().method() === method,
-  );
-
-const openFreshPage = async (browser: Browser, baseURL: string | undefined): Promise<Page> => {
-  const context = await browser.newContext({
-    baseURL,
-    storageState: emptyStorageState,
-    geolocation: { latitude: 52.07, longitude: 19.48 },
-    permissions: ['geolocation'],
-  });
-
-  return context.newPage();
-};
-
-const register = async (page: Page, email: string, displayName: string, password: string) => {
-  await page.goto('/register');
-  await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Display name').fill(displayName);
-  await page.getByLabel('Password', { exact: true }).fill(password);
-  await page.getByLabel('Confirm password').fill(password);
-  await page.getByRole('button', { name: 'Create account' }).click();
-  await expect(page.getByRole('banner').getByRole('button')).toBeVisible();
-};
-
-const loginRejectedText = /Invalid email or password\.|Too many failed attempts\./;
-
-const logIn = async (page: Page, email: string, password: string): Promise<string[]> => {
-  const general = apiResponse(page, 'GET', /\/configuration\/general$/);
-  const rejectedAlert = page.getByRole('alert').filter({ hasText: loginRejectedText });
-  const attempt: { rejection: string | null } = { rejection: null };
-
-  await page.goto('/login');
-  await expect(async () => {
-    if (attempt.rejection !== null) return;
-
-    await page.getByLabel('Email').fill('');
-    await page.getByLabel('Email').fill(email);
-    await page.getByLabel('Password', { exact: true }).fill('');
-    await page.getByLabel('Password', { exact: true }).fill(password);
-    await page.getByRole('button', { name: 'Log in' }).click();
-    await expect(async () => {
-      if (await rejectedAlert.isVisible()) {
-        attempt.rejection = (await rejectedAlert.innerText()).trim();
-
-        return;
-      }
-
-      expect(new URL(page.url()).pathname.startsWith('/login')).toBe(false);
-    }).toPass({ timeout: 5_000 });
-  }).toPass();
-
-  if (attempt.rejection !== null) {
-    throw new Error(
-      `The admin login was rejected ("${attempt.rejection}"). Check E2E_ADMIN_USERNAME and E2E_ADMIN_PASSWORD; after 5 failed logins the account is locked for 5 minutes.`,
-    );
-  }
-
-  await expect(page.getByRole('banner').getByRole('button')).toBeVisible();
-
-  const configuration = (await (await general).json()) as { currentUser: { roles: string[] } };
-
-  return configuration.currentUser.roles;
-};
+import { test, expect } from '@playwright/test';
+import { logIn, openFreshPage, register } from './helpers/session';
+import { apiResponse, reportSighting } from './helpers/sightings';
 
 const anyMarkerName = /, (Monitor|Needs help soon|Urgent)$/;
-const notAvailable ="This sighting doesn't exist or is no longer available.";
+const notAvailable = "This sighting doesn't exist or is no longer available.";
 const removedNotice = 'This sighting was removed by an admin.';
 
 test('an admin removes a reporter sighting so it leaves the map for a member and shows as Removed to the reporter, and restoring brings it back', async ({
@@ -97,7 +30,10 @@ test('an admin removes a reporter sighting so it leaves the map for a member and
   const member = await openFreshPage(browser, baseURL);
 
   try {
-    const adminRoles = await logIn(admin, adminEmail, adminPassword);
+    const general = apiResponse(admin, 'GET', /\/configuration\/general$/);
+    await logIn(admin, adminEmail, adminPassword, 'E2E_ADMIN_USERNAME and E2E_ADMIN_PASSWORD');
+    const adminRoles = ((await (await general).json()) as { currentUser: { roles: string[] } })
+      .currentUser.roles;
 
     expect(
       adminRoles,
@@ -106,23 +42,7 @@ test('an admin removes a reporter sighting so it leaves the map for a member and
 
     await register(reporter, `removal-reporter-${stamp}@example.test`, reporterName, password);
 
-    await reporter.goto('/sightings/new');
-    await expect(reporter.getByRole('heading', { name: 'Report a sighting' })).toBeVisible();
-    await reporter.getByRole('textbox', { name: 'Name (optional)' }).fill(birdName);
-    await reporter.getByRole('textbox', { name: 'Description' }).fill('Grey pigeon with a bent wing');
-    await reporter.getByRole('textbox', { name: 'Behaviour' }).fill('Walks but cannot fly');
-    await reporter.getByRole('combobox', { name: 'Status' }).click();
-    await reporter.getByRole('option', { name: 'Spotted' }).click();
-    await reporter.getByRole('combobox', { name: 'Criticality' }).click();
-    await reporter.getByRole('option', { name: 'Urgent' }).click();
-    await reporter.getByRole('button', { name: 'Use my location' }).click();
-    await expect(reporter.getByText('No location chosen yet.')).toBeHidden();
-    await reporter.getByRole('button', { name: 'Report sighting' }).click();
-    await reporter.waitForURL(/\/sightings\/[0-9a-f-]+$/);
-    await expect(reporter.getByRole('heading', { name: birdName })).toBeVisible();
-
-    const sightingPath = new URL(reporter.url()).pathname;
-    const sightingId = sightingPath.split('/').pop() ?? '';
+    const { path: sightingPath, id: sightingId } = await reportSighting(reporter, birdName);
 
     await admin.goto(sightingPath);
     await expect(admin.getByRole('heading', { name: birdName })).toBeVisible();
