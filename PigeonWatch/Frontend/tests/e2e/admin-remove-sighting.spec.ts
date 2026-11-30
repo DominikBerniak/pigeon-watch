@@ -29,18 +29,39 @@ const register = async (page: Page, email: string, displayName: string, password
   await expect(page.getByRole('banner').getByRole('button')).toBeVisible();
 };
 
+const loginRejectedText = /Invalid email or password\.|Too many failed attempts\./;
+
 const logIn = async (page: Page, email: string, password: string): Promise<string[]> => {
   const general = apiResponse(page, 'GET', /\/configuration\/general$/);
+  const rejectedAlert = page.getByRole('alert').filter({ hasText: loginRejectedText });
+  const attempt: { rejection: string | null } = { rejection: null };
 
   await page.goto('/login');
   await expect(async () => {
+    if (attempt.rejection !== null) return;
+
     await page.getByLabel('Email').fill('');
     await page.getByLabel('Email').fill(email);
     await page.getByLabel('Password', { exact: true }).fill('');
     await page.getByLabel('Password', { exact: true }).fill(password);
     await page.getByRole('button', { name: 'Log in' }).click();
-    await page.waitForURL((url) => !url.pathname.startsWith('/login'), { timeout: 5_000 });
+    await expect(async () => {
+      if (await rejectedAlert.isVisible()) {
+        attempt.rejection = (await rejectedAlert.innerText()).trim();
+
+        return;
+      }
+
+      expect(new URL(page.url()).pathname.startsWith('/login')).toBe(false);
+    }).toPass({ timeout: 5_000 });
   }).toPass();
+
+  if (attempt.rejection !== null) {
+    throw new Error(
+      `The admin login was rejected ("${attempt.rejection}"). Check E2E_ADMIN_USERNAME and E2E_ADMIN_PASSWORD; after 5 failed logins the account is locked for 5 minutes.`,
+    );
+  }
+
   await expect(page.getByRole('banner').getByRole('button')).toBeVisible();
 
   const configuration = (await (await general).json()) as { currentUser: { roles: string[] } };
@@ -48,7 +69,8 @@ const logIn = async (page: Page, email: string, password: string): Promise<strin
   return configuration.currentUser.roles;
 };
 
-const notAvailable = "This sighting doesn't exist or is no longer available.";
+const anyMarkerName = /, (Monitor|Needs help soon|Urgent)$/;
+const notAvailable ="This sighting doesn't exist or is no longer available.";
 const removedNotice = 'This sighting was removed by an admin.';
 
 test('an admin removes a reporter sighting so it leaves the map for a member and shows as Removed to the reporter, and restoring brings it back', async ({
@@ -139,6 +161,7 @@ test('an admin removes a reporter sighting so it leaves the map for a member and
     const hiddenItems = ((await (await hiddenNearby).json()) as { items: { id: string }[] }).items;
 
     expect(hiddenItems.map((item) => item.id)).not.toContain(sightingId);
+    await expect(member.getByRole('button', { name: anyMarkerName })).toHaveCount(hiddenItems.length);
     await expect(member.getByRole('button', { name: markerName })).toHaveCount(0);
 
     const restored = apiResponse(admin, 'POST', /\/sightings\/[0-9a-f-]+\/restore$/);

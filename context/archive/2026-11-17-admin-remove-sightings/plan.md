@@ -606,66 +606,66 @@ The `RemovedAt == null` predicate is added to the box and radius queries. Their 
 
 #### Automated
 
-- [x] 1.1 Solution builds with style rules — df5fd76
-- [x] 1.2 Architecture tests pass, including the ID key, audit columns, naming and registration rules for the new types — df5fd76
-- [x] 1.3 No pending model changes after the migration — df5fd76
-- [x] 1.4 Unit tests pass, including the new store and bootstrapper tests — df5fd76
-- [x] 1.5 Integration tests pass, including AdminRoleContractTests and the unchanged privacy sweep — df5fd76
+- [x] 1.1 Solution builds with style rules — ae6d1df
+- [x] 1.2 Architecture tests pass, including the ID key, audit columns, naming and registration rules for the new types — ae6d1df
+- [x] 1.3 No pending model changes after the migration — ae6d1df
+- [x] 1.4 Unit tests pass, including the new store and bootstrapper tests — ae6d1df
+- [x] 1.5 Integration tests pass, including AdminRoleContractTests and the unchanged privacy sweep — ae6d1df
 
 #### Manual
 
-- [x] 1.6 Configured admin sees roles ["Admin"] in general configuration against LocalDB; another account sees [] — df5fd76
-- [x] 1.7 API keeps serving with one logged Error when the bootstrap cannot reach the database — df5fd76
+- [x] 1.6 Configured admin sees roles ["Admin"] in general configuration against LocalDB; another account sees [] — ae6d1df
+- [x] 1.7 API keeps serving with one logged Error when the bootstrap cannot reach the database — ae6d1df
 
 ### Phase 2: Remove and restore endpoints (API)
 
 #### Automated
 
-- [x] 2.1 Solution builds — 7110820
-- [x] 2.2 Architecture tests pass, including the controller return-type rule for the two new actions — 7110820
-- [x] 2.3 No pending model changes — 7110820
-- [x] 2.4 Unit tests pass — 7110820
-- [x] 2.5 Integration tests pass, including SightingRemovalContractTests, EndpointCoverageTests, EndpointProtectionTests and PrivacySweepTests — 7110820
+- [x] 2.1 Solution builds — ae6d1df
+- [x] 2.2 Architecture tests pass, including the controller return-type rule for the two new actions — ae6d1df
+- [x] 2.3 No pending model changes — ae6d1df
+- [x] 2.4 Unit tests pass — ae6d1df
+- [x] 2.5 Integration tests pass, including SightingRemovalContractTests, EndpointCoverageTests, EndpointProtectionTests and PrivacySweepTests — ae6d1df
 
 #### Manual
 
-- [x] 2.6 DELETE as admin returns 200 with removedAt, as member 403 with one Warning; restore clears removedAt — 7110820
+- [x] 2.6 DELETE as admin returns 200 with removedAt, as member 403 with one Warning; restore clears removedAt — ae6d1df
 
 ### Phase 3: Visibility rules on every read and write path (API)
 
 #### Automated
 
-- [x] 3.1 Solution builds — 4b0f2b3
-- [x] 3.2 Architecture tests pass — 4b0f2b3
-- [x] 3.3 Unit tests pass, including the visibility provider and the service check-order tests — 4b0f2b3
-- [x] 3.4 Integration tests pass, including SightingRemovalVisibilityContractTests and the existing contract tests unchanged — 4b0f2b3
+- [x] 3.1 Solution builds — ae6d1df
+- [x] 3.2 Architecture tests pass — ae6d1df
+- [x] 3.3 Unit tests pass, including the visibility provider and the service check-order tests — ae6d1df
+- [x] 3.4 Integration tests pass, including SightingRemovalVisibilityContractTests and the existing contract tests unchanged — ae6d1df
 
 #### Manual
 
-- [x] 3.5 Removed sighting is gone for a second member, "no longer available" on its URL, still in the reporter's My sightings — 4b0f2b3
+- [x] 3.5 Removed sighting is gone for a second member, "no longer available" on its URL, still in the reporter's My sightings — ae6d1df
 
 ### Phase 4: SPA moderation UI
 
 #### Automated
 
-- [x] 4.1 Labels regenerate and the app and spec typechecks pass — 3882e51
-- [x] 4.2 All frontend specs pass, including label coverage, the kitchen sink and the new component specs — 3882e51
+- [x] 4.1 Labels regenerate and the app and spec typechecks pass — ae6d1df
+- [x] 4.2 All frontend specs pass, including label coverage, the kitchen sink and the new component specs — ae6d1df
 
 #### Manual
 
-- [x] 4.3 Admin remove and restore flow works on detail page and map — 3882e51
-- [x] 4.4 Reporter sees the Removed badge and a read-only detail page — 3882e51
-- [x] 4.5 Thread participant sees a read-only thread with the notice — 3882e51
-- [x] 4.6 Removed states render correctly in light and dark theme — 3882e51
+- [x] 4.3 Admin remove and restore flow works on detail page and map — ae6d1df
+- [x] 4.4 Reporter sees the Removed badge and a read-only detail page — ae6d1df
+- [x] 4.5 Thread participant sees a read-only thread with the notice — ae6d1df
+- [x] 4.6 Removed states render correctly in light and dark theme — ae6d1df
 
 ### Phase 5: E2E scenario and docs
 
 #### Automated
 
-- [x] 5.1 The new E2E spec passes against the local API and dev server — e001958
-- [x] 5.2 The full E2E suite still passes — e001958
+- [x] 5.1 The new E2E spec passes against the local API and dev server — ae6d1df
+- [x] 5.2 The full E2E suite still passes — ae6d1df
 
 #### Manual
 
-- [x] 5.3 Api and Frontend CLAUDE.md describe the role mechanism, visibility rule and admin test setup accurately — e001958
-- [ ] 5.4 Production App Service admin setting configured and the admin sees roles ["Admin"] after login
+- [x] 5.3 Api and Frontend CLAUDE.md describe the role mechanism, visibility rule and admin test setup accurately — ae6d1df
+- [x] 5.4 Production App Service admin setting configured and the admin sees roles ["Admin"] after login — ae6d1df
