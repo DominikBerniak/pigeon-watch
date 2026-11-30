@@ -1,16 +1,10 @@
-import { test, expect, type Page, type Response } from '@playwright/test';
+import { test, expect } from '@playwright/test';
+import { emptyStorageState, nearbyGeolocation, register } from './helpers/session';
+import { apiResponse, reportSighting } from './helpers/sightings';
 
-test.use({
-  geolocation: { latitude: 52.07, longitude: 19.48 },
-  permissions: ['geolocation'],
-  storageState: { cookies: [], origins: [] },
-});
+test.use({ ...nearbyGeolocation, storageState: emptyStorageState });
 
-const commentResponse = (page: Page, method: string): Promise<Response> =>
-  page.waitForResponse(
-    (response) =>
-      /\/comments(\/[0-9a-f-]+)?$/.test(response.url()) && response.request().method() === method,
-  );
+const commentPath = /\/comments(\/[0-9a-f-]+)?$/;
 
 test('a comment is posted at the top, an immediate edit hits the cooldown, and a confirmed delete leaves the placeholder', async ({
   page,
@@ -21,31 +15,9 @@ test('a comment is posted at the top, an immediate edit hits the cooldown, and a
   const commentText = `Still under the bench at ${stamp}`;
   const password = `E2e-${stamp}-Aa1!`;
 
-  await page.goto('/register');
-  await page.getByLabel('Email').fill(`comment-${stamp}@example.test`);
-  await page.getByLabel('Display name').fill(displayName);
-  await page.getByLabel('Password', { exact: true }).fill(password);
-  await page.getByLabel('Confirm password').fill(password);
-  await page.getByRole('button', { name: 'Create account' }).click();
-  await expect(page.getByRole('banner').getByRole('button')).toBeVisible();
+  await register(page, `comment-${stamp}@example.test`, displayName, password);
 
-  await page.goto('/sightings/new');
-  await expect(page.getByRole('heading', { name: 'Report a sighting' })).toBeVisible();
-
-  await page.getByRole('textbox', { name: 'Name (optional)' }).fill(birdName);
-  await page.getByRole('textbox', { name: 'Description' }).fill('Grey pigeon with a bent wing');
-  await page.getByRole('textbox', { name: 'Behaviour' }).fill('Walks but cannot fly');
-  await page.getByRole('combobox', { name: 'Status' }).click();
-  await page.getByRole('option', { name: 'Spotted' }).click();
-  await page.getByRole('combobox', { name: 'Criticality' }).click();
-  await page.getByRole('option', { name: 'Urgent' }).click();
-  await page.getByRole('button', { name: 'Use my location' }).click();
-  await expect(page.getByText('No location chosen yet.')).toBeHidden();
-
-  await page.getByRole('button', { name: 'Report sighting' }).click();
-
-  await page.waitForURL(/\/sightings\/[0-9a-f-]+$/);
-  await expect(page.getByRole('heading', { name: birdName })).toBeVisible();
+  await reportSighting(page, birdName);
 
   const heading = page.getByRole('heading', { name: /^Comments/ });
   const toggle = page.getByRole('button', { name: 'Show comments' });
@@ -61,7 +33,7 @@ test('a comment is posted at the top, an immediate edit hits the cooldown, and a
 
   await page.getByRole('textbox', { name: 'Add a comment' }).fill(commentText);
 
-  const posted = commentResponse(page, 'POST');
+  const posted = apiResponse(page, 'POST', commentPath);
   await page.getByRole('button', { name: 'Post comment' }).click();
 
   expect((await posted).status()).toBe(201);
@@ -81,7 +53,7 @@ test('a comment is posted at the top, an immediate edit hits the cooldown, and a
   await expect(editField).toBeFocused();
   await editField.fill(`${commentText} (edited)`);
 
-  const edited = commentResponse(page, 'PUT');
+  const edited = apiResponse(page, 'PUT', commentPath);
   await first.getByRole('button', { name: 'Save' }).click();
 
   expect((await edited).status()).toBe(400);
@@ -100,7 +72,7 @@ test('a comment is posted at the top, an immediate edit hits the cooldown, and a
 
   await expect(dialog).toBeVisible();
 
-  const deleted = commentResponse(page, 'DELETE');
+  const deleted = apiResponse(page, 'DELETE', commentPath);
   await dialog.getByRole('button', { name: 'Delete comment' }).click();
 
   expect((await deleted).status()).toBe(200);

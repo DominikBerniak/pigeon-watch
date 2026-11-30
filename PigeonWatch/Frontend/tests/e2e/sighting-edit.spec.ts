@@ -1,33 +1,6 @@
-import { test, expect, type Browser, type Page, type Response } from '@playwright/test';
-
-const emptyStorageState = { cookies: [], origins: [] };
-
-const apiResponse = (page: Page, method: string, path: RegExp): Promise<Response> =>
-  page.waitForResponse(
-    (response) =>
-      path.test(new URL(response.url()).pathname) && response.request().method() === method,
-  );
-
-const openFreshPage = async (browser: Browser, baseURL: string | undefined): Promise<Page> => {
-  const context = await browser.newContext({
-    baseURL,
-    storageState: emptyStorageState,
-    geolocation: { latitude: 52.07, longitude: 19.48 },
-    permissions: ['geolocation'],
-  });
-
-  return context.newPage();
-};
-
-const register = async (page: Page, email: string, displayName: string, password: string) => {
-  await page.goto('/register');
-  await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Display name').fill(displayName);
-  await page.getByLabel('Password', { exact: true }).fill(password);
-  await page.getByLabel('Confirm password').fill(password);
-  await page.getByRole('button', { name: 'Create account' }).click();
-  await expect(page.getByRole('banner').getByRole('button')).toBeVisible();
-};
+import { test, expect } from '@playwright/test';
+import { openFreshPage, register } from './helpers/session';
+import { apiResponse, reportSighting } from './helpers/sightings';
 
 const lockedHint =
   "The description can't change any more because someone else has commented on this sighting or contacted you about it.";
@@ -52,22 +25,7 @@ test('another user comment locks the owner description while a status change sti
     await register(owner, `edit-owner-${stamp}@example.test`, ownerName, password);
     await register(commenter, `edit-commenter-${stamp}@example.test`, commenterName, password);
 
-    await owner.goto('/sightings/new');
-    await expect(owner.getByRole('heading', { name: 'Report a sighting' })).toBeVisible();
-    await owner.getByRole('textbox', { name: 'Name (optional)' }).fill(birdName);
-    await owner.getByRole('textbox', { name: 'Description' }).fill('Grey pigeon with a bent wing');
-    await owner.getByRole('textbox', { name: 'Behaviour' }).fill('Walks but cannot fly');
-    await owner.getByRole('combobox', { name: 'Status' }).click();
-    await owner.getByRole('option', { name: 'Spotted' }).click();
-    await owner.getByRole('combobox', { name: 'Criticality' }).click();
-    await owner.getByRole('option', { name: 'Urgent' }).click();
-    await owner.getByRole('button', { name: 'Use my location' }).click();
-    await expect(owner.getByText('No location chosen yet.')).toBeHidden();
-    await owner.getByRole('button', { name: 'Report sighting' }).click();
-    await owner.waitForURL(/\/sightings\/[0-9a-f-]+$/);
-    await expect(owner.getByRole('heading', { name: birdName })).toBeVisible();
-
-    const sightingPath = new URL(owner.url()).pathname;
+    const { path: sightingPath } = await reportSighting(owner, birdName);
     const editPath = `${sightingPath}/edit`;
     const ownerDescription = owner.getByRole('textbox', { name: 'Description' });
     const ownerFacts = owner.locator('.sighting-detail__facts');

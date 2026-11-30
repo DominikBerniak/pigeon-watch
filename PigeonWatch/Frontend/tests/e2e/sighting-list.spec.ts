@@ -1,10 +1,8 @@
 import { test, expect, type Page, type Response } from '@playwright/test';
+import { emptyStorageState, nearbyGeolocation, register } from './helpers/session';
+import { apiResponse, reportSighting } from './helpers/sightings';
 
-test.use({
-  geolocation: { latitude: 52.07, longitude: 19.48 },
-  permissions: ['geolocation'],
-  storageState: { cookies: [], origins: [] },
-});
+test.use({ ...nearbyGeolocation, storageState: emptyStorageState });
 
 interface SightingPageBody {
   items: { id: string }[];
@@ -12,10 +10,7 @@ interface SightingPageBody {
 }
 
 const listResponse = (page: Page): Promise<Response> =>
-  page.waitForResponse(
-    (response) =>
-      response.url().endsWith('/sightings/list') && response.request().method() === 'POST',
-  );
+  apiResponse(page, 'POST', /\/sightings\/list$/);
 
 const holds = async (response: Response, id: string): Promise<boolean> => {
   const body = (await response.json()) as SightingPageBody;
@@ -30,32 +25,9 @@ test('the list opened from the map shows the reported sighting and a no-match me
   const birdName = `List bird ${stamp}`;
   const password = `E2e-${stamp}-Aa1!`;
 
-  await page.goto('/register');
-  await page.getByLabel('Email').fill(`list-${stamp}@example.test`);
-  await page.getByLabel('Display name').fill(`List tester ${stamp}`);
-  await page.getByLabel('Password', { exact: true }).fill(password);
-  await page.getByLabel('Confirm password').fill(password);
-  await page.getByRole('button', { name: 'Create account' }).click();
-  await expect(page.getByRole('banner').getByRole('button')).toBeVisible();
+  await register(page, `list-${stamp}@example.test`, `List tester ${stamp}`, password);
 
-  await page.goto('/sightings/new');
-  await expect(page.getByRole('heading', { name: 'Report a sighting' })).toBeVisible();
-
-  await page.getByRole('textbox', { name: 'Name (optional)' }).fill(birdName);
-  await page.getByRole('textbox', { name: 'Description' }).fill('Grey pigeon with a bent wing');
-  await page.getByRole('textbox', { name: 'Behaviour' }).fill('Walks but cannot fly');
-  await page.getByRole('combobox', { name: 'Status' }).click();
-  await page.getByRole('option', { name: 'Spotted' }).click();
-  await page.getByRole('combobox', { name: 'Criticality' }).click();
-  await page.getByRole('option', { name: 'Urgent' }).click();
-  await page.getByRole('button', { name: 'Use my location' }).click();
-  await expect(page.getByText('No location chosen yet.')).toBeHidden();
-
-  await page.getByRole('button', { name: 'Report sighting' }).click();
-
-  await page.waitForURL(/\/sightings\/[0-9a-f-]+$/);
-  await expect(page.getByRole('heading', { name: birdName })).toBeVisible();
-  const sightingId = new URL(page.url()).pathname.split('/').pop() ?? '';
+  const { id: sightingId } = await reportSighting(page, birdName);
 
   await page.getByRole('link', { name: 'Back to map' }).click();
   await expect(page.getByRole('button', { name: `${birdName}, Urgent` })).toBeVisible();

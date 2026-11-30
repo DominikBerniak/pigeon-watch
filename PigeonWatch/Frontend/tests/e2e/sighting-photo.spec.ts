@@ -1,11 +1,9 @@
 import { test, expect } from '@playwright/test';
 import { join } from 'node:path';
+import { emptyStorageState, nearbyGeolocation, register } from './helpers/session';
+import { reportSighting } from './helpers/sightings';
 
-test.use({
-  geolocation: { latitude: 52.07, longitude: 19.48 },
-  permissions: ['geolocation'],
-  storageState: { cookies: [], origins: [] },
-});
+test.use({ ...nearbyGeolocation, storageState: emptyStorageState });
 
 const photoFixture = join(__dirname, 'fixtures', 'pigeon.jpg');
 
@@ -16,41 +14,12 @@ test('a sighting reported with a photo shows the photo on its detail page and a 
   const birdName = `Photo bird ${stamp}`;
   const password = `E2e-${stamp}-Aa1!`;
 
-  await page.goto('/register');
-  await page.getByLabel('Email').fill(`photo-${stamp}@example.test`);
-  await page.getByLabel('Display name').fill(`Photo tester ${stamp}`);
-  await page.getByLabel('Password', { exact: true }).fill(password);
-  await page.getByLabel('Confirm password').fill(password);
-  await page.getByRole('button', { name: 'Create account' }).click();
-  await expect(page.getByRole('banner').getByRole('button')).toBeVisible();
+  await register(page, `photo-${stamp}@example.test`, `Photo tester ${stamp}`, password);
 
-  await page.goto('/sightings/new');
-  await expect(page.getByRole('heading', { name: 'Report a sighting' })).toBeVisible();
+  const { created } = await reportSighting(page, birdName, { photo: photoFixture });
 
-  await page.getByRole('textbox', { name: 'Name (optional)' }).fill(birdName);
-  await page.getByRole('textbox', { name: 'Description' }).fill('Grey pigeon with a bent wing');
-  await page.getByRole('textbox', { name: 'Behaviour' }).fill('Walks but cannot fly');
-  await page.getByRole('combobox', { name: 'Status' }).click();
-  await page.getByRole('option', { name: 'Spotted' }).click();
-  await page.getByRole('combobox', { name: 'Criticality' }).click();
-  await page.getByRole('option', { name: 'Urgent' }).click();
-  await page.getByRole('button', { name: 'Use my location' }).click();
-  await expect(page.getByText('No location chosen yet.')).toBeHidden();
-
-  await page.locator('app-photo-picker input[type="file"]').setInputFiles(photoFixture);
-  await expect(page.getByRole('img', { name: 'Preview of the chosen photo' })).toBeVisible();
-
-  const created = page.waitForResponse(
-    (response) => response.url().endsWith('/sightings') && response.request().method() === 'POST',
-  );
-  await page.getByRole('button', { name: 'Report sighting' }).click();
-  const response = await created;
-
-  expect(response.status()).toBe(201);
-  expect(((await response.json()) as { hasPhoto: boolean }).hasPhoto).toBe(true);
-
-  await page.waitForURL(/\/sightings\/[0-9a-f-]+$/);
-  await expect(page.getByRole('heading', { name: birdName })).toBeVisible();
+  expect(created.status()).toBe(201);
+  expect(((await created.json()) as { hasPhoto: boolean }).hasPhoto).toBe(true);
 
   const photo = page.getByRole('img', { name: `Photo of ${birdName}` });
 
