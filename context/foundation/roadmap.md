@@ -3,7 +3,7 @@ project: PigeonWatch
 version: 1
 status: draft
 created: 2026-10-03
-updated: 2026-11-15
+updated: 2026-11-30
 prd_version: 2
 main_goal: speed
 top_blocker: decisions
@@ -51,7 +51,7 @@ Active members of the city pigeon/bird rescue community coordinate sightings of 
 | S-07 | comment-on-sighting         | add comments to a sighting                                                  | S-03          | FR-009, FR-019                 | done        |
 | S-08 | sighting-message-threads    | contact a sighting's owner and continue the conversation in a per-sighting thread | S-03    | FR-012, FR-013                 | done        |
 | S-09 | edit-own-sighting-with-lock | edit their own sighting, with a fixed location and the description locked once others engage | S-07, S-08 | FR-006                    | done |
-| S-10 | admin-remove-sightings      | (as admin) remove sightings                                                 | S-03          | FR-017                         | proposed |
+| S-10 | admin-remove-sightings      | (as admin) remove sightings                                                 | S-03          | FR-017                         | done        |
 | S-11 | admin-moderate-users        | (as admin) message, warn or ban users                                       | S-08, S-10    | FR-018                         | proposed |
 | S-12 | switch-ui-language          | switch the UI language between English and Polish, remembered in the browser | S-01         | FR-021                         | proposed |
 
@@ -218,7 +218,7 @@ Foundations below assume these are present and do NOT re-scaffold them.
 - **Unknowns:**
   - How is the single admin role assigned? — Owner: user. Block: no.
 - **Risk:** First introduction of the admin role; later admin slices reuse it.
-- **Status:** proposed
+- **Status:** done
 
 ### S-11: Admin moderates users
 
@@ -230,7 +230,7 @@ Foundations below assume these are present and do NOT re-scaffold them.
 - **Blockers:** —
 - **Unknowns:**
   - What do a warning and a ban do to the affected user, and how do they see it? — Owner: user. Block: no.
-- **Risk:** Admin messaging is the one permitted exception to the "contact only through a sighting" rule in `S-08`.
+- **Risk:** Admin messaging is the one permitted exception to the "contact only through a sighting" rule in `S-08`. From `S-10`: the Admin role is a token claim, so a ban or demotion that must act at once needs a per-request check; `SIGHTING.REMOVED_BY` is a restrict FK, so an admin who removed a sighting cannot be hard-deleted; the bootstrap never revokes the role.
 - **Status:** proposed
 
 ### S-12: Switch UI language
@@ -302,3 +302,4 @@ Foundations below assume these are present and do NOT re-scaffold them.
 - **S-07: user can add comments to a sighting, subject to the submission cooldown.** — Archived 2026-11-07 → `context/archive/2026-11-07-comment-on-sighting/`. Lesson: —.
 - **S-08: user can contact a sighting's owner and read and reply to plain-text messages grouped by sighting, without ever seeing the other person's contact details.** — Archived 2026-11-08 → `context/archive/2026-11-07-sighting-message-threads/`. Lesson: —.
 - **S-09: user can edit their own sighting (name, description, behaviour, criticality, photo) and change its status along the strict workflow; the location never changes after creation, and the description locks while another user has a visible comment or any message thread exists.** — Archived 2026-11-15 → `context/archive/2026-11-09-edit-own-sighting-with-lock/`. Lesson: —.
+- **S-10: as the admin, user can remove a sighting from the map and lists.** — Archived 2026-11-30 → `context/archive/2026-11-17-admin-remove-sightings/`. Lesson: —.
