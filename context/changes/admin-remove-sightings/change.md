@@ -3,7 +3,7 @@ change_id: admin-remove-sightings
 title: Admin remove sightings
 status: impl_reviewed
 created: 2026-11-17
-updated: 2026-11-27
+updated: 2026-11-30
 archived_at: null
 ---
 
