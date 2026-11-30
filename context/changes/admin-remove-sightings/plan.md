@@ -668,4 +668,4 @@ The `RemovedAt == null` predicate is added to the box and radius queries. Their 
 #### Manual
 
 - [x] 5.3 Api and Frontend CLAUDE.md describe the role mechanism, visibility rule and admin test setup accurately — e001958
-- [ ] 5.4 Production App Service admin setting configured and the admin sees roles ["Admin"] after login
+- [x] 5.4 Production App Service admin setting configured and the admin sees roles ["Admin"] after login — ae6d1df
