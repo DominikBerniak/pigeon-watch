@@ -20,6 +20,7 @@ public static class BusinessLogicServiceCollectionExtensions
         services.AddScoped<ISightingVisibilityProvider, SightingVisibilityProvider>();
         services.AddScoped<ISubmissionCooldownProvider, SubmissionCooldownProvider>();
         services.AddScoped<IUiResourceService, UiResourceService>();
+        services.AddScoped<IUserModerationService, UserModerationService>();
 
         return services;
     }

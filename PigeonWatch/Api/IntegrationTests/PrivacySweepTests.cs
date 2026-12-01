@@ -244,7 +244,7 @@ public sealed class PrivacySweepTests : IDisposable
         Guid commentId = await alice.CreateCommentAsync(sightingId, "Seen near the fountain", cancellationToken);
         Guid threadId = await bob.StartThreadAsync(sightingId, "I can help catch it", cancellationToken);
         await alice.ReplyAsync(sightingId, threadId, "Thank you, it is still there", cancellationToken);
-        FixtureContext context = new([alice.Email, bob.Email], [alice.DisplayName, bob.DisplayName], sightingId, commentId, threadId);
+        FixtureContext context = new([alice.Email, bob.Email], [alice.DisplayName, bob.DisplayName], sightingId, commentId, threadId, bob.Id);
 
         return new SweepWorld(alice, bob, context);
     }

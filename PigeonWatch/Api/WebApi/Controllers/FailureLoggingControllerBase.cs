@@ -50,6 +50,13 @@ public abstract class FailureLoggingControllerBase(ILogger logger) : ControllerB
         return NotFound();
     }
 
+    protected NotFoundResult NotFoundForUser(Guid userId)
+    {
+        logger.LogInformation("User {TargetUserId} was not found", userId);
+
+        return NotFound();
+    }
+
     protected StatusCodeResult ForbiddenForNonAuthor()
     {
         logger.LogWarning("Request rejected because the current user is not the author on {Route}", GetRoute());

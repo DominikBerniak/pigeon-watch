@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using PigeonWatch.BusinessObjects;
+using PigeonWatch.WebApi.Filters;
 using PigeonWatch.WebApi.Mappers;
 using PigeonWatch.WebApi.ModelBinding;
 using PigeonWatch.WebApi.ViewModelCreators;
@@ -31,6 +32,9 @@ public static class WebApiServiceCollectionExtensions
         services.AddScoped<ISightingViewModelCreator, SightingViewModelCreator>();
         services.AddScoped<ISightingCommentViewModelCreator, SightingCommentViewModelCreator>();
         services.AddScoped<ISightingThreadViewModelCreator, SightingThreadViewModelCreator>();
+        services.AddScoped<IUserBanStateViewModelCreator, UserBanStateViewModelCreator>();
+
+        services.Configure<MvcOptions>(options => options.Filters.Add<BanGateFilter>(BanGateFilter.FilterOrder));
 
         services.PostConfigure<MvcOptions>(options =>
         {

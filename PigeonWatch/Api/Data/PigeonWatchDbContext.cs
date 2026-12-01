@@ -20,6 +20,8 @@ public class PigeonWatchDbContext(DbContextOptions<PigeonWatchDbContext> options
 
     internal DbSet<UserRoleEntity> UserRoles => Set<UserRoleEntity>();
 
+    internal DbSet<UserBanEntity> UserBans => Set<UserBanEntity>();
+
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
         configurationBuilder.Conventions.Add(_ => new UpperSnakeCaseNamingConvention());
@@ -121,6 +123,25 @@ public class PigeonWatchDbContext(DbContextOptions<PigeonWatchDbContext> options
                 .HasForeignKey(e => e.RoleId)
                 .OnDelete(DeleteBehavior.Restrict);
             entity.HasIndex(e => new { e.UserId, e.RoleId }).IsUnique();
+        });
+
+        modelBuilder.Entity<UserBanEntity>(entity =>
+        {
+            entity.ToTable("UserBan");
+            entity.HasKey(e => e.Id);
+            entity.HasOne<UserAccountEntity>()
+                .WithMany()
+                .HasForeignKey(e => e.UserId)
+                .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<UserAccountEntity>()
+                .WithMany()
+                .HasForeignKey(e => e.BannedBy)
+                .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<UserAccountEntity>()
+                .WithMany()
+                .HasForeignKey(e => e.LiftedBy)
+                .OnDelete(DeleteBehavior.Restrict);
+            entity.HasIndex(e => new { e.UserId, e.LiftedAt, e.EndsAt });
         });
     }
 }

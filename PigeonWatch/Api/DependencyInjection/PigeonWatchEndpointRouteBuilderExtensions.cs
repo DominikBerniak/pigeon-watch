@@ -1,10 +1,14 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.Data;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Primitives;
+using PigeonWatch.BusinessLogic.Services;
+using PigeonWatch.BusinessObjects;
 using PigeonWatch.Data.Identity;
 using PigeonWatch.WebApi.RateLimiting;
 
@@ -16,6 +20,8 @@ public static class PigeonWatchEndpointRouteBuilderExtensions
     {
         string[] exposedIdentityRoutes = ["auth/login", "auth/refresh"];
         string[] cookieFlags = ["useCookies", "useSessionCookies"];
+        const string loginRoute = "auth/login";
+        const string bannedDetail = "Banned";
 
         RouteGroupBuilder authGroup = endpoints
             .MapGroup("auth")
@@ -23,9 +29,6 @@ public static class PigeonWatchEndpointRouteBuilderExtensions
 
         authGroup.AddEndpointFilter(async (invocationContext, next) =>
         {
-            object? result = await next(invocationContext);
-            object? inner = result is INestedHttpResult nested ? nested.Result : result;
-
             HttpContext httpContext = invocationContext.HttpContext;
             string route = string.Join(
                 '/',
@@ -33,7 +36,38 @@ public static class PigeonWatchEndpointRouteBuilderExtensions
                     .Split('/', StringSplitOptions.RemoveEmptyEntries));
 
             if (!exposedIdentityRoutes.Contains(route, StringComparer.OrdinalIgnoreCase))
-                return result;
+                return await next(invocationContext);
+
+            object? result = null;
+            LoginRequest? login = invocationContext.Arguments.OfType<LoginRequest>().FirstOrDefault();
+
+            if (string.Equals(route, loginRoute, StringComparison.OrdinalIgnoreCase) && login is not null)
+            {
+                UserManager<ApplicationUser> userManager = httpContext.RequestServices.GetRequiredService<UserManager<ApplicationUser>>();
+                ApplicationUser? user = await userManager.FindByNameAsync(login.Email);
+
+                if (user is not null && !await userManager.IsLockedOutAsync(user))
+                {
+                    UserBan? ban = await httpContext.RequestServices
+                        .GetRequiredService<IUserModerationService>()
+                        .GetActiveBanAsync(user.Id, httpContext.RequestAborted);
+
+                    if (ban is not null && await userManager.CheckPasswordAsync(user, login.Password))
+                    {
+                        result = TypedResults.Problem(
+                            detail: bannedDetail,
+                            statusCode: StatusCodes.Status401Unauthorized,
+                            extensions: new Dictionary<string, object?>
+                            {
+                                ["bannedUntil"] = ban.EndsAt,
+                                ["reason"] = ban.Reason
+                            });
+                    }
+                }
+            }
+
+            result ??= await next(invocationContext);
+            object? inner = result is INestedHttpResult nested ? nested.Result : result;
 
             string outcome;
             LogLevel level;
@@ -43,7 +77,9 @@ public static class PigeonWatchEndpointRouteBuilderExtensions
                 string? detail = problem.ProblemDetails.Detail;
                 int statusCode = problem.ProblemDetails.Status ?? problem.StatusCode;
 
-                if (string.Equals(detail, "LockedOut", StringComparison.Ordinal))
+                if (string.Equals(detail, bannedDetail, StringComparison.Ordinal))
+                    outcome = "Banned";
+                else if (string.Equals(detail, "LockedOut", StringComparison.Ordinal))
                     outcome = "LockedOut";
                 else if (string.Equals(detail, "NotAllowed", StringComparison.Ordinal))
                     outcome = "NotAllowed";

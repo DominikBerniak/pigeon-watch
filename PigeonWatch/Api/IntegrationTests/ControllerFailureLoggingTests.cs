@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Testing;
@@ -10,6 +11,7 @@ public sealed class ControllerFailureLoggingTests : IDisposable
     private const string email = "failure.user@example.com";
     private const string password = "Passw0rd!failure1";
     private const string displayName = "FailureUser";
+    private const string adminEmail = "failure.admin@example.com";
 
     private readonly ManualTimeProvider clock = new(DateTimeOffset.UtcNow);
     private readonly PigeonWatchApiFactory factory;
@@ -17,7 +19,7 @@ public sealed class ControllerFailureLoggingTests : IDisposable
 
     public ControllerFailureLoggingTests()
     {
-        factory = new PigeonWatchApiFactory(clock);
+        factory = new PigeonWatchApiFactory(clock, adminEmails: [adminEmail]);
     }
 
     [Fact]
@@ -104,6 +106,61 @@ public sealed class ControllerFailureLoggingTests : IDisposable
         Assert.Equal("sightings/{id:guid}", State(warning, "Route"));
         Assert.Equal(other.Id.ToString(), ScopeValue(warning, "UserId"));
         Assert.DoesNotContain(email, warning.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task Ban_by_a_member_logs_one_warning_with_the_route_and_returns_403()
+    {
+        using TestUser member = await factory.CreateUserAsync(email, password, displayName, cancellationToken);
+        using TestUser target = await factory.CreateUserAsync("failure.target@example.com", password, "FailureTarget", cancellationToken);
+        factory.ClearLogs();
+
+        using HttpResponseMessage response = await member.Client.PostAsJsonAsync($"/admin/users/{target.Id}/ban", new { reason = "Spam" }, cancellationToken);
+
+        FakeLogRecord warning = Assert.Single(factory.Logs.GetSnapshot(), record => record.Level >= LogLevel.Warning);
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        Assert.Equal(403, await ReadProblemStatusAsync(response));
+        Assert.Equal(LogLevel.Warning, warning.Level);
+        Assert.Equal("admin/users/{userId:guid}/ban", State(warning, "Route"));
+        Assert.Equal(member.Id.ToString(), ScopeValue(warning, "UserId"));
+        Assert.Empty(factory.ReadUserBans(target.Id));
+    }
+
+    [Fact]
+    public async Task Request_of_a_banned_user_logs_one_warning_with_the_route_and_returns_401()
+    {
+        using TestUser admin = await factory.CreateAdminAsync(adminEmail, password, "FailureAdmin", cancellationToken);
+        using TestUser member = await factory.CreateUserAsync(email, password, displayName, cancellationToken);
+        using HttpResponseMessage ban = await admin.Client.PostAsJsonAsync($"/admin/users/{member.Id}/ban", new { reason = "Spam" }, cancellationToken);
+        factory.ClearLogs();
+
+        using HttpResponseMessage response = await member.Client.GetAsync("/configuration/general", cancellationToken);
+
+        FakeLogRecord warning = Assert.Single(factory.Logs.GetSnapshot(), record => record.Level >= LogLevel.Warning);
+        Assert.Equal(HttpStatusCode.OK, ban.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        Assert.Equal(401, await ReadProblemStatusAsync(response));
+        Assert.Equal(LogLevel.Warning, warning.Level);
+        Assert.Equal("Request rejected because the user is banned on {Route}", State(warning, "{OriginalFormat}"));
+        Assert.Equal("configuration/general", State(warning, "Route"));
+        Assert.Equal(member.Id.ToString(), ScopeValue(warning, "UserId"));
+        Assert.DoesNotContain(email, warning.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task Admin_banning_themself_logs_one_warning_with_the_error_code_and_returns_400()
+    {
+        using TestUser admin = await factory.CreateAdminAsync(adminEmail, password, "FailureAdmin", cancellationToken);
+        factory.ClearLogs();
+
+        using HttpResponseMessage response = await admin.Client.PostAsJsonAsync($"/admin/users/{admin.Id}/ban", new { reason = "Spam" }, cancellationToken);
+
+        FakeLogRecord warning = Assert.Single(factory.Logs.GetSnapshot(), record => record.Level >= LogLevel.Warning);
+        string[] codes = await new AccountApiClient(admin.Client).ReadErrorCodesAsync(response, cancellationToken);
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(["CannotModerateSelf"], codes);
+        Assert.Equal("CannotModerateSelf", State(warning, "ErrorCode"));
+        Assert.Equal("admin/users/{userId:guid}/ban", State(warning, "Route"));
     }
 
     public void Dispose()

@@ -58,6 +58,8 @@ public sealed class EndpointFixtureRegistry
         new(["PUT sightings/{sightingId:guid}/threads/{threadId:guid}/read"], BuildMarkThreadRead),
         new(["GET threads"], BuildListThreads),
         new(["GET threads/unread-count"], BuildUnreadMessageCount),
+        new(["POST admin/users/{userId:guid}/ban"], BuildBanUser),
+        new(["POST admin/users/{userId:guid}/unban"], BuildUnbanUser),
         new(["POST auth/login"], BuildLogin),
         new(["POST auth/refresh"], BuildRefresh),
         new([.. NotFoundStubKeys, .. ManageStubKeys], BuildStubs)
@@ -494,6 +496,36 @@ public sealed class EndpointFixtureRegistry
             Make(key, "page 0", new HttpRequestMessage(HttpMethod.Get, "/threads?page=0")),
             Make(key, "page int.MaxValue", new HttpRequestMessage(HttpMethod.Get, $"/threads?page={int.MaxValue}")),
             Make(key, "non numeric page", new HttpRequestMessage(HttpMethod.Get, "/threads?page=abc"))
+        ];
+    }
+
+    private static IReadOnlyList<FixtureRequest> BuildBanUser(FixtureContext context)
+    {
+        const string key = "POST admin/users/{userId:guid}/ban";
+        string uri = $"/admin/users/{context.UserId}/ban";
+        List<FixtureRequest> requests =
+        [
+            Make(key, "seeded user with an end", JsonOf(HttpMethod.Post, uri, new { endsAt = DateTimeOffset.UtcNow.AddDays(7), reason = "Sweep ban" })),
+            Make(key, "seeded user permanently", JsonOf(HttpMethod.Post, uri, new { reason = "Sweep ban" })),
+            Make(key, "whitespace only reason", JsonOf(HttpMethod.Post, uri, new { reason = "   " })),
+            Make(key, "reason over the limit", JsonOf(HttpMethod.Post, uri, new { reason = new string('x', 501) })),
+            Make(key, "end in the past", JsonOf(HttpMethod.Post, uri, new { endsAt = DateTimeOffset.UtcNow.AddDays(-1), reason = "Sweep ban" })),
+            Make(key, "unknown user", JsonOf(HttpMethod.Post, $"/admin/users/{Guid.NewGuid()}/ban", new { reason = "Sweep ban" }))
+        ];
+
+        AddMalformed(requests, key, HttpMethod.Post, uri);
+
+        return requests;
+    }
+
+    private static IReadOnlyList<FixtureRequest> BuildUnbanUser(FixtureContext context)
+    {
+        const string key = "POST admin/users/{userId:guid}/unban";
+
+        return
+        [
+            Make(key, "seeded user", new HttpRequestMessage(HttpMethod.Post, $"/admin/users/{context.UserId}/unban")),
+            Make(key, "unknown user", new HttpRequestMessage(HttpMethod.Post, $"/admin/users/{Guid.NewGuid()}/unban"))
         ];
     }
 

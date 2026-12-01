@@ -452,6 +452,74 @@ namespace PigeonWatch.Data.Migrations
                     b.ToTable("USER_ACCOUNT", (string)null);
                 });
 
+            modelBuilder.Entity("PigeonWatch.Data.Entities.UserBanEntity", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("ID");
+
+                    b.Property<Guid>("BannedBy")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("BANNED_BY");
+
+                    b.Property<DateTime>("CreateDate")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("CREATE_DATE");
+
+                    b.Property<string>("CreateUser")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)")
+                        .HasColumnName("CREATE_USER");
+
+                    b.Property<DateTime?>("EndsAt")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("ENDS_AT");
+
+                    b.Property<DateTime?>("LiftedAt")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("LIFTED_AT");
+
+                    b.Property<Guid?>("LiftedBy")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("LIFTED_BY");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)")
+                        .HasColumnName("REASON");
+
+                    b.Property<DateTime>("UpdateDate")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("UPDATE_DATE");
+
+                    b.Property<string>("UpdateUser")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)")
+                        .HasColumnName("UPDATE_USER");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("USER_ID");
+
+                    b.HasKey("Id")
+                        .HasName("PK_USER_BAN");
+
+                    b.HasIndex("BannedBy")
+                        .HasDatabaseName("IX_USER_BAN_BANNED_BY");
+
+                    b.HasIndex("LiftedBy")
+                        .HasDatabaseName("IX_USER_BAN_LIFTED_BY");
+
+                    b.HasIndex("UserId", "LiftedAt", "EndsAt")
+                        .HasDatabaseName("IX_USER_BAN_USER_ID_LIFTED_AT_ENDS_AT");
+
+                    b.ToTable("USER_BAN", (string)null);
+                });
+
             modelBuilder.Entity("PigeonWatch.Data.Entities.UserRoleEntity", b =>
                 {
                     b.Property<Guid>("Id")
@@ -579,6 +647,29 @@ namespace PigeonWatch.Data.Migrations
                     b.Navigation("Participant");
 
                     b.Navigation("Sighting");
+                });
+
+            modelBuilder.Entity("PigeonWatch.Data.Entities.UserBanEntity", b =>
+                {
+                    b.HasOne("PigeonWatch.Data.Entities.UserAccountEntity", null)
+                        .WithMany()
+                        .HasForeignKey("BannedBy")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_USER_BAN_USER_ACCOUNT_BANNED_BY");
+
+                    b.HasOne("PigeonWatch.Data.Entities.UserAccountEntity", null)
+                        .WithMany()
+                        .HasForeignKey("LiftedBy")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_USER_BAN_USER_ACCOUNT_LIFTED_BY");
+
+                    b.HasOne("PigeonWatch.Data.Entities.UserAccountEntity", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_USER_BAN_USER_ACCOUNT_USER_ID");
                 });
 
             modelBuilder.Entity("PigeonWatch.Data.Entities.UserRoleEntity", b =>
