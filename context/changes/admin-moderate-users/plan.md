@@ -870,29 +870,29 @@ One Playwright spec for the whole moderation flow, plus documentation, so the ne
 
 #### Automated
 
-- [x] 2.1 New visibility tests fail before and pass after
-- [x] 2.2 Removal visibility tests still pass
-- [x] 2.3 Build passes
-- [x] 2.4 Unit and architecture tests pass
-- [x] 2.5 Full integration suite passes
+- [x] 2.1 New visibility tests fail before and pass after — 9f9fe54
+- [x] 2.2 Removal visibility tests still pass — 9f9fe54
+- [x] 2.3 Build passes — 9f9fe54
+- [x] 2.4 Unit and architecture tests pass — 9f9fe54
+- [x] 2.5 Full integration suite passes — 9f9fe54
 
 #### Manual
 
-- [x] 2.6 Banned member's sighting leaves another member's nearby response and returns after unban
+- [x] 2.6 Banned member's sighting leaves another member's nearby response and returns after unban — 9f9fe54
 
 ### Phase 3: Admin conversations and warnings (API)
 
 #### Automated
 
-- [ ] 3.1 New tests fail before and pass after
-- [ ] 3.2 Migration has no pending model changes
-- [ ] 3.3 Build passes
-- [ ] 3.4 Unit and architecture tests pass
-- [ ] 3.5 Full integration suite passes
+- [x] 3.1 New tests fail before and pass after
+- [x] 3.2 Migration has no pending model changes
+- [x] 3.3 Build passes
+- [x] 3.4 Unit and architecture tests pass
+- [x] 3.5 Full integration suite passes
 
 #### Manual
 
-- [ ] 3.6 Local warning shows as pendingWarning, acknowledging clears it, unread count rose before the read
+- [x] 3.6 Local warning shows as pendingWarning, acknowledging clears it, unread count rose before the read
 
 ### Phase 4: Admin user lookup and admin-only ids (API)
 

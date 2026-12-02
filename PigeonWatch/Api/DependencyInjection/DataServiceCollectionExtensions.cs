@@ -67,6 +67,8 @@ public static class DataServiceCollectionExtensions
         services.AddScoped<IUserBanMapper, UserBanMapper>();
         services.AddScoped<IUserBanRepository, UserBanRepository>();
         services.AddScoped<IUserModerationRepository, UserModerationRepository>();
+        services.AddScoped<IAdminThreadMapper, AdminThreadMapper>();
+        services.AddScoped<IAdminThreadRepository, AdminThreadRepository>();
 
         return services;
     }

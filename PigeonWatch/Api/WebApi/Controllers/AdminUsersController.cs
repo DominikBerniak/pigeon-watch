@@ -15,6 +15,8 @@ namespace PigeonWatch.WebApi.Controllers;
 public class AdminUsersController(
     IUserModerationService userModerationService,
     IUserBanStateViewModelCreator userBanStateViewModelCreator,
+    IAdminThreadService adminThreadService,
+    IAdminThreadViewModelCreator adminThreadViewModelCreator,
     ILogger<AdminUsersController> logger) : FailureLoggingControllerBase(logger)
 {
     private const string noStoreCacheControl = "private, no-store";
@@ -22,7 +24,8 @@ public class AdminUsersController(
     private static readonly HashSet<string> loggedErrorCodes =
     [
         ModerationErrorCodes.CannotModerateAdmin,
-        ModerationErrorCodes.CannotModerateSelf
+        ModerationErrorCodes.CannotModerateSelf,
+        ModerationErrorCodes.InvalidPage
     ];
 
     [HttpPost("{userId:guid}/ban")]
@@ -57,6 +60,56 @@ public class AdminUsersController(
         return GetBanStateResponse(userId, result);
     }
 
+    [HttpGet("{userId:guid}/messages")]
+    public async Task<ActionResult<AdminMessagePageModel>> ListMessages(Guid userId, [FromQuery] int? page, CancellationToken cancellationToken)
+    {
+        Response.Headers.CacheControl = noStoreCacheControl;
+
+        if (!Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out Guid _))
+            return UnauthorizedForInvalidIdentity();
+
+        AdminMessagePageResult result = await adminThreadService.ListForAdminAsync(User.IsInRole(RoleNames.Admin), userId, page ?? 1, cancellationToken);
+
+        if (!result.Succeeded)
+            return GetFailure<AdminMessagePageModel>(userId, result.Errors);
+
+        return Ok(adminThreadViewModelCreator.CreateMessagePage(result.Page));
+    }
+
+    [HttpPost("{userId:guid}/messages")]
+    public async Task<ActionResult<AdminMessageModel>> PostMessage(Guid userId, [FromBody] AdminMessageRequestModel request, CancellationToken cancellationToken)
+    {
+        if (!Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out Guid adminId))
+            return UnauthorizedForInvalidIdentity();
+
+        AdminMessageResult result = await adminThreadService.PostAsAdminAsync(
+            adminId,
+            User.IsInRole(RoleNames.Admin),
+            userId,
+            request.Text,
+            request.IsWarning,
+            cancellationToken);
+
+        if (!result.Succeeded || result.Message is null)
+            return GetFailure<AdminMessageModel>(userId, result.Errors);
+
+        return CreatedAtAction(nameof(ListMessages), new { userId }, adminThreadViewModelCreator.CreateMessage(result.Message));
+    }
+
+    [HttpPut("{userId:guid}/read")]
+    public async Task<ActionResult<SightingThreadReadModel>> MarkRead(Guid userId, [FromBody] SightingThreadReadRequestModel request, CancellationToken cancellationToken)
+    {
+        if (!Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out Guid _))
+            return UnauthorizedForInvalidIdentity();
+
+        AdminThreadReadResult result = await adminThreadService.MarkReadAsAdminAsync(User.IsInRole(RoleNames.Admin), userId, request.SeenAt!.Value.UtcDateTime, cancellationToken);
+
+        if (!result.Succeeded)
+            return GetFailure<SightingThreadReadModel>(userId, result.Errors);
+
+        return NoContent();
+    }
+
     private ActionResult<UserBanStateModel> GetBanStateResponse(Guid userId, UserBanResult result)
     {
         HashSet<string> codes = result.Errors.Select(error => error.Code).ToHashSet();
@@ -76,5 +129,27 @@ public class AdminUsersController(
         }
 
         return Ok(userBanStateViewModelCreator.Create(result.ActiveBan));
+    }
+
+    private ActionResult<TResponseModel> GetFailure<TResponseModel>(Guid userId, IReadOnlyList<ModerationError> errors)
+    {
+        HashSet<string> codes = errors.Select(error => error.Code).ToHashSet();
+
+        if (codes.Contains(ModerationErrorCodes.NotAdmin))
+            return ForbiddenForNonAdmin();
+
+        if (codes.Contains(ModerationErrorCodes.UserNotFound))
+            return NotFoundForUser(userId);
+
+        if (codes.Contains(ModerationErrorCodes.AdminThreadNotFound))
+            return NotFoundForAdminThread(userId);
+
+        if (codes.Contains(ModerationErrorCodes.SenderNotFound))
+            return UnauthorizedForMissingUser();
+
+        foreach (ModerationError error in errors.Where(error => loggedErrorCodes.Contains(error.Code)))
+            LogInvalidInput(error.Code);
+
+        return GetValidationProblem<TResponseModel>(errors.Select(error => (error.Code, error.Description)));
     }
 }

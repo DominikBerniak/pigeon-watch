@@ -8,6 +8,7 @@ public static class BusinessLogicServiceCollectionExtensions
     public static IServiceCollection AddBusinessLogic(this IServiceCollection services)
     {
         services.AddScoped<IAccountService, AccountService>();
+        services.AddScoped<IAdminThreadService, AdminThreadService>();
         services.AddScoped<IClientConfigurationService, ClientConfigurationService>();
         services.AddScoped<IGeoDistanceCalculator, GeoDistanceCalculator>();
         services.AddScoped<IGeneralConfigurationService, GeneralConfigurationService>();

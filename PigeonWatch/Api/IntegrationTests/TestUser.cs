@@ -79,6 +79,19 @@ public sealed class TestUser(
         response.EnsureSuccessStatusCode();
     }
 
+    public async Task<Guid> PostAdminMessageAsync(Guid userId, string text, bool isWarning, CancellationToken cancellationToken = default)
+    {
+        using HttpResponseMessage response = await Client.PostAsJsonAsync($"/admin/users/{userId}/messages", new { text, isWarning }, cancellationToken);
+
+        response.EnsureSuccessStatusCode();
+
+        string body = await response.Content.ReadAsStringAsync(cancellationToken);
+        using JsonDocument document = JsonDocument.Parse(body);
+        Guid messageId = document.RootElement.GetProperty("id").GetGuid();
+
+        return messageId;
+    }
+
     public async Task<HttpResponseMessage> UpdateSightingAsync(
         Guid sightingId,
         IReadOnlyDictionary<string, string> fields,

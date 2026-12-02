@@ -22,6 +22,10 @@ public class PigeonWatchDbContext(DbContextOptions<PigeonWatchDbContext> options
 
     internal DbSet<UserBanEntity> UserBans => Set<UserBanEntity>();
 
+    internal DbSet<AdminThreadEntity> AdminThreads => Set<AdminThreadEntity>();
+
+    internal DbSet<AdminMessageEntity> AdminMessages => Set<AdminMessageEntity>();
+
     internal IQueryable<UserBanEntity> ActiveUserBans(DateTime now)
     {
         return UserBans.Where(e => e.LiftedAt == null && (e.EndsAt == null || e.EndsAt > now));
@@ -147,6 +151,33 @@ public class PigeonWatchDbContext(DbContextOptions<PigeonWatchDbContext> options
                 .HasForeignKey(e => e.LiftedBy)
                 .OnDelete(DeleteBehavior.Restrict);
             entity.HasIndex(e => new { e.UserId, e.LiftedAt, e.EndsAt });
+        });
+
+        modelBuilder.Entity<AdminThreadEntity>(entity =>
+        {
+            entity.ToTable("AdminThread");
+            entity.HasKey(e => e.Id);
+            entity.HasOne(e => e.User)
+                .WithMany()
+                .HasForeignKey(e => e.UserId)
+                .OnDelete(DeleteBehavior.Restrict);
+            entity.HasIndex(e => e.UserId).IsUnique();
+            entity.HasIndex(e => e.LastMessageAt);
+        });
+
+        modelBuilder.Entity<AdminMessageEntity>(entity =>
+        {
+            entity.ToTable("AdminMessage");
+            entity.HasKey(e => e.Id);
+            entity.HasOne(e => e.Thread)
+                .WithMany(e => e.Messages)
+                .HasForeignKey(e => e.ThreadId)
+                .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<UserAccountEntity>()
+                .WithMany()
+                .HasForeignKey(e => e.SenderId)
+                .OnDelete(DeleteBehavior.Restrict);
+            entity.HasIndex(e => new { e.ThreadId, e.CreateDate });
         });
     }
 }

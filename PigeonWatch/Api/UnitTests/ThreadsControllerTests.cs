@@ -16,6 +16,7 @@ namespace PigeonWatch.UnitTests;
 public class ThreadsControllerTests
 {
     private readonly ISightingThreadService service = Substitute.For<ISightingThreadService>();
+    private readonly IAdminThreadService adminThreadService = Substitute.For<IAdminThreadService>();
     private readonly ILogger<ThreadsController> logger = Substitute.For<ILogger<ThreadsController>>();
     private readonly CancellationToken cancellationToken = TestContext.Current.CancellationToken;
     private readonly Guid userId = Guid.NewGuid();
@@ -91,6 +92,22 @@ public class ThreadsControllerTests
         Assert.Equal("private, no-store", controller.Response.Headers.CacheControl.ToString());
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Unread_count_adds_the_admin_conversation_count_for_the_callers_role(bool isAdmin)
+    {
+        service.CountUnreadMessagesAsync(userId, Arg.Any<CancellationToken>()).Returns(4);
+        adminThreadService.CountUnreadMessagesAsync(userId, isAdmin, Arg.Any<CancellationToken>()).Returns(3);
+        ClaimsPrincipal user = isAdmin ? AuthenticatedAdmin(userId) : Authenticated(userId);
+        ThreadsController controller = CreateController(user);
+
+        ActionResult<UnreadMessageCountModel> result = await controller.UnreadCount(cancellationToken);
+
+        UnreadMessageCountModel model = Assert.IsType<UnreadMessageCountModel>(Assert.IsType<OkObjectResult>(result.Result).Value);
+        Assert.Equal(7, model.Count);
+    }
+
     [Fact]
     public async Task Unread_count_returns_401_for_a_missing_name_identifier_claim()
     {
@@ -116,11 +133,16 @@ public class ThreadsControllerTests
                 Arg.Any<string?>())
             .Returns(call => new ValidationProblemDetails(call.Arg<ModelStateDictionary>()) { Status = StatusCodes.Status400BadRequest });
 
-        return new(service, new SightingThreadViewModelCreator(), logger)
+        return new(service, adminThreadService, new SightingThreadViewModelCreator(), logger)
         {
             ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext { User = user } },
             ProblemDetailsFactory = problemDetailsFactory
         };
+    }
+
+    private static ClaimsPrincipal AuthenticatedAdmin(Guid id)
+    {
+        return new(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, id.ToString()), new Claim(ClaimTypes.Role, RoleNames.Admin)], "Bearer"));
     }
 
     private static ClaimsPrincipal Authenticated(Guid id)

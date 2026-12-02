@@ -9,4 +9,11 @@ public static class ModerationErrorCodes
     public const string BanReasonRequired = "BanReasonRequired";
     public const string BanEndInPast = "BanEndInPast";
     public const string AccountBanned = "AccountBanned";
+    public const string AdminThreadNotFound = "AdminThreadNotFound";
+    public const string MessageNotFound = "MessageNotFound";
+    public const string NotAWarning = "NotAWarning";
+    public const string MessageTextRequired = SightingMessageErrorCodes.MessageTextRequired;
+    public const string MessageTextTooLong = SightingMessageErrorCodes.MessageTextTooLong;
+    public const string InvalidPage = SightingErrorCodes.InvalidPage;
+    public const string SenderNotFound = SightingMessageErrorCodes.SenderNotFound;
 }

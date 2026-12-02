@@ -21,6 +21,7 @@ public class ControllerFailureLoggingTests
     private readonly ISightingService sightingService = Substitute.For<ISightingService>();
     private readonly IAccountService accountService = Substitute.For<IAccountService>();
     private readonly IGeneralConfigurationService generalConfigurationService = Substitute.For<IGeneralConfigurationService>();
+    private readonly IAdminThreadService adminThreadService = Substitute.For<IAdminThreadService>();
     private readonly ILogger<SightingsController> sightingsLogger = Substitute.For<ILogger<SightingsController>>();
     private readonly ILogger<AccountController> accountLogger = Substitute.For<ILogger<AccountController>>();
     private readonly ILogger<ConfigurationController> configurationLogger = Substitute.For<ILogger<ConfigurationController>>();
@@ -362,6 +363,7 @@ public class ControllerFailureLoggingTests
         return new(
             new ClientConfigurationService(),
             generalConfigurationService,
+            adminThreadService,
             new ClientConfigurationViewModelCreator(),
             new GeneralConfigurationViewModelCreator(),
             configurationLogger)

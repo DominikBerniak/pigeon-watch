@@ -9,6 +9,8 @@ public sealed class PrivacySweepTests : IDisposable
     private const string aliceDisplayName = "AliceTester";
     private const string bobEmail = "bob.tester@example.net";
     private const string bobDisplayName = "BobTester";
+    private const string adminEmail = "sweep.admin@example.org";
+    private const string adminDisplayName = "SweepAdmin";
     private const string password = "Passw0rd!sweep1";
     private const string newPassword = "Passw0rd!sweep2";
     private const string systemUser = "SYSTEM";
@@ -22,7 +24,7 @@ public sealed class PrivacySweepTests : IDisposable
 
     public PrivacySweepTests()
     {
-        factory = new PigeonWatchApiFactory(clock);
+        factory = new PigeonWatchApiFactory(clock, adminEmails: [adminEmail]);
     }
 
     [Fact]
@@ -49,7 +51,7 @@ public sealed class PrivacySweepTests : IDisposable
         IReadOnlyList<string> failures = await CreateSweep().RunAsync(
             "anonymous",
             null,
-            [aliceEmail, bobEmail],
+            [aliceEmail, bobEmail, adminEmail],
             world.Context,
             cancellationToken);
 
@@ -64,7 +66,7 @@ public sealed class PrivacySweepTests : IDisposable
         IReadOnlyList<string> failures = await CreateSweep().RunAsync(
             "bob",
             world.Bob.AccessToken,
-            [aliceEmail],
+            [aliceEmail, adminEmail],
             world.Context,
             cancellationToken);
 
@@ -80,7 +82,7 @@ public sealed class PrivacySweepTests : IDisposable
         IReadOnlyList<string> failures = await CreateSweep().RunAsync(
             "alice",
             world.Alice.AccessToken,
-            [bobEmail],
+            [bobEmail, adminEmail],
             world.Context,
             cancellationToken);
 
@@ -244,7 +246,11 @@ public sealed class PrivacySweepTests : IDisposable
         Guid commentId = await alice.CreateCommentAsync(sightingId, "Seen near the fountain", cancellationToken);
         Guid threadId = await bob.StartThreadAsync(sightingId, "I can help catch it", cancellationToken);
         await alice.ReplyAsync(sightingId, threadId, "Thank you, it is still there", cancellationToken);
-        FixtureContext context = new([alice.Email, bob.Email], [alice.DisplayName, bob.DisplayName], sightingId, commentId, threadId, bob.Id);
+        TestUser admin = await factory.CreateAdminAsync(adminEmail, password, adminDisplayName, cancellationToken);
+        users.Add(admin);
+        await admin.PostAdminMessageAsync(bob.Id, "Please keep reports factual", false, cancellationToken);
+        Guid warningId = await admin.PostAdminMessageAsync(bob.Id, "Last friendly warning", true, cancellationToken);
+        FixtureContext context = new([alice.Email, bob.Email], [alice.DisplayName, bob.DisplayName], sightingId, commentId, threadId, bob.Id, warningId);
 
         return new SweepWorld(alice, bob, context);
     }

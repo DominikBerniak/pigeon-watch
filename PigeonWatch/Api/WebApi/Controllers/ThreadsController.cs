@@ -14,6 +14,7 @@ namespace PigeonWatch.WebApi.Controllers;
 [Authorize]
 public class ThreadsController(
     ISightingThreadService sightingThreadService,
+    IAdminThreadService adminThreadService,
     ISightingThreadViewModelCreator sightingThreadViewModelCreator,
     ILogger<ThreadsController> logger) : FailureLoggingControllerBase(logger)
 {
@@ -48,9 +49,10 @@ public class ThreadsController(
         if (!Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out Guid userId))
             return UnauthorizedForInvalidIdentity();
 
-        int count = await sightingThreadService.CountUnreadMessagesAsync(userId, cancellationToken);
+        int sightingThreadCount = await sightingThreadService.CountUnreadMessagesAsync(userId, cancellationToken);
+        int adminThreadCount = await adminThreadService.CountUnreadMessagesAsync(userId, User.IsInRole(RoleNames.Admin), cancellationToken);
 
-        return Ok(sightingThreadViewModelCreator.CreateUnreadCount(count));
+        return Ok(sightingThreadViewModelCreator.CreateUnreadCount(sightingThreadCount + adminThreadCount));
     }
 
     private ActionResult<TResponseModel> GetFailure<TResponseModel>(IReadOnlyList<SightingError> errors)

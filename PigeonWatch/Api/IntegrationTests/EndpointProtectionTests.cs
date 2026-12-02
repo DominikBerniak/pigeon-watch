@@ -79,7 +79,7 @@ public sealed class EndpointProtectionTests : IDisposable
         Guid commentId = await alice.CreateCommentAsync(sightingId, "Seen near the fountain", cancellationToken);
         Guid threadId = await bob.StartThreadAsync(sightingId, "I can help catch it", cancellationToken);
         await alice.ReplyAsync(sightingId, threadId, "Thank you, it is still there", cancellationToken);
-        FixtureContext context = new([alice.Email, bob.Email], [alice.DisplayName, bob.DisplayName], sightingId, commentId, threadId, bob.Id);
+        FixtureContext context = new([alice.Email, bob.Email], [alice.DisplayName, bob.DisplayName], sightingId, commentId, threadId, bob.Id, Guid.NewGuid());
         List<string> needles = new[] { aliceEmail, bobEmail }.SelectMany(email => ResponseLeakScanner.NeedlesFor(email)).ToList();
         List<string> protectedKeys = new EndpointCatalog(factory.Services).GetEndpoints()
             .Where(endpoint => endpoint.RequiresAuthorization)

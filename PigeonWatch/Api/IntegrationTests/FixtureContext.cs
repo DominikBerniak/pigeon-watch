@@ -6,4 +6,5 @@ public sealed record FixtureContext(
     Guid SightingId,
     Guid CommentId,
     Guid ThreadId,
-    Guid UserId);
+    Guid UserId,
+    Guid AdminMessageId);
