@@ -22,6 +22,11 @@ public class PigeonWatchDbContext(DbContextOptions<PigeonWatchDbContext> options
 
     internal DbSet<UserBanEntity> UserBans => Set<UserBanEntity>();
 
+    internal IQueryable<UserBanEntity> ActiveUserBans(DateTime now)
+    {
+        return UserBans.Where(e => e.LiftedAt == null && (e.EndsAt == null || e.EndsAt > now));
+    }
+
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
         configurationBuilder.Conventions.Add(_ => new UpperSnakeCaseNamingConvention());

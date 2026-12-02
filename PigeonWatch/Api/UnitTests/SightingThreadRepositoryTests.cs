@@ -55,13 +55,13 @@ public sealed class SightingThreadRepositoryTests : IDisposable
 
         await using PigeonWatchDbContext db = CreateContext();
         ISightingThreadRepository repository = CreateRepository(db);
-        SightingAccess? removed = await repository.GetSightingAccessAsync(removedId, cancellationToken);
+        SightingAccess? removed = await repository.GetSightingAccessAsync(removedId, timeProvider.UtcNow.UtcDateTime, cancellationToken);
 
-        Assert.Equal(new SightingAccess(ownerId, null), await repository.GetSightingAccessAsync(visibleId, cancellationToken));
+        Assert.Equal(new SightingAccess(ownerId, null, false), await repository.GetSightingAccessAsync(visibleId, timeProvider.UtcNow.UtcDateTime, cancellationToken));
         Assert.NotNull(removed);
         Assert.Equal(ownerId, removed.ReporterId);
         Assert.Equal(removedAt, removed.RemovedAt);
-        Assert.Null(await repository.GetSightingAccessAsync(Guid.NewGuid(), cancellationToken));
+        Assert.Null(await repository.GetSightingAccessAsync(Guid.NewGuid(), timeProvider.UtcNow.UtcDateTime, cancellationToken));
     }
 
     [Fact]
@@ -78,10 +78,10 @@ public sealed class SightingThreadRepositoryTests : IDisposable
 
         await using PigeonWatchDbContext db = CreateContext();
         ISightingThreadRepository repository = CreateRepository(db);
-        SightingThreadPage inbox = await repository.ListThreadsForUserAsync(participantId, 1, SightingMessageRules.PageSize, cancellationToken);
-        SightingThreadPage sightingThreads = await repository.ListThreadsForSightingAsync(removedSightingId, ownerId, 1, SightingMessageRules.PageSize, cancellationToken);
-        SightingThread? found = await repository.FindThreadAsync(removedSightingId, participantId, cancellationToken);
-        SightingThread? forUser = await repository.GetThreadForUserAsync(removedSightingId, removedThread.Id, participantId, cancellationToken);
+        SightingThreadPage inbox = await repository.ListThreadsForUserAsync(participantId, 1, SightingMessageRules.PageSize, timeProvider.UtcNow.UtcDateTime, cancellationToken);
+        SightingThreadPage sightingThreads = await repository.ListThreadsForSightingAsync(removedSightingId, ownerId, 1, SightingMessageRules.PageSize, timeProvider.UtcNow.UtcDateTime, cancellationToken);
+        SightingThread? found = await repository.FindThreadAsync(removedSightingId, participantId, timeProvider.UtcNow.UtcDateTime, cancellationToken);
+        SightingThread? forUser = await repository.GetThreadForUserAsync(removedSightingId, removedThread.Id, participantId, timeProvider.UtcNow.UtcDateTime, cancellationToken);
         (SightingThread Thread, SightingMessage Message)? appended = await StartAsync(removedSightingId, participantId, "Again", timeProvider.UtcNow.UtcDateTime.AddMinutes(3));
 
         Assert.False(removedThread.IsSightingRemoved);
@@ -124,7 +124,7 @@ public sealed class SightingThreadRepositoryTests : IDisposable
 
         await using PigeonWatchDbContext db = CreateContext();
 
-        Assert.Equal(thread, await CreateRepository(db).FindThreadAsync(sightingId, participantId, cancellationToken));
+        Assert.Equal(thread, await CreateRepository(db).FindThreadAsync(sightingId, participantId, timeProvider.UtcNow.UtcDateTime, cancellationToken));
     }
 
     [Fact]
@@ -254,11 +254,11 @@ public sealed class SightingThreadRepositoryTests : IDisposable
         await using PigeonWatchDbContext db = CreateContext();
         ISightingThreadRepository repository = CreateRepository(db);
 
-        Assert.Equal(thread, await repository.GetThreadForUserAsync(sightingId, thread.Id, participantId, cancellationToken));
-        Assert.Equal(thread with { HasUnread = true }, await repository.GetThreadForUserAsync(sightingId, thread.Id, ownerId, cancellationToken));
-        Assert.Null(await repository.GetThreadForUserAsync(sightingId, thread.Id, outsiderId, cancellationToken));
-        Assert.Null(await repository.GetThreadForUserAsync(otherSightingId, thread.Id, participantId, cancellationToken));
-        Assert.Null(await repository.GetThreadForUserAsync(sightingId, Guid.NewGuid(), participantId, cancellationToken));
+        Assert.Equal(thread, await repository.GetThreadForUserAsync(sightingId, thread.Id, participantId, timeProvider.UtcNow.UtcDateTime, cancellationToken));
+        Assert.Equal(thread with { HasUnread = true }, await repository.GetThreadForUserAsync(sightingId, thread.Id, ownerId, timeProvider.UtcNow.UtcDateTime, cancellationToken));
+        Assert.Null(await repository.GetThreadForUserAsync(sightingId, thread.Id, outsiderId, timeProvider.UtcNow.UtcDateTime, cancellationToken));
+        Assert.Null(await repository.GetThreadForUserAsync(otherSightingId, thread.Id, participantId, timeProvider.UtcNow.UtcDateTime, cancellationToken));
+        Assert.Null(await repository.GetThreadForUserAsync(sightingId, Guid.NewGuid(), participantId, timeProvider.UtcNow.UtcDateTime, cancellationToken));
     }
 
     [Fact]
@@ -294,10 +294,10 @@ public sealed class SightingThreadRepositoryTests : IDisposable
         await using PigeonWatchDbContext db = CreateContext();
         ISightingThreadRepository repository = CreateRepository(db);
 
-        Assert.Equal(thread, await repository.FindThreadAsync(sightingId, participantId, cancellationToken));
-        Assert.Null(await repository.FindThreadAsync(sightingId, outsiderId, cancellationToken));
-        Assert.Null(await repository.FindThreadAsync(sightingId, ownerId, cancellationToken));
-        Assert.Null(await repository.FindThreadAsync(otherSightingId, participantId, cancellationToken));
+        Assert.Equal(thread, await repository.FindThreadAsync(sightingId, participantId, timeProvider.UtcNow.UtcDateTime, cancellationToken));
+        Assert.Null(await repository.FindThreadAsync(sightingId, outsiderId, timeProvider.UtcNow.UtcDateTime, cancellationToken));
+        Assert.Null(await repository.FindThreadAsync(sightingId, ownerId, timeProvider.UtcNow.UtcDateTime, cancellationToken));
+        Assert.Null(await repository.FindThreadAsync(otherSightingId, participantId, timeProvider.UtcNow.UtcDateTime, cancellationToken));
     }
 
     [Fact]
@@ -327,7 +327,7 @@ public sealed class SightingThreadRepositoryTests : IDisposable
         Assert.Equal("Bob", followUp.SenderDisplayName);
 
         await using PigeonWatchDbContext db = CreateContext();
-        SightingThread? reloaded = await CreateRepository(db).FindThreadAsync(sightingId, participantId, cancellationToken);
+        SightingThread? reloaded = await CreateRepository(db).FindThreadAsync(sightingId, participantId, timeProvider.UtcNow.UtcDateTime, cancellationToken);
 
         Assert.Equal(followUpTime, reloaded!.LastMessageAt);
         Assert.Equal(3, await db.SightingMessages.CountAsync(cancellationToken));
@@ -352,7 +352,7 @@ public sealed class SightingThreadRepositoryTests : IDisposable
         await using PigeonWatchDbContext db = CreateContext();
 
         Assert.Equal(1, await db.SightingMessages.CountAsync(cancellationToken));
-        Assert.Equal(thread, await CreateRepository(db).FindThreadAsync(sightingId, participantId, cancellationToken));
+        Assert.Equal(thread, await CreateRepository(db).FindThreadAsync(sightingId, participantId, timeProvider.UtcNow.UtcDateTime, cancellationToken));
     }
 
     [Fact]
@@ -370,9 +370,9 @@ public sealed class SightingThreadRepositoryTests : IDisposable
 
         await using PigeonWatchDbContext db = CreateContext();
         ISightingThreadRepository repository = CreateRepository(db);
-        SightingThreadPage ownerPage = await repository.ListThreadsForSightingAsync(sightingId, ownerId, 1, SightingMessageRules.PageSize, cancellationToken);
-        SightingThreadPage bobPage = await repository.ListThreadsForSightingAsync(sightingId, bobId, 1, SightingMessageRules.PageSize, cancellationToken);
-        SightingThreadPage outsiderPage = await repository.ListThreadsForSightingAsync(sightingId, outsiderId, 1, SightingMessageRules.PageSize, cancellationToken);
+        SightingThreadPage ownerPage = await repository.ListThreadsForSightingAsync(sightingId, ownerId, 1, SightingMessageRules.PageSize, timeProvider.UtcNow.UtcDateTime, cancellationToken);
+        SightingThreadPage bobPage = await repository.ListThreadsForSightingAsync(sightingId, bobId, 1, SightingMessageRules.PageSize, timeProvider.UtcNow.UtcDateTime, cancellationToken);
+        SightingThreadPage outsiderPage = await repository.ListThreadsForSightingAsync(sightingId, outsiderId, 1, SightingMessageRules.PageSize, timeProvider.UtcNow.UtcDateTime, cancellationToken);
 
         Assert.Equal([daveThread.Id, bobThread.Id], ownerPage.Items.Select(thread => thread.Id));
         Assert.Equal(2, ownerPage.TotalCount);
@@ -397,9 +397,9 @@ public sealed class SightingThreadRepositoryTests : IDisposable
 
         await using PigeonWatchDbContext db = CreateContext();
         ISightingThreadRepository repository = CreateRepository(db);
-        SightingThreadPage alicePage = await repository.ListThreadsForUserAsync(aliceId, 1, SightingMessageRules.PageSize, cancellationToken);
-        SightingThreadPage bobPage = await repository.ListThreadsForUserAsync(bobId, 1, SightingMessageRules.PageSize, cancellationToken);
-        SightingThreadPage outsiderPage = await repository.ListThreadsForUserAsync(outsiderId, 1, SightingMessageRules.PageSize, cancellationToken);
+        SightingThreadPage alicePage = await repository.ListThreadsForUserAsync(aliceId, 1, SightingMessageRules.PageSize, timeProvider.UtcNow.UtcDateTime, cancellationToken);
+        SightingThreadPage bobPage = await repository.ListThreadsForUserAsync(bobId, 1, SightingMessageRules.PageSize, timeProvider.UtcNow.UtcDateTime, cancellationToken);
+        SightingThreadPage outsiderPage = await repository.ListThreadsForUserAsync(outsiderId, 1, SightingMessageRules.PageSize, timeProvider.UtcNow.UtcDateTime, cancellationToken);
 
         Assert.Equal([bobOnAlice.Id, aliceOnBob.Id], alicePage.Items.Select(thread => thread.Id));
         Assert.Equal(2, alicePage.TotalCount);
@@ -426,9 +426,9 @@ public sealed class SightingThreadRepositoryTests : IDisposable
 
         await using PigeonWatchDbContext db = CreateContext();
         ISightingThreadRepository repository = CreateRepository(db);
-        SightingThreadPage first = await repository.ListThreadsForUserAsync(ownerId, 1, 2, cancellationToken);
-        SightingThreadPage second = await repository.ListThreadsForSightingAsync(sightingId, ownerId, 2, 2, cancellationToken);
-        SightingThreadPage overflow = await repository.ListThreadsForUserAsync(ownerId, int.MaxValue, SightingMessageRules.PageSize, cancellationToken);
+        SightingThreadPage first = await repository.ListThreadsForUserAsync(ownerId, 1, 2, timeProvider.UtcNow.UtcDateTime, cancellationToken);
+        SightingThreadPage second = await repository.ListThreadsForSightingAsync(sightingId, ownerId, 2, 2, timeProvider.UtcNow.UtcDateTime, cancellationToken);
+        SightingThreadPage overflow = await repository.ListThreadsForUserAsync(ownerId, int.MaxValue, SightingMessageRules.PageSize, timeProvider.UtcNow.UtcDateTime, cancellationToken);
 
         Assert.Equal(expected.Take(2), first.Items.Select(thread => thread.Id));
         Assert.Equal(expected.Skip(2), second.Items.Select(thread => thread.Id));
@@ -456,8 +456,8 @@ public sealed class SightingThreadRepositoryTests : IDisposable
 
         await using PigeonWatchDbContext db = CreateContext();
         ISightingThreadRepository repository = CreateRepository(db);
-        SightingThreadPage first = await repository.ListThreadsForUserAsync(aliceId, 1, 3, cancellationToken);
-        SightingThreadPage second = await repository.ListThreadsForUserAsync(aliceId, 2, 3, cancellationToken);
+        SightingThreadPage first = await repository.ListThreadsForUserAsync(aliceId, 1, 3, timeProvider.UtcNow.UtcDateTime, cancellationToken);
+        SightingThreadPage second = await repository.ListThreadsForUserAsync(aliceId, 2, 3, timeProvider.UtcNow.UtcDateTime, cancellationToken);
 
         Assert.Equal([bobOnAlice.Id, aliceOnDave.Id, daveOnAlice.Id], first.Items.Select(thread => thread.Id));
         Assert.Equal([aliceOnBob.Id], second.Items.Select(thread => thread.Id));
@@ -771,9 +771,9 @@ public sealed class SightingThreadRepositoryTests : IDisposable
 
         await using PigeonWatchDbContext db = CreateContext();
         ISightingThreadRepository repository = CreateRepository(db);
-        SightingThreadPage ownerInbox = await repository.ListThreadsForUserAsync(ownerId, 1, SightingMessageRules.PageSize, cancellationToken);
-        SightingThreadPage ownerSighting = await repository.ListThreadsForSightingAsync(sightingId, ownerId, 1, SightingMessageRules.PageSize, cancellationToken);
-        SightingThreadPage bobInbox = await repository.ListThreadsForUserAsync(bobId, 1, SightingMessageRules.PageSize, cancellationToken);
+        SightingThreadPage ownerInbox = await repository.ListThreadsForUserAsync(ownerId, 1, SightingMessageRules.PageSize, timeProvider.UtcNow.UtcDateTime, cancellationToken);
+        SightingThreadPage ownerSighting = await repository.ListThreadsForSightingAsync(sightingId, ownerId, 1, SightingMessageRules.PageSize, timeProvider.UtcNow.UtcDateTime, cancellationToken);
+        SightingThreadPage bobInbox = await repository.ListThreadsForUserAsync(bobId, 1, SightingMessageRules.PageSize, timeProvider.UtcNow.UtcDateTime, cancellationToken);
 
         Assert.Equal([(daveThread.Id, true), (bobThread.Id, false)], ownerInbox.Items.Select(thread => (thread.Id, thread.HasUnread)));
         Assert.Equal([(daveThread.Id, true), (bobThread.Id, false)], ownerSighting.Items.Select(thread => (thread.Id, thread.HasUnread)));
@@ -789,7 +789,7 @@ public sealed class SightingThreadRepositoryTests : IDisposable
     {
         await using PigeonWatchDbContext db = CreateContext();
 
-        return await CreateRepository(db).GetThreadForUserAsync(sightingId, threadId, userId, cancellationToken);
+        return await CreateRepository(db).GetThreadForUserAsync(sightingId, threadId, userId, timeProvider.UtcNow.UtcDateTime, cancellationToken);
     }
 
     private async Task<bool> MarkReadAsync(Guid sightingId, Guid threadId, Guid userId, DateTime seenAt)

@@ -69,7 +69,7 @@ public class SightingsController(
             return GetValidationProblem<SightingModel>(result.Errors.Select(error => (error.Code, error.Description)), result.RetryAfterSeconds);
         }
 
-        SightingModel model = sightingViewModelCreator.Create(result.Sighting, userId, result.Permissions);
+        SightingModel model = sightingViewModelCreator.Create(result.Sighting, userId, User.IsInRole(RoleNames.Admin), result.Permissions);
 
         return CreatedAtAction(nameof(Get), new { id = model.Id }, model);
     }
@@ -102,7 +102,7 @@ public class SightingsController(
             return GetValidationProblem<SightingModel>(result.Errors.Select(error => (error.Code, error.Description)));
         }
 
-        return Ok(sightingViewModelCreator.Create(result.Sighting, userId, result.Permissions));
+        return Ok(sightingViewModelCreator.Create(result.Sighting, userId, User.IsInRole(RoleNames.Admin), result.Permissions));
     }
 
     [HttpDelete("{id:guid}")]
@@ -142,7 +142,7 @@ public class SightingsController(
 
         SightingEditPermissions? permissions = await sightingService.GetEditPermissionsAsync(sighting, userId, cancellationToken);
 
-        return Ok(sightingViewModelCreator.Create(sighting, userId, permissions));
+        return Ok(sightingViewModelCreator.Create(sighting, userId, User.IsInRole(RoleNames.Admin), permissions));
     }
 
     [HttpGet("{id:guid}/photo")]
@@ -198,7 +198,7 @@ public class SightingsController(
             return GetValidationProblem<SightingListModel>(result.Errors.Select(error => (error.Code, error.Description)));
         }
 
-        return Ok(sightingViewModelCreator.CreateList(result.Sightings, userId));
+        return Ok(sightingViewModelCreator.CreateList(result.Sightings, userId, User.IsInRole(RoleNames.Admin)));
     }
 
     [HttpPost("list")]
@@ -220,7 +220,7 @@ public class SightingsController(
             return GetValidationProblem<SightingPageModel>(result.Errors.Select(error => (error.Code, error.Description)));
         }
 
-        return Ok(sightingViewModelCreator.CreatePage(result.Page, userId));
+        return Ok(sightingViewModelCreator.CreatePage(result.Page, userId, User.IsInRole(RoleNames.Admin)));
     }
 
     [HttpGet("mine")]
@@ -233,7 +233,7 @@ public class SightingsController(
 
         IReadOnlyList<Sighting> sightings = await sightingService.GetMineAsync(userId, cancellationToken);
 
-        return Ok(sightingViewModelCreator.CreateList(sightings, userId));
+        return Ok(sightingViewModelCreator.CreateList(sightings, userId, User.IsInRole(RoleNames.Admin)));
     }
 
     private async Task<ActionResult<SightingModel>> GetRemovalResponseAsync(
@@ -258,6 +258,6 @@ public class SightingsController(
 
         SightingEditPermissions? permissions = await sightingService.GetEditPermissionsAsync(result.Sighting, userId, cancellationToken);
 
-        return Ok(sightingViewModelCreator.Create(result.Sighting, userId, permissions));
+        return Ok(sightingViewModelCreator.Create(result.Sighting, userId, User.IsInRole(RoleNames.Admin), permissions));
     }
 }

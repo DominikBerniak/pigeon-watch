@@ -26,6 +26,8 @@ public sealed class SightingModel
 
     public required DateTime? RemovedAt { get; init; }
 
+    public required bool IsReporterBanned { get; init; }
+
     public required bool IsMine { get; init; }
 
     public required SightingEditPermissionsModel? EditPermissions { get; init; }

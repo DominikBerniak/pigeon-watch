@@ -5,7 +5,7 @@ namespace PigeonWatch.WebApi.ViewModelCreators;
 
 public class SightingViewModelCreator : ISightingViewModelCreator
 {
-    public SightingModel Create(Sighting sighting, Guid currentUserId, SightingEditPermissions? permissions)
+    public SightingModel Create(Sighting sighting, Guid currentUserId, bool currentUserIsAdmin, SightingEditPermissions? permissions)
     {
         return new()
         {
@@ -21,6 +21,7 @@ public class SightingViewModelCreator : ISightingViewModelCreator
             CreatedAt = sighting.CreatedAt,
             HasPhoto = sighting.HasPhoto,
             RemovedAt = sighting.RemovedAt,
+            IsReporterBanned = currentUserIsAdmin && sighting.ReporterBanned,
             IsMine = sighting.ReporterId == currentUserId,
             EditPermissions = permissions is null
                 ? null
@@ -32,19 +33,19 @@ public class SightingViewModelCreator : ISightingViewModelCreator
         };
     }
 
-    public SightingListModel CreateList(IReadOnlyList<Sighting> sightings, Guid currentUserId)
+    public SightingListModel CreateList(IReadOnlyList<Sighting> sightings, Guid currentUserId, bool currentUserIsAdmin)
     {
         return new()
         {
-            Items = sightings.Select(sighting => Create(sighting, currentUserId, null)).ToList()
+            Items = sightings.Select(sighting => Create(sighting, currentUserId, currentUserIsAdmin, null)).ToList()
         };
     }
 
-    public SightingPageModel CreatePage(SightingPage page, Guid currentUserId)
+    public SightingPageModel CreatePage(SightingPage page, Guid currentUserId, bool currentUserIsAdmin)
     {
         return new()
         {
-            Items = page.Items.Select(sighting => Create(sighting, currentUserId, null)).ToList(),
+            Items = page.Items.Select(sighting => Create(sighting, currentUserId, currentUserIsAdmin, null)).ToList(),
             TotalCount = page.TotalCount
         };
     }

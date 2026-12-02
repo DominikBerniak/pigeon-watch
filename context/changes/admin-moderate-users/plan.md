@@ -855,30 +855,30 @@ One Playwright spec for the whole moderation flow, plus documentation, so the ne
 
 #### Automated
 
-- [x] 1.1 New contract tests fail before the implementation and pass after it
-- [x] 1.2 Migration has no pending model changes
-- [x] 1.3 Build with style rules passes
-- [x] 1.4 Architecture tests pass
-- [x] 1.5 Unit tests pass
-- [x] 1.6 Full integration suite passes, including endpoint coverage, protection and privacy sweep
+- [x] 1.1 New contract tests fail before the implementation and pass after it — 097d5ad
+- [x] 1.2 Migration has no pending model changes — 097d5ad
+- [x] 1.3 Build with style rules passes — 097d5ad
+- [x] 1.4 Architecture tests pass — 097d5ad
+- [x] 1.5 Unit tests pass — 097d5ad
+- [x] 1.6 Full integration suite passes, including endpoint coverage, protection and privacy sweep — 097d5ad
 
 #### Manual
 
-- [x] 1.7 Local ban: member token gets 401 and correct-password login returns the Banned detail with the reason
+- [x] 1.7 Local ban: member token gets 401 and correct-password login returns the Banned detail with the reason — 097d5ad
 
 ### Phase 2: Banned users' sightings hidden (API)
 
 #### Automated
 
-- [ ] 2.1 New visibility tests fail before and pass after
-- [ ] 2.2 Removal visibility tests still pass
-- [ ] 2.3 Build passes
-- [ ] 2.4 Unit and architecture tests pass
-- [ ] 2.5 Full integration suite passes
+- [x] 2.1 New visibility tests fail before and pass after
+- [x] 2.2 Removal visibility tests still pass
+- [x] 2.3 Build passes
+- [x] 2.4 Unit and architecture tests pass
+- [x] 2.5 Full integration suite passes
 
 #### Manual
 
-- [ ] 2.6 Banned member's sighting leaves another member's nearby response and returns after unban
+- [x] 2.6 Banned member's sighting leaves another member's nearby response and returns after unban
 
 ### Phase 3: Admin conversations and warnings (API)
 

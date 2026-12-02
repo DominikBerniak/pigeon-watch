@@ -14,7 +14,7 @@ public class SightingViewModelCreatorTests
         Sighting urgent = Sighting(SightingStatus.Caught, SightingCriticality.Urgent);
         Sighting monitor = Sighting(SightingStatus.Adopted, SightingCriticality.Monitor);
 
-        SightingPageModel model = new SightingViewModelCreator().CreatePage(new SightingPage([urgent, monitor], 25), Guid.NewGuid());
+        SightingPageModel model = new SightingViewModelCreator().CreatePage(new SightingPage([urgent, monitor], 25), Guid.NewGuid(), false);
 
         Assert.Equal([urgent.Id, monitor.Id], model.Items.Select(item => item.Id));
         Assert.Equal([2, 6], model.Items.Select(item => item.Status));
@@ -25,7 +25,7 @@ public class SightingViewModelCreatorTests
     [Fact]
     public void CreatePage_keeps_the_total_count_for_an_empty_page_past_the_end()
     {
-        SightingPageModel model = new SightingViewModelCreator().CreatePage(new SightingPage([], 12), Guid.NewGuid());
+        SightingPageModel model = new SightingViewModelCreator().CreatePage(new SightingPage([], 12), Guid.NewGuid(), false);
 
         Assert.Empty(model.Items);
         Assert.Equal(12, model.TotalCount);
@@ -37,8 +37,8 @@ public class SightingViewModelCreatorTests
         Sighting sighting = Sighting(SightingStatus.Spotted, SightingCriticality.Urgent);
         SightingViewModelCreator creator = new();
 
-        SightingModel mine = creator.Create(sighting, reporterId, null);
-        SightingModel other = creator.Create(sighting, Guid.NewGuid(), null);
+        SightingModel mine = creator.Create(sighting, reporterId, false, null);
+        SightingModel other = creator.Create(sighting, Guid.NewGuid(), false, null);
 
         Assert.True(mine.IsMine);
         Assert.False(other.IsMine);
@@ -50,8 +50,8 @@ public class SightingViewModelCreatorTests
         Sighting sighting = Sighting(SightingStatus.Spotted, SightingCriticality.Urgent);
         SightingViewModelCreator creator = new();
 
-        SightingModel withPermissions = creator.Create(sighting, reporterId, new SightingEditPermissions(false, [SightingStatus.Caught, SightingStatus.NotFound]));
-        SightingModel withoutPermissions = creator.Create(sighting, reporterId, null);
+        SightingModel withPermissions = creator.Create(sighting, reporterId, false, new SightingEditPermissions(false, [SightingStatus.Caught, SightingStatus.NotFound]));
+        SightingModel withoutPermissions = creator.Create(sighting, reporterId, false, null);
 
         Assert.NotNull(withPermissions.EditPermissions);
         Assert.False(withPermissions.EditPermissions.CanEditDescription);
@@ -65,8 +65,8 @@ public class SightingViewModelCreatorTests
         Sighting mine = Sighting(SightingStatus.Spotted, SightingCriticality.Urgent);
         SightingViewModelCreator creator = new();
 
-        SightingListModel list = creator.CreateList([mine], reporterId);
-        SightingPageModel page = creator.CreatePage(new SightingPage([mine], 1), reporterId);
+        SightingListModel list = creator.CreateList([mine], reporterId, false);
+        SightingPageModel page = creator.CreatePage(new SightingPage([mine], 1), reporterId, false);
 
         Assert.All(list.Items, item => Assert.Null(item.EditPermissions));
         Assert.All(page.Items, item => Assert.Null(item.EditPermissions));
@@ -79,11 +79,30 @@ public class SightingViewModelCreatorTests
         Sighting other = Sighting(SightingStatus.Spotted, SightingCriticality.Urgent) with { ReporterId = Guid.NewGuid() };
         SightingViewModelCreator creator = new();
 
-        SightingListModel list = creator.CreateList([mine, other], reporterId);
-        SightingPageModel page = creator.CreatePage(new SightingPage([mine, other], 2), reporterId);
+        SightingListModel list = creator.CreateList([mine, other], reporterId, false);
+        SightingPageModel page = creator.CreatePage(new SightingPage([mine, other], 2), reporterId, false);
 
         Assert.Equal([true, false], list.Items.Select(item => item.IsMine));
         Assert.Equal([true, false], page.Items.Select(item => item.IsMine));
+    }
+
+    [Theory]
+    [InlineData(false, false, false)]
+    [InlineData(false, true, false)]
+    [InlineData(true, false, false)]
+    [InlineData(true, true, true)]
+    public void Reporter_ban_is_shown_only_to_an_admin(bool reporterBanned, bool currentUserIsAdmin, bool expected)
+    {
+        Sighting sighting = Sighting(SightingStatus.Spotted, SightingCriticality.Urgent) with { ReporterBanned = reporterBanned };
+        SightingViewModelCreator creator = new();
+
+        SightingModel single = creator.Create(sighting, Guid.NewGuid(), currentUserIsAdmin, null);
+        SightingListModel list = creator.CreateList([sighting], Guid.NewGuid(), currentUserIsAdmin);
+        SightingPageModel page = creator.CreatePage(new SightingPage([sighting], 1), Guid.NewGuid(), currentUserIsAdmin);
+
+        Assert.Equal(expected, single.IsReporterBanned);
+        Assert.Equal(expected, Assert.Single(list.Items).IsReporterBanned);
+        Assert.Equal(expected, Assert.Single(page.Items).IsReporterBanned);
     }
 
     private Sighting Sighting(SightingStatus status, SightingCriticality criticality)

@@ -69,6 +69,6 @@ public class UserBanRepository(PigeonWatchDbContext db, IUserBanMapper userBanMa
 
     private IQueryable<UserBanEntity> ActiveBans(Guid userId, DateTime now)
     {
-        return db.UserBans.Where(e => e.UserId == userId && e.LiftedAt == null && (e.EndsAt == null || e.EndsAt > now));
+        return db.ActiveUserBans(now).Where(e => e.UserId == userId);
     }
 }

@@ -23,17 +23,18 @@ public class SightingThreadRepository(PigeonWatchDbContext db, ISightingThreadMa
         return ownerId;
     }
 
-    public async Task<SightingAccess?> GetSightingAccessAsync(Guid sightingId, CancellationToken cancellationToken = default)
+    public async Task<SightingAccess?> GetSightingAccessAsync(Guid sightingId, DateTime now, CancellationToken cancellationToken = default)
     {
+        IQueryable<UserBanEntity> activeBans = db.ActiveUserBans(now);
         SightingAccess? access = await db.Sightings
             .Where(e => e.Id == sightingId)
-            .Select(e => new SightingAccess(e.ReporterId, e.RemovedAt))
+            .Select(e => new SightingAccess(e.ReporterId, e.RemovedAt, activeBans.Any(ban => ban.UserId == e.ReporterId)))
             .FirstOrDefaultAsync(cancellationToken);
 
         return access;
     }
 
-    public async Task<SightingThread?> FindThreadAsync(Guid sightingId, Guid participantId, CancellationToken cancellationToken = default)
+    public async Task<SightingThread?> FindThreadAsync(Guid sightingId, Guid participantId, DateTime now, CancellationToken cancellationToken = default)
     {
         SightingThreadEntity? entity = await ThreadsWithNames()
             .FirstOrDefaultAsync(e => e.SightingId == sightingId && e.ParticipantId == participantId, cancellationToken);
@@ -41,10 +42,10 @@ public class SightingThreadRepository(PigeonWatchDbContext db, ISightingThreadMa
         if (entity is null)
             return null;
 
-        return await ToThreadForUserAsync(entity, participantId, cancellationToken);
+        return await ToThreadForUserAsync(entity, participantId, now, cancellationToken);
     }
 
-    public async Task<SightingThread?> GetThreadForUserAsync(Guid sightingId, Guid threadId, Guid userId, CancellationToken cancellationToken = default)
+    public async Task<SightingThread?> GetThreadForUserAsync(Guid sightingId, Guid threadId, Guid userId, DateTime now, CancellationToken cancellationToken = default)
     {
         SightingThreadEntity? entity = await ThreadsWithNames()
             .FirstOrDefaultAsync(
@@ -54,7 +55,7 @@ public class SightingThreadRepository(PigeonWatchDbContext db, ISightingThreadMa
         if (entity is null)
             return null;
 
-        return await ToThreadForUserAsync(entity, userId, cancellationToken);
+        return await ToThreadForUserAsync(entity, userId, now, cancellationToken);
     }
 
     public async Task<bool> IsThreadVisibleToUserAsync(Guid sightingId, Guid threadId, Guid userId, CancellationToken cancellationToken = default)
@@ -80,9 +81,10 @@ public class SightingThreadRepository(PigeonWatchDbContext db, ISightingThreadMa
             return null;
 
         SightingThreadEntity? existing = await FindTrackedThreadAsync(sightingId, participantId, cancellationToken);
+        bool reporterBanned = await IsReporterBannedAsync(sighting.ReporterId, now, cancellationToken);
 
         if (existing is not null)
-            return await AppendToThreadAsync(existing, participant, text, now, cancellationToken);
+            return await AppendToThreadAsync(existing, participant, text, now, reporterBanned, cancellationToken);
 
         SightingThreadEntity thread = new()
         {
@@ -108,10 +110,10 @@ public class SightingThreadRepository(PigeonWatchDbContext db, ISightingThreadMa
             if (winner is null)
                 throw;
 
-            return await AppendToThreadAsync(winner, participant, text, now, cancellationToken);
+            return await AppendToThreadAsync(winner, participant, text, now, reporterBanned, cancellationToken);
         }
 
-        return (sightingThreadMapper.ToThread(thread, false), sightingThreadMapper.ToMessage(message));
+        return (sightingThreadMapper.ToThread(thread, false, reporterBanned), sightingThreadMapper.ToMessage(message));
     }
 
     public async Task<SightingMessage?> AppendAsync(Guid sightingId, Guid threadId, Guid senderId, string text, DateTime now, CancellationToken cancellationToken = default)
@@ -133,20 +135,20 @@ public class SightingThreadRepository(PigeonWatchDbContext db, ISightingThreadMa
         return sightingThreadMapper.ToMessage(message);
     }
 
-    public async Task<SightingThreadPage> ListThreadsForSightingAsync(Guid sightingId, Guid userId, int page, int pageSize, CancellationToken cancellationToken = default)
+    public async Task<SightingThreadPage> ListThreadsForSightingAsync(Guid sightingId, Guid userId, int page, int pageSize, DateTime now, CancellationToken cancellationToken = default)
     {
         IQueryable<SightingThreadEntity> query = db.SightingThreads
             .AsNoTracking()
             .Where(e => e.SightingId == sightingId && (e.Sighting.ReporterId == userId || e.ParticipantId == userId));
 
-        return await ListThreadPageAsync(query, userId, page, pageSize, cancellationToken);
+        return await ListThreadPageAsync(query, userId, page, pageSize, now, cancellationToken);
     }
 
-    public async Task<SightingThreadPage> ListThreadsForUserAsync(Guid userId, int page, int pageSize, CancellationToken cancellationToken = default)
+    public async Task<SightingThreadPage> ListThreadsForUserAsync(Guid userId, int page, int pageSize, DateTime now, CancellationToken cancellationToken = default)
     {
         IQueryable<SightingThreadEntity> query = ParticipantThreads(userId).Concat(OwnerThreads(userId));
 
-        return await ListThreadPageAsync(query, userId, page, pageSize, cancellationToken);
+        return await ListThreadPageAsync(query, userId, page, pageSize, now, cancellationToken);
     }
 
     public async Task<SightingMessagePage> ListMessagesAsync(Guid sightingId, Guid threadId, Guid userId, int page, int pageSize, CancellationToken cancellationToken = default)
@@ -229,7 +231,7 @@ public class SightingThreadRepository(PigeonWatchDbContext db, ISightingThreadMa
             .Select(x => x.Message);
     }
 
-    private async Task<SightingThreadPage> ListThreadPageAsync(IQueryable<SightingThreadEntity> query, Guid userId, int page, int pageSize, CancellationToken cancellationToken = default)
+    private async Task<SightingThreadPage> ListThreadPageAsync(IQueryable<SightingThreadEntity> query, Guid userId, int page, int pageSize, DateTime now, CancellationToken cancellationToken = default)
     {
         int totalCount = await query.CountAsync(cancellationToken);
         long skip = ((long)page - 1) * pageSize;
@@ -247,26 +249,32 @@ public class SightingThreadRepository(PigeonWatchDbContext db, ISightingThreadMa
             .Include(e => e.Participant)
             .ToListAsync(cancellationToken);
 
-        return new SightingThreadPage(await ToThreadsForUserAsync(entities, userId, cancellationToken), totalCount);
+        return new SightingThreadPage(await ToThreadsForUserAsync(entities, userId, now, cancellationToken), totalCount);
     }
 
-    private async Task<(SightingThread Thread, SightingMessage Message)?> AppendToThreadAsync(SightingThreadEntity thread, UserAccountEntity sender, string text, DateTime now, CancellationToken cancellationToken = default)
+    private async Task<(SightingThread Thread, SightingMessage Message)?> AppendToThreadAsync(
+        SightingThreadEntity thread,
+        UserAccountEntity sender,
+        string text,
+        DateTime now,
+        bool reporterBanned,
+        CancellationToken cancellationToken = default)
     {
         thread.LastMessageAt = now;
         SightingMessageEntity message = AddMessage(thread, sender, text);
         await db.SaveChangesAsync(cancellationToken);
 
-        return (sightingThreadMapper.ToThread(thread, false), sightingThreadMapper.ToMessage(message));
+        return (sightingThreadMapper.ToThread(thread, false, reporterBanned), sightingThreadMapper.ToMessage(message));
     }
 
-    private async Task<SightingThread> ToThreadForUserAsync(SightingThreadEntity entity, Guid userId, CancellationToken cancellationToken = default)
+    private async Task<SightingThread> ToThreadForUserAsync(SightingThreadEntity entity, Guid userId, DateTime now, CancellationToken cancellationToken = default)
     {
-        List<SightingThread> threads = await ToThreadsForUserAsync([entity], userId, cancellationToken);
+        List<SightingThread> threads = await ToThreadsForUserAsync([entity], userId, now, cancellationToken);
 
         return threads[0];
     }
 
-    private async Task<List<SightingThread>> ToThreadsForUserAsync(List<SightingThreadEntity> entities, Guid userId, CancellationToken cancellationToken = default)
+    private async Task<List<SightingThread>> ToThreadsForUserAsync(List<SightingThreadEntity> entities, Guid userId, DateTime now, CancellationToken cancellationToken = default)
     {
         if (entities.Count == 0)
             return [];
@@ -279,8 +287,21 @@ public class SightingThreadRepository(PigeonWatchDbContext db, ISightingThreadMa
             .Select(e => e.Id)
             .ToListAsync(cancellationToken);
         HashSet<Guid> unread = unreadIds.ToHashSet();
+        List<Guid> reporterIds = entities.Select(e => e.Sighting.ReporterId).Distinct().ToList();
+        List<Guid> bannedReporterIds = await db.ActiveUserBans(now)
+            .Where(ban => reporterIds.Contains(ban.UserId))
+            .Select(ban => ban.UserId)
+            .ToListAsync(cancellationToken);
+        HashSet<Guid> banned = bannedReporterIds.ToHashSet();
 
-        return entities.Select(e => sightingThreadMapper.ToThread(e, unread.Contains(e.Id))).ToList();
+        return entities.Select(e => sightingThreadMapper.ToThread(e, unread.Contains(e.Id), banned.Contains(e.Sighting.ReporterId))).ToList();
+    }
+
+    private async Task<bool> IsReporterBannedAsync(Guid reporterId, DateTime now, CancellationToken cancellationToken = default)
+    {
+        bool banned = await db.ActiveUserBans(now).AnyAsync(ban => ban.UserId == reporterId, cancellationToken);
+
+        return banned;
     }
 
     private Task<SightingThreadEntity?> FindTrackedThreadForUserAsync(Guid sightingId, Guid threadId, Guid userId, CancellationToken cancellationToken = default)

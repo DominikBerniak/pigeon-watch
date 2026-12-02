@@ -73,7 +73,7 @@ public sealed class SightingRepositoryTests : IDisposable
         Sighting created = (await CreateSightingAsync(NewSighting(reporterId, 52.0, 21.0, SightingStatus.Spotted)))!;
 
         await using PigeonWatchDbContext db = CreateContext();
-        Sighting? loaded = await CreateRepository(db).GetByIdAsync(created.Id, cancellationToken);
+        Sighting? loaded = await CreateRepository(db).GetByIdAsync(created.Id, timeProvider.UtcNow.UtcDateTime, cancellationToken);
 
         Assert.Equal(created, loaded);
     }
@@ -83,7 +83,7 @@ public sealed class SightingRepositoryTests : IDisposable
     {
         await using PigeonWatchDbContext db = CreateContext();
 
-        Assert.Null(await CreateRepository(db).GetByIdAsync(Guid.NewGuid(), cancellationToken));
+        Assert.Null(await CreateRepository(db).GetByIdAsync(Guid.NewGuid(), timeProvider.UtcNow.UtcDateTime, cancellationToken));
     }
 
     [Fact]
@@ -99,7 +99,7 @@ public sealed class SightingRepositoryTests : IDisposable
         await CreateSightingAsync(NewSighting(reporterId, 52.25, 21.5001, SightingStatus.Spotted));
 
         await using PigeonWatchDbContext db = CreateContext();
-        IReadOnlyList<Sighting> found = await CreateRepository(db).ListInBoxAsync(52.0, 52.5, 21.0, 21.5, openStatuses, [], 50, false, cancellationToken);
+        IReadOnlyList<Sighting> found = await CreateRepository(db).ListInBoxAsync(52.0, 52.5, 21.0, 21.5, openStatuses, [], 50, false, timeProvider.UtcNow.UtcDateTime, cancellationToken);
 
         Assert.Equal(
             new[] { minCorner.Id, maxCorner.Id, centre.Id }.Order(),
@@ -121,7 +121,7 @@ public sealed class SightingRepositoryTests : IDisposable
         }
 
         await using PigeonWatchDbContext db = CreateContext();
-        IReadOnlyList<Sighting> found = await CreateRepository(db).ListInBoxAsync(52.0, 52.5, 21.0, 21.5, openStatuses, [], 50, false, cancellationToken);
+        IReadOnlyList<Sighting> found = await CreateRepository(db).ListInBoxAsync(52.0, 52.5, 21.0, 21.5, openStatuses, [], 50, false, timeProvider.UtcNow.UtcDateTime, cancellationToken);
 
         Assert.Equal(openIds.Order(), found.Select(sighting => sighting.Id).Order());
         Assert.All(found, sighting => Assert.Contains(sighting.Status, openStatuses));
@@ -139,8 +139,8 @@ public sealed class SightingRepositoryTests : IDisposable
 
         await using PigeonWatchDbContext db = CreateContext();
         ISightingRepository repository = CreateRepository(db);
-        IReadOnlyList<Sighting> all = await repository.ListInBoxAsync(52.0, 52.5, 21.0, 21.5, openStatuses, [], 50, false, cancellationToken);
-        IReadOnlyList<Sighting> firstTwo = await repository.ListInBoxAsync(52.0, 52.5, 21.0, 21.5, openStatuses, [], 2, false, cancellationToken);
+        IReadOnlyList<Sighting> all = await repository.ListInBoxAsync(52.0, 52.5, 21.0, 21.5, openStatuses, [], 50, false, timeProvider.UtcNow.UtcDateTime, cancellationToken);
+        IReadOnlyList<Sighting> firstTwo = await repository.ListInBoxAsync(52.0, 52.5, 21.0, 21.5, openStatuses, [], 2, false, timeProvider.UtcNow.UtcDateTime, cancellationToken);
 
         Assert.Equal([newest.Id, middle.Id, oldest.Id], all.Select(sighting => sighting.Id));
         Assert.Equal([newest.Id, middle.Id], firstTwo.Select(sighting => sighting.Id));
@@ -170,7 +170,7 @@ public sealed class SightingRepositoryTests : IDisposable
             [SightingCriticality.NeedsHelpSoon, SightingCriticality.Urgent],
             50,
             false,
-            cancellationToken);
+            timeProvider.UtcNow.UtcDateTime, cancellationToken);
 
         Assert.Equal(matchingIds.Order(), found.Select(sighting => sighting.Id).Order());
     }
@@ -188,7 +188,7 @@ public sealed class SightingRepositoryTests : IDisposable
         }
 
         await using PigeonWatchDbContext db = CreateContext();
-        IReadOnlyList<Sighting> found = await CreateRepository(db).ListInBoxAsync(52.0, 52.5, 21.0, 21.5, openStatuses, [], 50, false, cancellationToken);
+        IReadOnlyList<Sighting> found = await CreateRepository(db).ListInBoxAsync(52.0, 52.5, 21.0, 21.5, openStatuses, [], 50, false, timeProvider.UtcNow.UtcDateTime, cancellationToken);
 
         Assert.Equal(allIds.Order(), found.Select(sighting => sighting.Id).Order());
     }
@@ -215,7 +215,7 @@ public sealed class SightingRepositoryTests : IDisposable
             [SightingCriticality.Urgent],
             2,
             false,
-            cancellationToken);
+            timeProvider.UtcNow.UtcDateTime, cancellationToken);
 
         Assert.Equal([newerUrgent.Id, olderUrgent.Id], found.Select(sighting => sighting.Id));
     }
@@ -230,7 +230,7 @@ public sealed class SightingRepositoryTests : IDisposable
         await CreateSightingAsync(NewSighting(reporterId, 52.08, 21.13, SightingStatus.Spotted));
 
         await using PigeonWatchDbContext db = CreateContext();
-        SightingPage page = await CreateRepository(db).ListPageInRadiusAsync(RadiusAroundCentre(), openStatuses, [], 0, 50, false, cancellationToken);
+        SightingPage page = await CreateRepository(db).ListPageInRadiusAsync(RadiusAroundCentre(), openStatuses, [], 0, 50, false, timeProvider.UtcNow.UtcDateTime, cancellationToken);
 
         Assert.Equal(new[] { centre.Id, justInside.Id }.Order(), page.Items.Select(sighting => sighting.Id).Order());
         Assert.Equal(2, page.TotalCount);
@@ -251,7 +251,7 @@ public sealed class SightingRepositoryTests : IDisposable
         Guid[] tiedUrgentIds = new[] { tiedUrgentFirst.Id, tiedUrgentSecond.Id }.Order().ToArray();
 
         await using PigeonWatchDbContext db = CreateContext();
-        SightingPage page = await CreateRepository(db).ListPageInRadiusAsync(RadiusAroundCentre(), openStatuses, [], 0, 50, false, cancellationToken);
+        SightingPage page = await CreateRepository(db).ListPageInRadiusAsync(RadiusAroundCentre(), openStatuses, [], 0, 50, false, timeProvider.UtcNow.UtcDateTime, cancellationToken);
 
         Assert.Equal(
             [oldUrgent.Id, tiedUrgentIds[0], tiedUrgentIds[1], newUrgent.Id, needsHelpSoon.Id, oldMonitor.Id],
@@ -272,9 +272,9 @@ public sealed class SightingRepositoryTests : IDisposable
 
         await using PigeonWatchDbContext db = CreateContext();
         ISightingRepository repository = CreateRepository(db);
-        SightingPage firstPage = await repository.ListPageInRadiusAsync(RadiusAroundCentre(), openStatuses, [], 0, 2, false, cancellationToken);
-        SightingPage secondPage = await repository.ListPageInRadiusAsync(RadiusAroundCentre(), openStatuses, [], 2, 2, false, cancellationToken);
-        SightingPage lastPage = await repository.ListPageInRadiusAsync(RadiusAroundCentre(), openStatuses, [], 4, 2, false, cancellationToken);
+        SightingPage firstPage = await repository.ListPageInRadiusAsync(RadiusAroundCentre(), openStatuses, [], 0, 2, false, timeProvider.UtcNow.UtcDateTime, cancellationToken);
+        SightingPage secondPage = await repository.ListPageInRadiusAsync(RadiusAroundCentre(), openStatuses, [], 2, 2, false, timeProvider.UtcNow.UtcDateTime, cancellationToken);
+        SightingPage lastPage = await repository.ListPageInRadiusAsync(RadiusAroundCentre(), openStatuses, [], 4, 2, false, timeProvider.UtcNow.UtcDateTime, cancellationToken);
 
         Assert.Equal([ids[0], ids[1]], firstPage.Items.Select(sighting => sighting.Id));
         Assert.Equal([ids[2], ids[3]], secondPage.Items.Select(sighting => sighting.Id));
@@ -291,7 +291,7 @@ public sealed class SightingRepositoryTests : IDisposable
         await CreateSightingAsync(NewSighting(reporterId, 52.0, 21.0, SightingStatus.Spotted));
 
         await using PigeonWatchDbContext db = CreateContext();
-        SightingPage page = await CreateRepository(db).ListPageInRadiusAsync(RadiusAroundCentre(), openStatuses, [], 10, 10, false, cancellationToken);
+        SightingPage page = await CreateRepository(db).ListPageInRadiusAsync(RadiusAroundCentre(), openStatuses, [], 10, 10, false, timeProvider.UtcNow.UtcDateTime, cancellationToken);
 
         Assert.Empty(page.Items);
         Assert.Equal(2, page.TotalCount);
@@ -324,8 +324,8 @@ public sealed class SightingRepositoryTests : IDisposable
             0,
             2,
             false,
-            cancellationToken);
-        SightingPage withoutCriticalities = await repository.ListPageInRadiusAsync(RadiusAroundCentre(), requestedStatuses, [], 0, 50, false, cancellationToken);
+            timeProvider.UtcNow.UtcDateTime, cancellationToken);
+        SightingPage withoutCriticalities = await repository.ListPageInRadiusAsync(RadiusAroundCentre(), requestedStatuses, [], 0, 50, false, timeProvider.UtcNow.UtcDateTime, cancellationToken);
 
         Assert.Equal(4, filtered.TotalCount);
         Assert.Equal(2, filtered.Items.Count);
@@ -345,8 +345,8 @@ public sealed class SightingRepositoryTests : IDisposable
 
         await using PigeonWatchDbContext db = CreateContext();
         ISightingRepository repository = CreateRepository(db);
-        IReadOnlyList<Sighting> withoutRemoved = await repository.ListInBoxAsync(52.0, 52.5, 21.0, 21.5, openStatuses, [], 50, false, cancellationToken);
-        IReadOnlyList<Sighting> withRemoved = await repository.ListInBoxAsync(52.0, 52.5, 21.0, 21.5, openStatuses, [], 50, true, cancellationToken);
+        IReadOnlyList<Sighting> withoutRemoved = await repository.ListInBoxAsync(52.0, 52.5, 21.0, 21.5, openStatuses, [], 50, false, timeProvider.UtcNow.UtcDateTime, cancellationToken);
+        IReadOnlyList<Sighting> withRemoved = await repository.ListInBoxAsync(52.0, 52.5, 21.0, 21.5, openStatuses, [], 50, true, timeProvider.UtcNow.UtcDateTime, cancellationToken);
 
         Assert.Equal([visible.Id], withoutRemoved.Select(sighting => sighting.Id));
         Assert.Equal(new[] { visible.Id, removed.Id }.Order(), withRemoved.Select(sighting => sighting.Id).Order());
@@ -364,7 +364,7 @@ public sealed class SightingRepositoryTests : IDisposable
         await RemoveSightingAsync(removed.Id, adminId, timeProvider.UtcNow.UtcDateTime);
 
         await using PigeonWatchDbContext db = CreateContext();
-        IReadOnlyList<Sighting> found = await CreateRepository(db).ListInBoxAsync(52.0, 52.5, 21.0, 21.5, openStatuses, [], 1, false, cancellationToken);
+        IReadOnlyList<Sighting> found = await CreateRepository(db).ListInBoxAsync(52.0, 52.5, 21.0, 21.5, openStatuses, [], 1, false, timeProvider.UtcNow.UtcDateTime, cancellationToken);
 
         Assert.Equal([visible.Id], found.Select(sighting => sighting.Id));
     }
@@ -380,13 +380,54 @@ public sealed class SightingRepositoryTests : IDisposable
 
         await using PigeonWatchDbContext db = CreateContext();
         ISightingRepository repository = CreateRepository(db);
-        SightingPage withoutRemoved = await repository.ListPageInRadiusAsync(RadiusAroundCentre(), openStatuses, [], 0, 50, false, cancellationToken);
-        SightingPage withRemoved = await repository.ListPageInRadiusAsync(RadiusAroundCentre(), openStatuses, [], 0, 50, true, cancellationToken);
+        SightingPage withoutRemoved = await repository.ListPageInRadiusAsync(RadiusAroundCentre(), openStatuses, [], 0, 50, false, timeProvider.UtcNow.UtcDateTime, cancellationToken);
+        SightingPage withRemoved = await repository.ListPageInRadiusAsync(RadiusAroundCentre(), openStatuses, [], 0, 50, true, timeProvider.UtcNow.UtcDateTime, cancellationToken);
 
         Assert.Equal([visible.Id], withoutRemoved.Items.Select(sighting => sighting.Id));
         Assert.Equal(1, withoutRemoved.TotalCount);
         Assert.Equal(new[] { visible.Id, removed.Id }.Order(), withRemoved.Items.Select(sighting => sighting.Id).Order());
         Assert.Equal(2, withRemoved.TotalCount);
+    }
+
+    [Fact]
+    public async Task Lists_exclude_sightings_of_a_reporter_with_an_active_ban_unless_they_are_included_and_flag_them()
+    {
+        Guid bannedId = await CreateUserAsync("banned@example.com", "Banned");
+        Guid liftedId = await CreateUserAsync("lifted@example.com", "Lifted");
+        Guid expiredId = await CreateUserAsync("expired@example.com", "Expired");
+        Guid adminId = await CreateUserAsync("admin@example.com", "Admin");
+        Sighting banned = (await CreateSightingAsync(NewSighting(bannedId, 52.0, 21.0, SightingStatus.Spotted)))!;
+        Sighting lifted = (await CreateSightingAsync(NewSighting(liftedId, 52.0, 21.0, SightingStatus.Spotted)))!;
+        Sighting expired = (await CreateSightingAsync(NewSighting(expiredId, 52.0, 21.0, SightingStatus.Spotted)))!;
+        DateTime now = timeProvider.UtcNow.UtcDateTime;
+        await BanAsync(bannedId, null, adminId, now);
+        await BanAsync(liftedId, now.AddDays(1), adminId, now);
+        await LiftBanAsync(liftedId, adminId, now);
+        await BanAsync(expiredId, now.AddMinutes(1), adminId, now);
+        DateTime later = now.AddMinutes(1);
+
+        await using PigeonWatchDbContext db = CreateContext();
+        ISightingRepository repository = CreateRepository(db);
+        IReadOnlyList<Sighting> boxWithoutHidden = await repository.ListInBoxAsync(51.5, 52.5, 20.5, 21.5, openStatuses, [], 50, false, later, cancellationToken);
+        IReadOnlyList<Sighting> boxWithHidden = await repository.ListInBoxAsync(51.5, 52.5, 20.5, 21.5, openStatuses, [], 50, true, later, cancellationToken);
+        SightingPage pageWithoutHidden = await repository.ListPageInRadiusAsync(RadiusAroundCentre(), openStatuses, [], 0, 50, false, later, cancellationToken);
+        SightingPage pageWithHidden = await repository.ListPageInRadiusAsync(RadiusAroundCentre(), openStatuses, [], 0, 50, true, later, cancellationToken);
+        IReadOnlyList<Sighting> mine = await repository.ListByReporterAsync(bannedId, 50, later, cancellationToken);
+        Sighting? loaded = await repository.GetByIdAsync(banned.Id, later, cancellationToken);
+        SightingPhotoAccess? photoAccess = await repository.GetPhotoAccessAsync(banned.Id, later, cancellationToken);
+
+        Assert.Equal(new[] { lifted.Id, expired.Id }.Order(), boxWithoutHidden.Select(sighting => sighting.Id).Order());
+        Assert.All(boxWithoutHidden, sighting => Assert.False(sighting.ReporterBanned));
+        Assert.Equal(new[] { banned.Id, lifted.Id, expired.Id }.Order(), boxWithHidden.Select(sighting => sighting.Id).Order());
+        Assert.Equal([banned.Id], boxWithHidden.Where(sighting => sighting.ReporterBanned).Select(sighting => sighting.Id));
+        Assert.Equal(new[] { lifted.Id, expired.Id }.Order(), pageWithoutHidden.Items.Select(sighting => sighting.Id).Order());
+        Assert.Equal(2, pageWithoutHidden.TotalCount);
+        Assert.Equal(3, pageWithHidden.TotalCount);
+        Assert.Equal([banned.Id], pageWithHidden.Items.Where(sighting => sighting.ReporterBanned).Select(sighting => sighting.Id));
+        Assert.True(Assert.Single(mine).ReporterBanned);
+        Assert.True(loaded!.ReporterBanned);
+        Assert.Null(loaded.RemovedAt);
+        Assert.True(photoAccess!.Access.ReporterBanned);
     }
 
     [Fact]
@@ -402,8 +443,8 @@ public sealed class SightingRepositoryTests : IDisposable
 
         await using PigeonWatchDbContext db = CreateContext();
         ISightingRepository repository = CreateRepository(db);
-        SightingPhotoAccess? removedPhotoAccess = await repository.GetPhotoAccessAsync(removed.Id, cancellationToken);
-        SightingPhotoAccess? unknownPhotoAccess = await repository.GetPhotoAccessAsync(Guid.NewGuid(), cancellationToken);
+        SightingPhotoAccess? removedPhotoAccess = await repository.GetPhotoAccessAsync(removed.Id, timeProvider.UtcNow.UtcDateTime, cancellationToken);
+        SightingPhotoAccess? unknownPhotoAccess = await repository.GetPhotoAccessAsync(Guid.NewGuid(), timeProvider.UtcNow.UtcDateTime, cancellationToken);
 
         Assert.NotNull(removedPhotoAccess);
         Assert.Equal(reporterId, removedPhotoAccess.Access.ReporterId);
@@ -427,8 +468,8 @@ public sealed class SightingRepositoryTests : IDisposable
 
         await using PigeonWatchDbContext db = CreateContext();
         ISightingRepository repository = CreateRepository(db);
-        IReadOnlyList<Sighting> all = await repository.ListByReporterAsync(reporterId, 50, cancellationToken);
-        IReadOnlyList<Sighting> firstTwo = await repository.ListByReporterAsync(reporterId, 2, cancellationToken);
+        IReadOnlyList<Sighting> all = await repository.ListByReporterAsync(reporterId, 50, timeProvider.UtcNow.UtcDateTime, cancellationToken);
+        IReadOnlyList<Sighting> firstTwo = await repository.ListByReporterAsync(reporterId, 2, timeProvider.UtcNow.UtcDateTime, cancellationToken);
 
         Assert.Equal([newest.Id, middle.Id, oldest.Id], all.Select(sighting => sighting.Id));
         Assert.Equal([newest.Id, middle.Id], firstTwo.Select(sighting => sighting.Id));
@@ -441,7 +482,7 @@ public sealed class SightingRepositoryTests : IDisposable
 
         await using PigeonWatchDbContext db = CreateContext();
 
-        Assert.Empty(await CreateRepository(db).ListByReporterAsync(reporterId, 50, cancellationToken));
+        Assert.Empty(await CreateRepository(db).ListByReporterAsync(reporterId, 50, timeProvider.UtcNow.UtcDateTime, cancellationToken));
     }
 
     [Fact]
@@ -784,11 +825,23 @@ public sealed class SightingRepositoryTests : IDisposable
         return await CreateRepository(db).RemoveAsync(sightingId, removedBy, removedAt, cancellationToken);
     }
 
+    private async Task BanAsync(Guid userId, DateTime? endsAt, Guid bannedBy, DateTime now)
+    {
+        await using PigeonWatchDbContext db = CreateContext();
+        await new UserBanRepository(db, new UserBanMapper()).BanAsync(userId, endsAt, "Spam", bannedBy, now, cancellationToken);
+    }
+
+    private async Task LiftBanAsync(Guid userId, Guid liftedBy, DateTime now)
+    {
+        await using PigeonWatchDbContext db = CreateContext();
+        await new UserBanRepository(db, new UserBanMapper()).LiftActiveBanAsync(userId, liftedBy, now, cancellationToken);
+    }
+
     private async Task<Sighting?> RestoreSightingAsync(Guid sightingId)
     {
         await using PigeonWatchDbContext db = CreateContext();
 
-        return await CreateRepository(db).RestoreAsync(sightingId, cancellationToken);
+        return await CreateRepository(db).RestoreAsync(sightingId, timeProvider.UtcNow.UtcDateTime, cancellationToken);
     }
 
     private async Task<Guid?> GetRemovedByAsync(Guid sightingId)
@@ -856,7 +909,7 @@ public sealed class SightingRepositoryTests : IDisposable
     {
         await using PigeonWatchDbContext db = CreateContext();
 
-        return await CreateRepository(db).GetByIdAsync(sightingId, cancellationToken);
+        return await CreateRepository(db).GetByIdAsync(sightingId, timeProvider.UtcNow.UtcDateTime, cancellationToken);
     }
 
     private async Task<string?> GetPhotoBlobNameAsync(Guid sightingId)

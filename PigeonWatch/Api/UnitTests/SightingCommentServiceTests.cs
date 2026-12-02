@@ -18,7 +18,7 @@ public class SightingCommentServiceTests
 
     public SightingCommentServiceTests()
     {
-        repository.GetSightingAccessAsync(sightingId, Arg.Any<CancellationToken>()).Returns(new SightingAccess(reporterId, null));
+        repository.GetSightingAccessAsync(sightingId, Arg.Any<DateTime>(), Arg.Any<CancellationToken>()).Returns(new SightingAccess(reporterId, null, false));
         repository
             .GetLatestSubmissionDateByAuthorAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns((DateTime?)null);
@@ -49,7 +49,7 @@ public class SightingCommentServiceTests
 
         Assert.False(result.Succeeded);
         Assert.Equal([SightingCommentErrorCodes.InvalidPage], result.Errors.Select(error => error.Code));
-        await repository.DidNotReceive().GetSightingAccessAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+        await repository.DidNotReceive().GetSightingAccessAsync(Arg.Any<Guid>(), Arg.Any<DateTime>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -84,7 +84,7 @@ public class SightingCommentServiceTests
         SightingCommentResult result = await CreateService().CreateAsync(Guid.NewGuid(), authorId, false, "  \t ", cancellationToken);
 
         Assert.Equal([SightingCommentErrorCodes.CommentTextRequired], result.Errors.Select(error => error.Code));
-        await repository.DidNotReceive().GetSightingAccessAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+        await repository.DidNotReceive().GetSightingAccessAsync(Arg.Any<Guid>(), Arg.Any<DateTime>(), Arg.Any<CancellationToken>());
         await AssertNoWriteAsync();
     }
 
@@ -344,7 +344,7 @@ public class SightingCommentServiceTests
         SightingCommentResult result = await CreateService().CreateAsync(sightingId, reporterId, false, " ", cancellationToken);
 
         Assert.Equal([SightingCommentErrorCodes.CommentTextRequired], result.Errors.Select(error => error.Code));
-        await repository.DidNotReceive().GetSightingAccessAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+        await repository.DidNotReceive().GetSightingAccessAsync(Arg.Any<Guid>(), Arg.Any<DateTime>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -421,8 +421,8 @@ public class SightingCommentServiceTests
     private void RemoveSighting()
     {
         repository
-            .GetSightingAccessAsync(sightingId, Arg.Any<CancellationToken>())
-            .Returns(new SightingAccess(reporterId, now.UtcDateTime.AddMinutes(-5)));
+            .GetSightingAccessAsync(sightingId, Arg.Any<DateTime>(), Arg.Any<CancellationToken>())
+            .Returns(new SightingAccess(reporterId, now.UtcDateTime.AddMinutes(-5), false));
     }
 
     private SightingCommentService CreateService()
