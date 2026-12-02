@@ -40,6 +40,11 @@
 }
 
 <div class="app-body">
+  @if (pendingWarning()) {
+    @defer (on immediate) {
+      <app-warning-banner class="app-warning" />
+    }
+  }
   <main
     class="app-main"
     [class.app-main--guest]="!currentUser()"

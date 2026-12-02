@@ -20,6 +20,7 @@ import {
   SightingEditModes,
   SightingListModes,
   StubModes,
+  WarningBannerModes,
 } from './cell-stubs';
 
 export interface CellScenario {
@@ -43,6 +44,7 @@ export type SightingEditCell = CellBase & SightingEditModes;
 export type SightingListCell = CellBase & SightingListModes;
 export type MessagesCell = CellBase & MessagesModes;
 export type HeaderCell = CellBase & HeaderModes;
+export type WarningBannerCell = CellBase & WarningBannerModes;
 export type CellDefinition = CellBase & StubModes;
 
 export interface CellGroup {
@@ -906,6 +908,42 @@ const messagesCells: readonly MessagesCell[] = [
     removedSighting: true,
     steps: [],
   },
+  {
+    id: 'messages-admin-row',
+    label: 'Admin conversation pinned above the threads (unread, none chosen)',
+    group: 'messages',
+    inbox: 'items',
+    admin: 'items',
+    steps: [],
+  },
+  {
+    id: 'messages-admin-thread',
+    label:
+      'Admin conversation chosen (admin messages on the left, own reply on the right, an acknowledged warning)',
+    group: 'messages',
+    inbox: 'items',
+    admin: 'items',
+    adminSelected: true,
+    steps: [],
+  },
+  {
+    id: 'messages-admin-thread-warning',
+    label: 'Admin conversation with an unacknowledged warning ("I understand" on the warning)',
+    group: 'messages',
+    inbox: 'items',
+    admin: 'warning',
+    adminSelected: true,
+    steps: [],
+  },
+  {
+    id: 'messages-admin-thread-error',
+    label: 'Admin conversation chosen, messages failed to load (500, Try again)',
+    group: 'messages',
+    inbox: 'items',
+    admin: 'failure',
+    adminSelected: true,
+    steps: [],
+  },
 ];
 
 const messagesPhoneCells: readonly MessagesCell[] = [
@@ -950,6 +988,15 @@ const headerCells: readonly HeaderCell[] = [
   },
 ];
 
+const warningBannerCells: readonly WarningBannerCell[] = [
+  {
+    id: 'header-warning-banner',
+    label: 'Pending warning banner above the page ("Open conversation" and "I understand")',
+    group: 'warningBanner',
+    steps: [],
+  },
+];
+
 export const cellGroups: readonly CellGroup[] = [
   { title: 'Profile', wide: false, cells: [...profileCells, ...dialogCells] },
   { title: 'Nearby map', wide: true, cells: nearbyMapCells },
@@ -958,5 +1005,5 @@ export const cellGroups: readonly CellGroup[] = [
   { title: 'Sighting list', wide: false, cells: listCells },
   { title: 'Messages', wide: true, cells: messagesCells },
   { title: 'Messages, narrow', wide: false, cells: messagesPhoneCells },
-  { title: 'Header', wide: false, cells: headerCells },
+  { title: 'Header', wide: false, cells: [...headerCells, ...warningBannerCells] },
 ];

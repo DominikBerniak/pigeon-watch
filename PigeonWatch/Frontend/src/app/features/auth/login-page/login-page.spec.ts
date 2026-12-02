@@ -144,6 +144,31 @@ describe('LoginPage', () => {
     expect(root.querySelector('app-submit-button button')?.hasAttribute('disabled')).toBe(false);
   });
 
+  it('shows the ban end date as a medium date in the browser locale and the reason', async () => {
+    const bannedUntil = '2026-12-24T22:59:59Z';
+    const date = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(
+      new Date(bannedUntil),
+    );
+
+    failWith(401, { detail: 'Banned', bannedUntil, reason: 'Spam in comments' });
+    const root = await open();
+
+    await submit(root);
+
+    expect(alertText(root)).toBe(`Your account is banned until ${date}. Reason: Spam in comments`);
+    expect(root.textContent).not.toContain('Reference');
+    expect(TestBed.inject(Router).url).toBe('/login');
+  });
+
+  it('shows a permanent ban with its reason', async () => {
+    failWith(401, { detail: 'Banned', bannedUntil: null, reason: 'Abuse' });
+    const root = await open();
+
+    await submit(root);
+
+    expect(alertText(root)).toBe('Your account is banned permanently. Reason: Abuse');
+  });
+
   it('keeps returnUrl on the create-account link', async () => {
     const root = await open('/login?returnUrl=%2Fa');
 

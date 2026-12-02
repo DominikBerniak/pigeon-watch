@@ -21,3 +21,8 @@
   color: var(--pw-color-success);
   background-color: var(--pw-color-success-surface);
 }
+
+:host(.alert--warning) {
+  color: var(--pw-color-warning);
+  background-color: var(--pw-color-warning-surface);
+}

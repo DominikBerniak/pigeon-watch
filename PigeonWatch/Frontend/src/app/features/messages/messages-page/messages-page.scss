@@ -132,7 +132,13 @@
   min-height: 0;
 }
 
-.messages__pane app-message-thread {
+.messages__threads--pinned {
+  padding-block-end: var(--pw-space-3);
+  border-block-end: var(--pw-border-width) solid var(--pw-color-border-subtle);
+}
+
+.messages__pane app-message-thread,
+.messages__pane app-admin-thread {
   flex: 1 1 auto;
   min-height: 0;
 }

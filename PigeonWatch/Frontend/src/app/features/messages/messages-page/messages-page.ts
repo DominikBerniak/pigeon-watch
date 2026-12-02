@@ -31,6 +31,7 @@ import {
 } from 'rxjs';
 import { ErrorReportingService } from '../../../core/error-reporting/error-reporting.service';
 import { UnreadCountService } from '../../../core/messages/unread-count.service';
+import { AdminThread, ModerationApi } from '../../../core/moderation/moderation-api';
 import { TranslatePipe } from '../../../core/resources/translate.pipe';
 import { unexpectedTraceId } from '../../../shared/http/problem-details';
 import {
@@ -48,6 +49,7 @@ import {
 import { SightingAge, sightingAge } from '../../sightings/shared/sighting-age';
 import { SightingThread, SightingThreadPage } from '../../sightings/sighting.types';
 import { SightingsApi } from '../../sightings/sightings-api';
+import { AdminThreadView } from '../admin-thread/admin-thread';
 import {
   MessageThreadDialog,
   MessageThreadDialogData,
@@ -75,6 +77,14 @@ interface ThreadRow {
   readonly selected: boolean;
 }
 
+interface AdminRow {
+  readonly thread: AdminThread;
+  readonly age: SightingAge;
+  readonly selected: boolean;
+}
+
+type AdminThreadResult = { readonly thread: AdminThread | null } | null;
+
 @Component({
   selector: 'app-messages-page',
   imports: [
@@ -82,6 +92,7 @@ interface ThreadRow {
     MatButtonModule,
     RouterLink,
     TranslatePipe,
+    AdminThreadView,
     ErrorReference,
     ErrorRetry,
     LoadingIndicator,
@@ -96,6 +107,7 @@ interface ThreadRow {
 export class MessagesPage {
   private readonly route = inject(ActivatedRoute);
   private readonly sightingsApi = inject(SightingsApi);
+  private readonly moderationApi = inject(ModerationApi);
   private readonly reporting = inject(ErrorReportingService);
   private readonly unreadCount = inject(UnreadCountService);
   private readonly dialog = inject(MatDialog);
@@ -103,10 +115,13 @@ export class MessagesPage {
   private readonly destroyRef = inject(DestroyRef);
   private readonly reloads = new Subject<void>();
   private readonly threadView = viewChild(MessageThread);
+  private readonly adminView = viewChild(AdminThreadView);
   private loadedPages = 0;
   private moreRequest: Subscription | null = null;
   private readonly readMarks = new Map<string, number>();
   private inboxRequests = 0;
+  private adminRequests = 0;
+  private adminReadMark: number | null = null;
 
   protected readonly state = signal<InboxState>({ kind: 'loading' });
   protected readonly threads = signal<readonly SightingThread[]>([]);
@@ -115,6 +130,25 @@ export class MessagesPage {
   protected readonly more = signal<MoreState>({ kind: 'idle' });
   protected readonly selection = toSignal(this.route.paramMap.pipe(map(selectionOf)), {
     initialValue: null,
+  });
+  protected readonly adminSelected = toSignal(
+    this.route.paramMap.pipe(map((params) => params.has('admin'))),
+    { initialValue: false },
+  );
+  protected readonly paneSelected = computed(
+    () => this.selection() !== null || this.adminSelected(),
+  );
+  protected readonly adminThread = signal<AdminThread | null>(null);
+  protected readonly adminRow = computed<AdminRow | null>(() => {
+    const thread = this.adminThread();
+
+    if (!thread) return null;
+
+    return {
+      thread,
+      age: sightingAge(thread.lastMessageAt, this.now()),
+      selected: this.adminSelected(),
+    };
   });
   protected readonly selectedThread = computed(() => {
     const selection = this.selection();
@@ -142,7 +176,8 @@ export class MessagesPage {
   });
   protected readonly hasMore = computed(() => this.threads().length < this.totalCount());
   protected readonly promptShown = computed(
-    () => this.state().kind === 'loaded' && this.threads().length > 0,
+    () =>
+      this.state().kind === 'loaded' && (this.threads().length > 0 || this.adminThread() !== null),
   );
   protected readonly loadErrorTraceId = computed(() => {
     const state = this.state();
@@ -186,6 +221,27 @@ export class MessagesPage {
         }
       });
 
+    this.route.paramMap
+      .pipe(
+        map((params) => params.has('admin')),
+        skip(1),
+        takeUntilDestroyed(),
+      )
+      .subscribe((admin) => {
+        if (admin) {
+          afterNextRender(() => this.adminView()?.focusHeading(), { injector: this.injector });
+        }
+      });
+
+    merge(of(undefined), this.reloads, toObservable(this.unreadCount.count).pipe(skip(1)))
+      .pipe(
+        switchMap(() => this.adminThreadSummary()),
+        takeUntilDestroyed(),
+      )
+      .subscribe((result) => {
+        if (result) this.adminThread.set(result.thread);
+      });
+
     merge(
       toObservable(this.unreadCount.count).pipe(
         skip(1),
@@ -209,12 +265,18 @@ export class MessagesPage {
   protected refresh(): void {
     this.reloads.next();
     this.threadView()?.reload();
+    this.adminView()?.reload();
     this.unreadCount.refresh();
   }
 
   protected markRowRead(threadId: string): void {
     this.readMarks.set(threadId, this.inboxRequests);
     this.threads.update((threads) => this.withReadMarks(threads));
+  }
+
+  protected markAdminRowRead(): void {
+    this.adminReadMark = this.adminRequests;
+    this.adminThread.update((thread) => this.withAdminReadMark(thread));
   }
 
   protected openFullScreen(selection: ThreadSelection): void {
@@ -316,6 +378,40 @@ export class MessagesPage {
     return threads.map((thread) =>
       thread.hasUnread && this.readMarks.has(thread.id) ? { ...thread, hasUnread: false } : thread,
     );
+  }
+
+  private adminThreadSummary(): Observable<AdminThreadResult> {
+    return defer(() => {
+      const request = ++this.adminRequests;
+
+      return this.moderationApi.thread().pipe(
+        map((thread): AdminThreadResult => {
+          if (this.adminReadMark !== null && request > this.adminReadMark)
+            this.adminReadMark = null;
+
+          return { thread: this.withAdminReadMark(thread) };
+        }),
+        catchError((error: unknown) => of(this.adminThreadFailure(error))),
+      );
+    });
+  }
+
+  private adminThreadFailure(error: unknown): AdminThreadResult {
+    const failure = messageFailure(error);
+
+    if (failure.kind === 'notFound') return { thread: null };
+
+    if (isReportableMessageFailure(error, failure)) {
+      this.reporting.report('api-failure', 'messages.admin.load', error);
+    }
+
+    return null;
+  }
+
+  private withAdminReadMark(thread: AdminThread | null): AdminThread | null {
+    if (!thread?.hasUnread || this.adminReadMark === null) return thread;
+
+    return { ...thread, hasUnread: false };
   }
 
   private loadFailure(error: unknown): { readonly kind: 'error'; readonly traceId?: string } {

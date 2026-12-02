@@ -5,7 +5,7 @@
 As the admin, a user can message, warn or ban another user (PRD FR-018, roadmap S-11).
 
 - **Message:** a two-way admin conversation, one per user, shown in the user's `/messages` inbox.
-- **Warn:** a warning message in that conversation. The user sees it as a banner on their next page load and must acknowledge it.
+- **Warn:** a warning message in that conversation. The user sees it as a banner on their next page load or route change and must acknowledge it.
 - **Ban:** has a custom end date or is permanent, and needs a reason.
   - It stops the user on their next request and when they refresh their session.
   - It hides the user's sightings while it is active.
@@ -45,7 +45,7 @@ Research: `context/changes/admin-moderate-users/research.md`.
   - see every admin conversation, with unread replies counted in the existing header badge.
 - **A member:**
   - sees a pinned "PigeonWatch admin" conversation at the top of `/messages` once the admin has written, and can reply to it;
-  - sees an unacknowledged warning as a banner on every page after their next page load, until they press "I understand".
+  - sees an unacknowledged warning as a banner on every page after their next page load or route change, until they press "I understand".
 - **A banned member:**
   - gets a 401 on their next API call. The refresh then fails because their security stamp was rotated, and the SPA ends the session at `/login`.
   - after entering the correct password at login, sees "Your account is banned until {date}" (or "permanently") and the reason. A wrong password still gets the generic error.
@@ -69,7 +69,7 @@ Verification: every success criterion below passes, and the E2E spec `tests/e2e/
 - No admin removal or hiding of individual comments or messages, and no hiding of a banned user's comments or messages. Only their sightings are hidden.
 - No blocking of new registrations by a banned person (by email, IP or device).
 - No automatic escalation from warnings to a ban, and no warning expiry.
-- No email or push notifications and no live delivery. Badges and the banner follow the existing fetch triggers.
+- No email or push notifications and no live delivery. Badges follow the existing fetch triggers; the banner also refreshes the general config on route changes, throttled like the unread badge (decided during phase 5 implementation).
 - No moderation audit log beyond the `USER_BAN` rows and the warning messages.
 - No warning or ban of an admin account, and no moderation of oneself.
 - No Polish labels. New keys go in the neutral `UiLabels.resx`; S-12 owns Polish.
@@ -597,6 +597,7 @@ The banned message on login, the warning banner with "I understand", and the pin
 - It is a warning `app-alert` with the title, the text (plain interpolation, `pre-wrap`), the date, an "Open conversation" link to `/messages/admin` and an "I understand" `app-submit-button`.
 - Acknowledging calls `POST admin-thread/messages/{id}/acknowledge`, then `ConfigurationService.loadGeneral()`, so the next pending warning, if any, replaces it.
 - A failure shows an inline error and is reported under `moderation.warning.acknowledge`.
+- `PendingWarningService` (`core/moderation/pending-warning.service.ts`) refreshes the general config on route changes while signed in, throttled to one leading and one trailing fetch per 5 s like `UnreadCountService`, never on sign-in (login already loaded it) and never while signed out. `ConfigurationService.refreshGeneral()` applies an answer only while the same user is still signed in, so a late answer never restores a cleared session. An unexpected failure is reported under `moderation.warning.refresh`.
 - Initial-bundle code imports `shared/ui` by file path. Check `npm run build` against the budget and record the new size in `Frontend/CLAUDE.md`.
 
 #### 4. Admin conversation in /messages
@@ -633,7 +634,7 @@ The banned message on login, the warning banner with "I understand", and the pin
 
 #### Manual Verification:
 
-- In the dev server, as a warned member, the banner appears after a reload, and "I understand" removes it.
+- In the dev server, as a warned member, the banner appears after a route change or a reload, and "I understand" removes it.
 - The pinned admin row opens the conversation, and a reply is shown.
 - A banned member's next action lands on `/login`, and logging in shows the end date and the reason.
 - The kitchen-sink cells look right at 375, 768 and 1280 px.
@@ -898,30 +899,30 @@ One Playwright spec for the whole moderation flow, plus documentation, so the ne
 
 #### Automated
 
-- [x] 4.1 New lookup tests fail before and pass after
-- [x] 4.2 Privacy sweep with the admin caller passes
-- [x] 4.3 Build passes
-- [x] 4.4 Unit and architecture tests pass
-- [x] 4.5 Full integration suite passes
+- [x] 4.1 New lookup tests fail before and pass after — 716f166
+- [x] 4.2 Privacy sweep with the admin caller passes — 716f166
+- [x] 4.3 Build passes — 716f166
+- [x] 4.4 Unit and architecture tests pass — 716f166
+- [x] 4.5 Full integration suite passes — 716f166
 
 #### Manual
 
-- [x] 4.6 Admin's sighting response carries reporterId and a member's does not
+- [x] 4.6 Admin's sighting response carries reporterId and a member's does not — 716f166
 
 ### Phase 5: Member experience (SPA)
 
 #### Automated
 
-- [ ] 5.1 SPA tests pass
-- [ ] 5.2 Production build passes within the bundle budget
-- [ ] 5.3 API build still passes after the resx change
+- [x] 5.1 SPA tests pass
+- [x] 5.2 Production build passes within the bundle budget
+- [x] 5.3 API build still passes after the resx change
 
 #### Manual
 
-- [ ] 5.4 Warning banner appears after reload and I understand removes it
-- [ ] 5.5 Pinned admin row opens the conversation and a reply is shown
-- [ ] 5.6 Banned member lands on login and login shows end date and reason
-- [ ] 5.7 Kitchen-sink cells look right at 375, 768 and 1280 px
+- [x] 5.4 Warning banner appears after reload and I understand removes it
+- [x] 5.5 Pinned admin row opens the conversation and a reply is shown
+- [x] 5.6 Banned member lands on login and login shows end date and reason
+- [x] 5.7 Kitchen-sink cells look right at 375, 768 and 1280 px
 
 ### Phase 6: Admin moderation UI (SPA)
 

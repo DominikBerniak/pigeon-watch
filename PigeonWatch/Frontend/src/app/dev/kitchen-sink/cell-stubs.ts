@@ -8,9 +8,11 @@ import {
   ClientConfiguration,
   CurrentUser,
   GeneralConfiguration,
+  PendingWarning,
 } from '../../core/configuration/configuration.service';
 import { GeoPoint } from '../../core/geolocation/geo-point';
 import { GeolocationOutcome } from '../../core/geolocation/geolocation.service';
+import { AdminMessage, AdminMessagePage, AdminThread } from '../../core/moderation/moderation-api';
 import { UpdatedProfile } from '../../features/profile/profile-api';
 import {
   Sighting,
@@ -65,6 +67,7 @@ export type StartThreadMode = 'success' | 'failure' | 'pending';
 export type OwnThreadMode = 'none' | 'existing';
 export type InboxMode = 'items' | 'empty' | 'failure' | 'pending';
 export type ThreadMessagesMode = 'items' | 'failure' | 'pending';
+export type AdminThreadMode = 'none' | 'items' | 'warning' | 'failure';
 
 export interface ProfileModes {
   readonly group: 'profile';
@@ -111,11 +114,17 @@ export interface MessagesModes {
   readonly selected?: boolean;
   readonly thread?: ThreadMessagesMode;
   readonly removedSighting?: boolean;
+  readonly admin?: AdminThreadMode;
+  readonly adminSelected?: boolean;
 }
 
 export interface HeaderModes {
   readonly group: 'header';
   readonly unreadCount: number;
+}
+
+export interface WarningBannerModes {
+  readonly group: 'warningBanner';
 }
 
 export type StubModes =
@@ -125,7 +134,8 @@ export type StubModes =
   | SightingEditModes
   | SightingListModes
   | MessagesModes
-  | HeaderModes;
+  | HeaderModes
+  | WarningBannerModes;
 
 type LeafletModule = typeof Leaflet;
 
@@ -397,6 +407,60 @@ export const sinkThreads: readonly SightingThread[] = Array.from(
   }),
 );
 
+export const sinkPendingWarning: PendingWarning = {
+  id: 'sink-admin-warning',
+  text: 'Please keep your comments about other members civil.\nThis is your first warning.',
+  createdAt: new Date(sinkLoadedAt - 40 * minuteMilliseconds).toISOString(),
+};
+
+function sinkAdminMessage(
+  id: string,
+  text: string,
+  ageMinutes: number,
+  overrides: Partial<AdminMessage> = {},
+): AdminMessage {
+  return {
+    id,
+    text,
+    createdAt: new Date(sinkLoadedAt - ageMinutes * minuteMilliseconds).toISOString(),
+    isFromAdmin: true,
+    isWarning: false,
+    acknowledgedAt: null,
+    ...overrides,
+  };
+}
+
+export const sinkAdminMessages: readonly AdminMessage[] = [
+  sinkAdminMessage('sink-admin-reply', 'Understood, it will not happen again.', 10, {
+    isFromAdmin: false,
+  }),
+  sinkAdminMessage('sink-admin-acknowledged', sinkPendingWarning.text, 40, {
+    isWarning: true,
+    acknowledgedAt: new Date(sinkLoadedAt - 12 * minuteMilliseconds).toISOString(),
+  }),
+  sinkAdminMessage(
+    'sink-admin-hello',
+    'Hello from the PigeonWatch admin. A member reported one of your comments.',
+    60,
+  ),
+];
+
+export const sinkAdminWarningMessages: readonly AdminMessage[] = [
+  sinkAdminMessage(sinkPendingWarning.id, sinkPendingWarning.text, 40, { isWarning: true }),
+  sinkAdminMessage(
+    'sink-admin-hello',
+    'Hello from the PigeonWatch admin. A member reported one of your comments.',
+    60,
+  ),
+];
+
+export const sinkAdminThread: AdminThread = {
+  id: 'sink-admin-thread',
+  lastMessageAt: sinkAdminMessages[0].createdAt,
+  hasUnread: true,
+  unacknowledgedWarningCount: 0,
+};
+
 export const sinkMessagePageSize = 20;
 export const sinkMessageTotal = 25;
 
@@ -500,9 +564,21 @@ export class CellStubs {
     }),
     changePassword: (): Observable<void> => this.passwordResult(),
   };
+  private readonly warningAcknowledged = signal(false);
   readonly configuration = {
     clientConfig: signal<ClientConfiguration | null>(null),
-    loadGeneral: (): Observable<GeneralConfiguration> => of({ currentUser: sinkUser }),
+    generalConfig: computed<GeneralConfiguration | null>(() => ({
+      currentUser: sinkUser,
+      pendingWarning:
+        this.modes().group === 'warningBanner' && !this.warningAcknowledged()
+          ? sinkPendingWarning
+          : null,
+    })),
+    loadGeneral: (): Observable<GeneralConfiguration> => {
+      this.warningAcknowledged.set(true);
+
+      return of({ currentUser: sinkUser, pendingWarning: null });
+    },
   };
   readonly profileApi = {
     updateDisplayName: (displayName: string): Observable<UpdatedProfile> =>
@@ -552,6 +628,25 @@ export class CellStubs {
       of(this.newMessage(text)),
     markThreadRead: (): Observable<void> => of(undefined),
   };
+  readonly moderationApi = {
+    thread: (): Observable<AdminThread> => this.adminThreadResult(),
+    messages: (page: number): Observable<AdminMessagePage> => this.adminMessagesResult(page),
+    reply: (text: string): Observable<AdminMessage> =>
+      of(
+        sinkAdminMessage(`sink-admin-new-${Date.now()}`, text, 0, {
+          isFromAdmin: false,
+          createdAt: new Date().toISOString(),
+        }),
+      ),
+    markRead: (): Observable<void> => of(undefined),
+    acknowledge: (messageId: string): Observable<AdminMessage> =>
+      of({
+        ...(sinkAdminWarningMessages.find((message) => message.id === messageId) ??
+          sinkAdminWarningMessages[0]),
+        id: messageId,
+        acknowledgedAt: new Date().toISOString(),
+      }),
+  };
   readonly unreadCount = {
     count: signal(0).asReadonly(),
     refresh: (): void => undefined,
@@ -579,12 +674,13 @@ export class CellStubs {
   route(parent: ActivatedRoute): ActivatedRoute {
     const modes = this.modes();
 
-    if (modes.group !== 'messages' || !modes.selected) return parent;
+    if (modes.group !== 'messages' || (!modes.selected && !modes.adminSelected)) return parent;
 
-    const params = convertToParamMap({
-      sightingId: sinkThreads[0].sightingId,
-      threadId: sinkThreads[0].id,
-    });
+    const params = convertToParamMap(
+      modes.adminSelected
+        ? { admin: 'admin' }
+        : { sightingId: sinkThreads[0].sightingId, threadId: sinkThreads[0].id },
+    );
 
     return Object.create(parent, { paramMap: { value: of(params) } }) as ActivatedRoute;
   }
@@ -871,6 +967,30 @@ export class CellStubs {
     }
   }
 
+  private adminThreadResult(): Observable<AdminThread> {
+    const modes = this.modes();
+    const mode = modes.group === 'messages' ? (modes.admin ?? 'none') : 'none';
+
+    if (mode === 'none') return throwError(() => new HttpErrorResponse({ status: 404 }));
+
+    return of(sinkAdminThread);
+  }
+
+  private adminMessagesResult(page: number): Observable<AdminMessagePage> {
+    const modes = this.modes();
+
+    switch (modes.group === 'messages' ? (modes.admin ?? 'none') : 'none') {
+      case 'items':
+        return of(adminPage(sinkAdminMessages, page));
+      case 'warning':
+        return of(adminPage(sinkAdminWarningMessages, page));
+      case 'failure':
+        return throwError(() => new HttpErrorResponse({ status: 500 }));
+      default:
+        return throwError(() => new HttpErrorResponse({ status: 404 }));
+    }
+  }
+
   private newMessage(text: string): SightingMessage {
     return {
       id: `sink-message-new-${Date.now()}`,
@@ -905,4 +1025,8 @@ export class CellStubs {
 
     return outcomeOf(firstRequest ? 'timeout' : this.nextLocation());
   }
+}
+
+function adminPage(messages: readonly AdminMessage[], page: number): AdminMessagePage {
+  return { items: page === 1 ? [...messages] : [], totalCount: messages.length };
 }

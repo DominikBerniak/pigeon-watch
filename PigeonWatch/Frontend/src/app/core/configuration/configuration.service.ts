@@ -54,8 +54,15 @@ export interface CurrentUser {
   roles: string[];
 }
 
+export interface PendingWarning {
+  id: string;
+  text: string;
+  createdAt: string;
+}
+
 export interface GeneralConfiguration {
   currentUser: CurrentUser;
+  pendingWarning: PendingWarning | null;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -79,6 +86,17 @@ export class ConfigurationService {
     return this.http
       .get<GeneralConfiguration>(`${environment.apiUrl}/configuration/general`)
       .pipe(tap((configuration) => this.generalConfigState.set(configuration)));
+  }
+
+  refreshGeneral(): Observable<GeneralConfiguration> {
+    return this.http
+      .get<GeneralConfiguration>(`${environment.apiUrl}/configuration/general`)
+      .pipe(
+        tap((configuration) => {
+          if (this.generalConfigState()?.currentUser.id === configuration.currentUser.id)
+            this.generalConfigState.set(configuration);
+        }),
+      );
   }
 
   clearGeneral(): void {

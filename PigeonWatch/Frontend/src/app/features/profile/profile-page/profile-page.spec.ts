@@ -35,7 +35,9 @@ describe('ProfilePage', () => {
     updateDisplayName = vi.fn<(displayName: string) => Observable<UpdatedProfile>>((displayName) =>
       of({ email: user.email, displayName }),
     );
-    loadGeneral = vi.fn<() => Observable<GeneralConfiguration>>(() => of({ currentUser: user }));
+    loadGeneral = vi.fn<() => Observable<GeneralConfiguration>>(() =>
+      of({ currentUser: user, pendingWarning: null }),
+    );
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(),

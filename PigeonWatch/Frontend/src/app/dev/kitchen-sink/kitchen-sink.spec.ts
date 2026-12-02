@@ -19,7 +19,10 @@ import {
   sinkCommentTotal,
   sinkContactThread,
   sinkEditableSighting,
+  sinkAdminMessages,
+  sinkAdminWarningMessages,
   sinkInboxPageSize,
+  sinkPendingWarning,
   sinkListSightings,
   sinkLockedSighting,
   sinkLongNameSighting,
@@ -167,6 +170,7 @@ describe('KitchenSink', { timeout: sinkTestTimeout }, () => {
       sightingList: 'app-sighting-list-page',
       messages: 'app-messages-page',
       header: 'app-messages-link',
+      warningBanner: 'app-warning-banner',
     };
 
     expect(root.querySelectorAll('app-state-cell').length).toBe(definitions.length);
@@ -178,7 +182,7 @@ describe('KitchenSink', { timeout: sinkTestTimeout }, () => {
       expect(textOf(element.querySelector('h3'))).toBe(definition.label);
       expect(
         element.querySelectorAll(
-          'app-profile-page, app-nearby-map-page, app-sighting-detail-page, app-edit-sighting-page, app-sighting-list-page, app-messages-page, app-messages-link',
+          'app-profile-page, app-nearby-map-page, app-sighting-detail-page, app-edit-sighting-page, app-sighting-list-page, app-messages-page, app-messages-link, app-warning-banner',
         ),
       ).toHaveLength(1);
       expect(element.querySelector(pageOf[definition.group])).not.toBeNull();
@@ -1429,6 +1433,106 @@ describe('KitchenSink', { timeout: sinkTestTimeout }, () => {
         label('messages.chat.back'),
       );
       expect(bubblesOf('messages-phone-thread')).toHaveLength(sinkMessagePageSize);
+    });
+  });
+
+  function adminRowOf(id: string): HTMLAnchorElement | null {
+    return cell(id).querySelector<HTMLAnchorElement>('a.messages__thread--admin');
+  }
+
+  function adminBubblesOf(id: string): HTMLElement[] {
+    return [...cell(id).querySelectorAll<HTMLElement>('app-admin-thread li.message-thread__item')];
+  }
+
+  it('shows the pending warning banner with its text and both actions', async () => {
+    const id = 'header-warning-banner';
+
+    await eventually(() => {
+      const banner = cell(id).querySelector('app-warning-banner app-alert');
+
+      expect(banner?.classList).toContain('alert--warning');
+      expect(textOf(banner?.querySelector('.warning-banner__title'))).toBe(
+        label('moderation.warning.title'),
+      );
+      expect(textOf(banner?.querySelector('.warning-banner__text'))).toBe(sinkPendingWarning.text);
+      expect(textOf(banner?.querySelector('a.warning-banner__open'))).toBe(
+        label('moderation.warning.openConversation'),
+      );
+      expect(textOf(banner?.querySelector('app-submit-button button'))).toBe(
+        label('moderation.warning.acknowledge'),
+      );
+    });
+  });
+
+  it('pins the admin conversation above the threads with its unread mark', async () => {
+    const id = 'messages-admin-row';
+
+    await eventually(() => {
+      const row = adminRowOf(id);
+
+      expect(textOf(row?.querySelector('.messages__counterpart'))).toBe(
+        label('messages.admin.name'),
+      );
+      expect(row?.classList).toContain('messages__thread--unread');
+      expect(row?.getAttribute('aria-current')).toBeNull();
+      expect(threadRowsOf(id)).toHaveLength(sinkInboxPageSize + 1);
+      expect(threadRowsOf(id)[0]).toBe(row);
+      expect(adminRowOf('messages-list')).toBeNull();
+    });
+  });
+
+  it('shows the admin conversation with labelled admin messages, own replies and an acknowledged warning', async () => {
+    const id = 'messages-admin-thread';
+
+    await eventually(() => {
+      const bubbles = adminBubblesOf(id);
+      const admin = bubbles.filter(
+        (bubble) => !bubble.classList.contains('message-thread__item--mine'),
+      );
+
+      expect(bubbles).toHaveLength(sinkAdminMessages.length);
+      expect(admin.length).toBeGreaterThan(0);
+      expect(admin.length).toBeLessThan(bubbles.length);
+      expect(textOf(admin[0].querySelector('.message-thread__sender'))).toBe(
+        label('messages.admin.name'),
+      );
+      expect(textOf(cell(id).querySelector('.admin-thread__acknowledged'))).toBe(
+        label('messages.admin.acknowledged'),
+      );
+      expect(buttonOf(id, 'moderation.warning.acknowledge')).toBeNull();
+      expect(textOf(cell(id).querySelector('app-admin-thread h2'))).toBe(
+        label('messages.admin.threadTitle'),
+      );
+      expect(adminRowOf(id)?.getAttribute('aria-current')).toBe('page');
+      expect(cell(id).querySelector('form.message-thread__reply textarea')).not.toBeNull();
+    });
+  });
+
+  it('shows an unacknowledged warning in the admin conversation with I understand', async () => {
+    const id = 'messages-admin-thread-warning';
+
+    await eventually(() => {
+      const warning = cell(id).querySelector('li.admin-thread__item--warning');
+
+      expect(adminBubblesOf(id)).toHaveLength(sinkAdminWarningMessages.length);
+      expect(textOf(warning?.querySelector('.admin-thread__warning-label'))).toBe(
+        label('messages.admin.warning'),
+      );
+      expect(textOf(warning?.querySelector('button'))).toBe(
+        label('moderation.warning.acknowledge'),
+      );
+    });
+  });
+
+  it('shows the admin conversation error with Try again in the pane', async () => {
+    const id = 'messages-admin-thread-error';
+
+    await eventually(() => {
+      expect(textOf(cell(id).querySelector('app-admin-thread app-error-retry app-alert'))).toBe(
+        label('messages.admin.errors.load'),
+      );
+      expect(adminBubblesOf(id)).toHaveLength(0);
+      expect(threadRowsOf(id)).toHaveLength(sinkInboxPageSize + 1);
     });
   });
 

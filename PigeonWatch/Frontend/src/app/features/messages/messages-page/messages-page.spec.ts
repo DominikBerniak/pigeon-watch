@@ -9,6 +9,12 @@ import { Observable, Subject, of, throwError } from 'rxjs';
 import { ErrorReportingService } from '../../../core/error-reporting/error-reporting.service';
 import { UnreadCountService } from '../../../core/messages/unread-count.service';
 import {
+  AdminMessage,
+  AdminMessagePage,
+  AdminThread,
+  ModerationApi,
+} from '../../../core/moderation/moderation-api';
+import {
   SightingMessage,
   SightingMessagePage,
   SightingThread,
@@ -57,6 +63,9 @@ describe('MessagesPage', () => {
   let markThreadRead: ReturnType<
     typeof vi.fn<(sightingId: string, threadId: string, seenAt: string) => Observable<void>>
   >;
+  let adminThreadSummary: ReturnType<typeof vi.fn<() => Observable<AdminThread>>>;
+  let adminMessages: ReturnType<typeof vi.fn<(page: number) => Observable<AdminMessagePage>>>;
+  let adminMarkRead: ReturnType<typeof vi.fn<(seenAt: string) => Observable<void>>>;
   let report: ReturnType<typeof vi.fn>;
   let refreshCount: ReturnType<typeof vi.fn>;
   let unreadCount: WritableSignal<number>;
@@ -71,6 +80,13 @@ describe('MessagesPage', () => {
     );
     threadMessages = vi.fn(() => of({ items: [message], totalCount: 1 }));
     markThreadRead = vi.fn(() => of(undefined));
+    adminThreadSummary = vi.fn<() => Observable<AdminThread>>(() =>
+      throwError(() => new HttpErrorResponse({ status: 404 })),
+    );
+    adminMessages = vi.fn<(page: number) => Observable<AdminMessagePage>>(() =>
+      of({ items: [], totalCount: 0 }),
+    );
+    adminMarkRead = vi.fn<(seenAt: string) => Observable<void>>(() => of(undefined));
     report = vi.fn();
     refreshCount = vi.fn();
     unreadCount = signal(0);
@@ -89,6 +105,16 @@ describe('MessagesPage', () => {
             threadMessages,
             sendMessage: (): Observable<SightingMessage> => of(message),
             markThreadRead,
+          },
+        },
+        {
+          provide: ModerationApi,
+          useValue: {
+            thread: adminThreadSummary,
+            messages: adminMessages,
+            markRead: adminMarkRead,
+            reply: (): Observable<AdminMessage> => throwError(() => new Error('not used')),
+            acknowledge: (): Observable<AdminMessage> => throwError(() => new Error('not used')),
           },
         },
         { provide: ErrorReportingService, useValue: { report } },
@@ -730,6 +756,189 @@ describe('MessagesPage', () => {
 
     expect(root.contains(document.activeElement)).toBe(false);
   });
+
+  describe('admin conversation', () => {
+    const adminThread: AdminThread = {
+      id: 'admin-thread-1',
+      lastMessageAt: new Date(Date.now() - 30 * minute).toISOString(),
+      hasUnread: true,
+      unacknowledgedWarningCount: 1,
+    };
+    const adminMessage: AdminMessage = {
+      id: 'admin-message-1',
+      text: 'Hello from the admin.',
+      createdAt: adminThread.lastMessageAt,
+      isFromAdmin: true,
+      isWarning: false,
+      acknowledgedAt: null,
+    };
+
+    function adminRow(root: HTMLElement): HTMLAnchorElement | null {
+      return root.querySelector<HTMLAnchorElement>('a.messages__thread--admin');
+    }
+
+    beforeEach(() => {
+      adminThreadSummary.mockReturnValue(of(adminThread));
+      adminMessages.mockReturnValue(of({ items: [adminMessage], totalCount: 1 }));
+    });
+
+    it('asks for the admin conversation in its own request', async () => {
+      await open();
+
+      expect(adminThreadSummary).toHaveBeenCalledOnce();
+      expect(inbox).toHaveBeenCalledExactlyOnceWith(1);
+    });
+
+    it('pins the admin conversation above the threads with its name, last activity and unread mark', async () => {
+      const root = await open();
+      const row = adminRow(root);
+
+      expect(row).not.toBeNull();
+      expect(row?.getAttribute('href')).toBe('/messages/admin');
+      expect(textOf(row?.querySelector('.messages__counterpart'))).toBe('PigeonWatch admin');
+      expect(row?.querySelector('time')?.getAttribute('datetime')).toBe(adminThread.lastMessageAt);
+      expect(textOf(row?.querySelector('time'))).toBe('30 min ago');
+      expect(row?.classList).toContain('messages__thread--unread');
+      expect(row?.querySelector('.messages__unread-dot')?.getAttribute('aria-hidden')).toBe('true');
+      expect(textOf(row?.querySelector('.pw-visually-hidden'))).toBe('Unread');
+      expect(
+        row!.compareDocumentPosition(root.querySelector('[data-thread-id="thread-1"]')!) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    });
+
+    it('shows no admin row and reports nothing when the member has no admin conversation', async () => {
+      adminThreadSummary.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 404 })));
+
+      const root = await open();
+
+      expect(adminRow(root)).toBeNull();
+      expect(report).not.toHaveBeenCalled();
+    });
+
+    it('reports an unexpected failure of the admin conversation and keeps the threads', async () => {
+      adminThreadSummary.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 500 })));
+
+      const root = await open();
+
+      expect(adminRow(root)).toBeNull();
+      expect(rows(root).map((row) => row.dataset['threadId'])).toEqual(['thread-1', 'thread-2']);
+      expect(report).toHaveBeenCalledExactlyOnceWith(
+        'api-failure',
+        'messages.admin.load',
+        expect.any(HttpErrorResponse),
+      );
+    });
+
+    it('replaces the empty text with the prompt when only the admin conversation exists', async () => {
+      inbox.mockReturnValue(of({ items: [], totalCount: 0 }));
+
+      const root = await open();
+
+      expect(adminRow(root)).not.toBeNull();
+      expect(root.textContent).not.toContain('No conversations yet.');
+      expect(textOf(root.querySelector('.messages__prompt'))).toBe(
+        'Choose a conversation to read it and reply.',
+      );
+    });
+
+    it('re-syncs the admin row in the background when the unread count changes', async () => {
+      adminThreadSummary.mockReturnValue(of({ ...adminThread, hasUnread: false }));
+
+      const root = await open();
+
+      expect(adminRow(root)?.classList).not.toContain('messages__thread--unread');
+
+      adminThreadSummary.mockReturnValue(of(adminThread));
+      unreadCount.set(1);
+      await settle();
+
+      expect(adminThreadSummary).toHaveBeenCalledTimes(2);
+      expect(adminRow(root)?.classList).toContain('messages__thread--unread');
+    });
+
+    it('shows the admin row once a sync finds a new admin conversation', async () => {
+      adminThreadSummary.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 404 })));
+
+      const root = await open();
+
+      adminThreadSummary.mockReturnValue(of(adminThread));
+      unreadCount.set(1);
+      await settle();
+
+      expect(adminRow(root)).not.toBeNull();
+    });
+
+    it('reloads the admin row on Refresh', async () => {
+      const root = await open();
+
+      button(root, 'Refresh')?.click();
+      await settle();
+
+      expect(adminThreadSummary).toHaveBeenCalledTimes(2);
+    });
+
+    it('opens the admin conversation at /messages/admin, selects its row and clears its unread mark once read', async () => {
+      const root = await open('/messages/admin');
+      const row = adminRow(root);
+
+      expect(root.querySelector('app-admin-thread')).not.toBeNull();
+      expect(root.querySelector('app-message-thread')).toBeNull();
+      expect(adminMessages).toHaveBeenCalledExactlyOnceWith(1);
+      expect(adminMarkRead).toHaveBeenCalledExactlyOnceWith(adminMessage.createdAt);
+      expect(row?.getAttribute('aria-current')).toBe('page');
+      expect(row?.classList).toContain('messages__thread--selected');
+      expect(row?.classList).not.toContain('messages__thread--unread');
+      expect(rows(root).filter((element) => element.getAttribute('aria-current'))).toEqual([row]);
+      expect(root.querySelector('.messages')?.classList).toContain('messages--selected');
+      expect(root.querySelector('a.messages__back')?.getAttribute('href')).toBe('/messages');
+      expect(root.querySelector('.messages__prompt')).toBeNull();
+      expect(threadMessages).not.toHaveBeenCalled();
+    });
+
+    it('keeps the admin row read when a sync that started before the read answers late', async () => {
+      const stale = new Subject<AdminThread>();
+      const pendingRead = new Subject<void>();
+
+      adminMarkRead.mockReturnValue(pendingRead);
+
+      const root = await open('/messages/admin');
+
+      adminThreadSummary.mockReturnValueOnce(stale);
+      unreadCount.set(1);
+      await settle();
+
+      pendingRead.next();
+      pendingRead.complete();
+      await settle();
+
+      expect(adminRow(root)?.classList).not.toContain('messages__thread--unread');
+
+      stale.next(adminThread);
+      await settle();
+
+      expect(adminRow(root)?.classList).not.toContain('messages__thread--unread');
+    });
+
+    it('moves focus to the admin conversation when its row is chosen', async () => {
+      const root = await open();
+
+      await harness.navigateByUrl('/messages/admin');
+      await settle();
+
+      expect(document.activeElement).toBe(root.querySelector('app-admin-thread h2'));
+    });
+
+    it('refreshes the open admin conversation on Refresh', async () => {
+      const root = await open('/messages/admin');
+
+      button(root, 'Refresh')?.click();
+      await settle();
+
+      expect(adminMessages).toHaveBeenCalledTimes(2);
+      expect(adminMessages).toHaveBeenLastCalledWith(1);
+    });
+  });
 });
 
 describe('messagesUrlMatcher', () => {
@@ -747,8 +956,18 @@ describe('messagesUrlMatcher', () => {
     expect(thread?.posParams?.['threadId'].path).toBe('t-1');
   });
 
+  it('matches the admin conversation without thread ids', () => {
+    const admin = messagesUrlMatcher(segments('messages', 'admin'));
+
+    expect(admin?.consumed).toHaveLength(2);
+    expect(admin?.posParams?.['admin'].path).toBe('admin');
+    expect(admin?.posParams?.['sightingId']).toBeUndefined();
+    expect(admin?.posParams?.['threadId']).toBeUndefined();
+  });
+
   it('rejects other paths', () => {
     expect(messagesUrlMatcher(segments('messages', 's-1'))).toBeNull();
+    expect(messagesUrlMatcher(segments('messages', 'admin', 'x'))).toBeNull();
     expect(messagesUrlMatcher(segments('messages', 's-1', 't-1', 'x'))).toBeNull();
     expect(messagesUrlMatcher(segments('sightings'))).toBeNull();
     expect(messagesUrlMatcher([])).toBeNull();

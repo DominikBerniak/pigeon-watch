@@ -1,5 +1,11 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { loginFailure, profileFailure, registerFailure } from './auth-errors';
+import {
+  isReportableAuthFailure,
+  loginFailure,
+  loginFailureResult,
+  profileFailure,
+  registerFailure,
+} from './auth-errors';
 
 describe('auth errors', () => {
   describe('profileFailure', () => {
@@ -94,6 +100,48 @@ describe('auth errors', () => {
       [429, 'tooManyRequests'],
     ])('maps status %i to %s', (status, formError) => {
       expect(loginFailure(new HttpErrorResponse({ status }))).toBe(formError);
+    });
+  });
+
+  describe('loginFailureResult for a banned account', () => {
+    function banned(body: Record<string, unknown>): HttpErrorResponse {
+      return new HttpErrorResponse({
+        status: 401,
+        error: { status: 401, detail: 'Banned', traceId: '00-ban-01', ...body },
+      });
+    }
+
+    it('carries the end date and the reason of a temporary ban', () => {
+      const error = banned({ bannedUntil: '2026-12-24T22:59:59Z', reason: 'Spam in comments' });
+
+      expect(loginFailureResult(error)).toEqual({
+        formError: 'banned',
+        ban: { bannedUntil: '2026-12-24T22:59:59Z', reason: 'Spam in comments' },
+      });
+    });
+
+    it('carries a null end date for a permanent ban', () => {
+      const error = banned({ bannedUntil: null, reason: 'Abuse' });
+
+      expect(loginFailureResult(error)).toEqual({
+        formError: 'banned',
+        ban: { bannedUntil: null, reason: 'Abuse' },
+      });
+    });
+
+    it('is an expected answer that is never reported', () => {
+      const error = banned({ bannedUntil: null, reason: 'Abuse' });
+
+      expect(isReportableAuthFailure(error, loginFailureResult(error).formError)).toBe(false);
+    });
+
+    it('keeps the generic invalid-credentials answer for a 401 without the Banned detail', () => {
+      const error = new HttpErrorResponse({
+        status: 401,
+        error: { status: 401, detail: 'Failed', reason: 'ignored' },
+      });
+
+      expect(loginFailureResult(error)).toEqual({ formError: 'invalidCredentials' });
     });
   });
 });

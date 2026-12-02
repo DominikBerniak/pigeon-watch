@@ -171,6 +171,12 @@
   <data name="auth.errors.invalidDisplayName" xml:space="preserve">
     <value>This name does not meet the rules.</value>
   </data>
+  <data name="auth.errors.bannedUntil" xml:space="preserve">
+    <value>Your account is banned until {0}. Reason: {1}</value>
+  </data>
+  <data name="auth.errors.bannedPermanently" xml:space="preserve">
+    <value>Your account is banned permanently. Reason: {0}</value>
+  </data>
   <data name="auth.notices.accountCreated" xml:space="preserve">
     <value>Account created — please log in.</value>
   </data>
@@ -755,6 +761,45 @@
   </data>
   <data name="messages.chat.close" xml:space="preserve">
     <value>Close</value>
+  </data>
+  <data name="moderation.warning.title" xml:space="preserve">
+    <value>Warning from the PigeonWatch admin</value>
+  </data>
+  <data name="moderation.warning.acknowledge" xml:space="preserve">
+    <value>I understand</value>
+  </data>
+  <data name="moderation.warning.openConversation" xml:space="preserve">
+    <value>Open conversation</value>
+  </data>
+  <data name="moderation.warning.error" xml:space="preserve">
+    <value>We couldn't confirm that you read this warning. Try again.</value>
+  </data>
+  <data name="messages.admin.name" xml:space="preserve">
+    <value>PigeonWatch admin</value>
+  </data>
+  <data name="messages.admin.threadTitle" xml:space="preserve">
+    <value>Conversation with the PigeonWatch admin</value>
+  </data>
+  <data name="messages.admin.warning" xml:space="preserve">
+    <value>Warning</value>
+  </data>
+  <data name="messages.admin.acknowledged" xml:space="preserve">
+    <value>Acknowledged</value>
+  </data>
+  <data name="messages.admin.empty" xml:space="preserve">
+    <value>No messages from the PigeonWatch admin yet.</value>
+  </data>
+  <data name="messages.admin.replyLabel" xml:space="preserve">
+    <value>Reply to the PigeonWatch admin</value>
+  </data>
+  <data name="messages.admin.errors.load" xml:space="preserve">
+    <value>We couldn't load the conversation with the PigeonWatch admin. Try again.</value>
+  </data>
+  <data name="messages.admin.errors.send" xml:space="preserve">
+    <value>We couldn't send your reply. Try again.</value>
+  </data>
+  <data name="messages.admin.errors.notFound" xml:space="preserve">
+    <value>This conversation is not available. Reload the page.</value>
   </data>
   <data name="sighting.row.hasPhoto" xml:space="preserve">
     <value>Has a photo</value>

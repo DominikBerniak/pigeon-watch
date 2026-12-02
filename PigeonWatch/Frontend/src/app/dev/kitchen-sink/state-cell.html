@@ -46,5 +46,8 @@
     @case ('header') {
       <app-messages-link [unreadCount]="headerUnreadCount()" />
     }
+    @case ('warningBanner') {
+      <app-warning-banner />
+    }
   }
 </section>

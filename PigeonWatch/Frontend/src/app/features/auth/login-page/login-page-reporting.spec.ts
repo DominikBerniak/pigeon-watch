@@ -84,6 +84,19 @@ describe('LoginPage failure reporting', () => {
     expect(report).toHaveBeenCalledExactlyOnceWith('api-failure', 'auth.login', error);
   });
 
+  it('does not report or show a reference for a banned account', async () => {
+    const root = await submitWith(
+      new HttpErrorResponse({
+        status: 401,
+        error: { detail: 'Banned', bannedUntil: null, reason: 'Abuse', traceId },
+      }),
+    );
+
+    expect(root.querySelector('app-alert[role="alert"]')?.textContent).toContain('Abuse');
+    expect(root.textContent).not.toContain('Reference');
+    expect(report).not.toHaveBeenCalled();
+  });
+
   it.each([401, 429, 503])('does not report or show a reference for a %s', async (status) => {
     const root = await submitWith(new HttpErrorResponse({ status, error: { traceId } }));
 

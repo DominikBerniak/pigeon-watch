@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 
-export type AlertKind = 'error' | 'info' | 'success';
+export type AlertKind = 'error' | 'info' | 'success' | 'warning';
 
 @Component({
   selector: 'app-alert',
@@ -12,6 +12,7 @@ export type AlertKind = 'error' | 'info' | 'success';
     '[class.alert--error]': "kind() === 'error'",
     '[class.alert--info]': "kind() === 'info'",
     '[class.alert--success]': "kind() === 'success'",
+    '[class.alert--warning]': "kind() === 'warning'",
   },
 })
 export class Alert {

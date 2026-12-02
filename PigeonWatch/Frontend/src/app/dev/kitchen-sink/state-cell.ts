@@ -26,6 +26,8 @@ import { ErrorReportingService } from '../../core/error-reporting/error-reportin
 import { GeolocationService } from '../../core/geolocation/geolocation.service';
 import { MessagesLink } from '../../core/messages/messages-link/messages-link';
 import { UnreadCountService } from '../../core/messages/unread-count.service';
+import { ModerationApi } from '../../core/moderation/moderation-api';
+import { WarningBanner } from '../../core/moderation/warning-banner/warning-banner';
 import { ResourceService } from '../../core/resources/resource.service';
 import { ProfileApi } from '../../features/profile/profile-api';
 import { ActivatedRoute } from '@angular/router';
@@ -57,6 +59,7 @@ interface NextLocationOption {
     SightingListPage,
     MessagesPage,
     MessagesLink,
+    WarningBanner,
   ],
   providers: [
     CellStubs,
@@ -66,6 +69,7 @@ interface NextLocationOption {
     { provide: SightingsApi, useFactory: () => inject(CellStubs).sightingsApi },
     { provide: GeolocationService, useFactory: () => inject(CellStubs).geolocation },
     { provide: UnreadCountService, useFactory: () => inject(CellStubs).unreadCount },
+    { provide: ModerationApi, useFactory: () => inject(CellStubs).moderationApi },
     { provide: ErrorReportingService, useValue: { report: (): void => undefined } },
     {
       provide: ActivatedRoute,

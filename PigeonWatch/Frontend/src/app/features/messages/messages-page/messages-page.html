@@ -2,9 +2,38 @@
   <button headerActions mat-stroked-button type="button" (click)="refresh()">
     {{ 'messages.inbox.refresh' | translate }}
   </button>
-  <div class="messages" [class.messages--selected]="selection() !== null">
+  <div class="messages" [class.messages--selected]="paneSelected()">
     <div class="messages__layout">
       <nav class="messages__sidebar" [attr.aria-label]="'messages.inbox.label' | translate">
+        @if (adminRow(); as admin) {
+          <ul class="messages__threads messages__threads--pinned">
+            <li>
+              <a
+                class="messages__thread messages__thread--admin"
+                [class.messages__thread--selected]="admin.selected"
+                [class.messages__thread--unread]="admin.thread.hasUnread"
+                [attr.aria-current]="admin.selected ? 'page' : null"
+                routerLink="/messages/admin"
+              >
+                <span class="messages__headline">
+                  <span class="messages__counterpart">{{ 'messages.admin.name' | translate }}</span>
+                  @if (admin.thread.hasUnread) {
+                    <span class="messages__unread-dot" aria-hidden="true"></span>
+                    <span class="pw-visually-hidden">{{
+                      'messages.inbox.unread' | translate
+                    }}</span>
+                  }
+                </span>
+                <time
+                  class="pw-text-small pw-text-muted"
+                  [attr.datetime]="admin.thread.lastMessageAt"
+                  [appTooltip]="admin.thread.lastMessageAt | date: 'medium'"
+                  >{{ admin.age.key | translate: admin.age.value }}</time
+                >
+              </a>
+            </li>
+          </ul>
+        }
         @switch (state().kind) {
           @case ('loading') {
             <app-loading-indicator [label]="'messages.inbox.loading' | translate" />
@@ -17,7 +46,9 @@
           }
           @case ('loaded') {
             @if (rows().length === 0) {
-              <p class="pw-text-muted">{{ 'messages.inbox.empty' | translate }}</p>
+              @if (!adminRow()) {
+                <p class="pw-text-muted">{{ 'messages.inbox.empty' | translate }}</p>
+              }
             } @else {
               <ul class="messages__threads">
                 @for (row of rows(); track row.thread.id) {
@@ -97,6 +128,11 @@
             (expandToggle)="openFullScreen(selected)"
             (markedRead)="markRowRead($event)"
           />
+        } @else if (adminSelected()) {
+          <a class="messages__back" mat-button routerLink="/messages">{{
+            'messages.chat.back' | translate
+          }}</a>
+          <app-admin-thread (markedRead)="markAdminRowRead()" />
         } @else if (promptShown()) {
           <p class="messages__prompt pw-text-muted">{{ 'messages.pane.empty' | translate }}</p>
         }

@@ -12,8 +12,11 @@ import {
 } from '@angular/router';
 import { distinctUntilChanged, filter, map } from 'rxjs';
 import { SessionService } from './core/auth/session.service';
+import { ConfigurationService } from './core/configuration/configuration.service';
 import { MessagesLink } from './core/messages/messages-link/messages-link';
 import { UnreadCountService } from './core/messages/unread-count.service';
+import { PendingWarningService } from './core/moderation/pending-warning.service';
+import { WarningBanner } from './core/moderation/warning-banner/warning-banner';
 import { TranslatePipe } from './core/resources/translate.pipe';
 import { WarmupPanel } from './core/warmup/warmup-panel/warmup-panel';
 import { Brand } from './shared/ui/brand/brand';
@@ -34,6 +37,7 @@ import { Tooltip } from './shared/ui/tooltip/tooltip';
     Tooltip,
     TranslatePipe,
     WarmupPanel,
+    WarningBanner,
   ],
   selector: 'app-root',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -44,8 +48,13 @@ export class App {
   private readonly session = inject(SessionService);
   private readonly router = inject(Router);
   private readonly unreadThreads = inject(UnreadCountService);
+  private readonly configuration = inject(ConfigurationService);
+  private readonly pendingWarnings = inject(PendingWarningService);
 
   protected readonly currentUser = this.session.currentUser;
+  protected readonly pendingWarning = computed(
+    () => this.configuration.generalConfig()?.pendingWarning ?? null,
+  );
   protected readonly unreadCount = this.unreadThreads.count;
   private readonly routeData = toSignal(
     this.router.events.pipe(
@@ -67,18 +76,23 @@ export class App {
       .subscribe((userId) => {
         if (userId === null) {
           this.unreadThreads.clear();
+          this.pendingWarnings.stop();
 
           return;
         }
 
         this.unreadThreads.start();
+        this.pendingWarnings.start();
       });
     this.router.events
       .pipe(
         filter((event) => event instanceof NavigationEnd),
         takeUntilDestroyed(),
       )
-      .subscribe(() => this.unreadThreads.navigated());
+      .subscribe(() => {
+        this.unreadThreads.navigated();
+        this.pendingWarnings.navigated();
+      });
   }
 
   protected logout(): void {

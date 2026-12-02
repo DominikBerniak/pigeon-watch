@@ -6,7 +6,7 @@ import { Router, Routes, provideRouter } from '@angular/router';
 import { App } from './app';
 import { routes } from './app.routes';
 import { SessionService } from './core/auth/session.service';
-import { CurrentUser } from './core/configuration/configuration.service';
+import { ConfigurationService, CurrentUser } from './core/configuration/configuration.service';
 import { devRoutes } from './dev/dev-routes';
 import { environment } from '../environments/environment';
 
@@ -211,6 +211,60 @@ describe('App', () => {
     expect(main.ownerDocument.querySelector('.messages-link__badge')?.textContent?.trim()).toBe(
       '1',
     );
+  });
+
+  it('refreshes the general config after a route change so a new warning shows', async () => {
+    await renderSignedIn();
+    const httpMock = TestBed.inject(HttpTestingController);
+
+    await navigate('/profile');
+
+    httpMock.expectOne(`${environment.apiUrl}/configuration/general`);
+  });
+
+  it('asks for no general config on a route change while nobody is logged in', async () => {
+    await render();
+
+    await navigate('/profile');
+
+    TestBed.inject(HttpTestingController).expectNone(`${environment.apiUrl}/configuration/general`);
+  });
+
+  it('shows no warning banner while there is no pending warning', async () => {
+    const { main } = await renderSignedIn();
+
+    expect(main.ownerDocument.querySelector('app-warning-banner app-alert')).toBeNull();
+  });
+
+  it('shows the pending warning as a banner above main', async () => {
+    const user: CurrentUser = {
+      id: '1',
+      email: 'jan@example.com',
+      displayName: 'Jan K',
+      roles: [],
+    };
+    const { main } = await renderSignedIn();
+
+    TestBed.inject(ConfigurationService).loadGeneral().subscribe();
+    TestBed.inject(HttpTestingController)
+      .expectOne(`${environment.apiUrl}/configuration/general`)
+      .flush({
+        currentUser: user,
+        pendingWarning: {
+          id: 'warning-1',
+          text: 'Please keep the comments civil.',
+          createdAt: '2026-12-01T10:00:00Z',
+        },
+      });
+
+    await vi.waitFor(async () => {
+      await TestBed.inject(ApplicationRef).whenStable();
+
+      const banner = main.parentElement?.querySelector('app-warning-banner app-alert');
+
+      expect(banner?.textContent).toContain('Please keep the comments civil.');
+      expect(banner!.compareDocumentPosition(main) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
   });
 
   it('links the brand in the header to the home page', async () => {

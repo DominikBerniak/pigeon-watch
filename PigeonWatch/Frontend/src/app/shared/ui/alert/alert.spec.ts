@@ -15,6 +15,7 @@ describe('Alert', () => {
     ['error', 'alert'],
     ['info', 'status'],
     ['success', 'status'],
+    ['warning', 'status'],
   ] as const)('renders %s with role %s and the projected text', async (kind, role) => {
     const fixture = TestBed.createComponent(AlertHost);
     fixture.componentInstance.kind.set(kind);
