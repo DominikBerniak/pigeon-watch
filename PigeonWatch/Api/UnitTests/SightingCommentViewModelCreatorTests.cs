@@ -17,8 +17,8 @@ public class SightingCommentViewModelCreatorTests
     {
         SightingComment comment = Comment(editedAt: createdAt.AddMinutes(5));
 
-        SightingCommentModel mine = creator.Create(comment, authorId);
-        SightingCommentModel other = creator.Create(comment, Guid.NewGuid());
+        SightingCommentModel mine = creator.Create(comment, authorId, false);
+        SightingCommentModel other = creator.Create(comment, Guid.NewGuid(), false);
 
         Assert.Equal(comment.Id, mine.Id);
         Assert.Equal("Seen near the fountain", mine.Text);
@@ -35,11 +35,12 @@ public class SightingCommentViewModelCreatorTests
     {
         SightingComment comment = Comment(editedAt: createdAt.AddMinutes(5), deletedAt: createdAt.AddMinutes(10));
 
-        SightingCommentModel model = creator.Create(comment, authorId);
+        SightingCommentModel model = creator.Create(comment, authorId, true);
 
         Assert.Equal(comment.Id, model.Id);
         Assert.Null(model.Text);
         Assert.Null(model.AuthorDisplayName);
+        Assert.Null(model.AuthorId);
         Assert.Null(model.EditedAt);
         Assert.Equal(createdAt, model.CreatedAt);
         Assert.True(model.IsDeleted);
@@ -52,22 +53,40 @@ public class SightingCommentViewModelCreatorTests
         SightingComment live = Comment();
         SightingComment deleted = Comment(deletedAt: createdAt.AddMinutes(1));
 
-        SightingCommentPageModel model = creator.CreatePage(new SightingCommentPage([live, deleted], 42), authorId);
+        SightingCommentPageModel model = creator.CreatePage(new SightingCommentPage([live, deleted], 42), authorId, true);
 
         Assert.Equal([live.Id, deleted.Id], model.Items.Select(item => item.Id));
         Assert.Equal([false, true], model.Items.Select(item => item.IsDeleted));
+        Assert.Equal(new Guid?[] { authorId, null }, model.Items.Select(item => item.AuthorId));
         Assert.Equal(42, model.TotalCount);
     }
 
     [Fact]
-    public void Comment_model_exposes_no_author_id_email_or_audit_column()
+    public void Comment_model_exposes_only_a_nullable_author_id_and_no_email_or_audit_column()
     {
         PropertyInfo[] properties = typeof(SightingCommentModel).GetProperties();
 
-        Assert.DoesNotContain(properties, property => property.Name.Contains("AuthorId", StringComparison.OrdinalIgnoreCase));
+        Assert.Equal(typeof(Guid?), typeof(SightingCommentModel).GetProperty(nameof(SightingCommentModel.AuthorId))!.PropertyType);
         Assert.DoesNotContain(properties, property => property.Name.Contains("Email", StringComparison.OrdinalIgnoreCase));
         Assert.DoesNotContain(properties, property => property.Name.Contains("User", StringComparison.OrdinalIgnoreCase));
         Assert.DoesNotContain(properties, property => property.Name.Contains("SightingId", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Create_fills_the_author_id_only_for_an_admin_even_on_the_admins_own_comment(bool currentUserIsAdmin)
+    {
+        SightingComment comment = Comment();
+
+        SightingCommentModel asAuthor = creator.Create(comment, authorId, currentUserIsAdmin);
+        SightingCommentModel asOther = creator.Create(comment, Guid.NewGuid(), currentUserIsAdmin);
+        SightingCommentPageModel page = creator.CreatePage(new SightingCommentPage([comment], 1), Guid.NewGuid(), currentUserIsAdmin);
+        Guid? expected = currentUserIsAdmin ? authorId : null;
+
+        Assert.Equal(expected, asAuthor.AuthorId);
+        Assert.Equal(expected, asOther.AuthorId);
+        Assert.Equal(expected, Assert.Single(page.Items).AuthorId);
     }
 
     private SightingComment Comment(DateTime? editedAt = null, DateTime? deletedAt = null)

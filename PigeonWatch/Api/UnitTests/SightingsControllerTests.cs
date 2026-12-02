@@ -826,12 +826,12 @@ public class SightingsControllerTests
     }
 
     [Fact]
-    public void Sighting_model_exposes_no_reporter_id_or_email_and_no_business_object_types()
+    public void Sighting_model_exposes_no_email_or_remover_only_a_nullable_reporter_id_and_no_business_object_types()
     {
         PropertyInfo[] properties = typeof(SightingModel).GetProperties();
 
         Assert.DoesNotContain(properties, property => property.Name.Contains("Email", StringComparison.OrdinalIgnoreCase));
-        Assert.DoesNotContain(properties, property => property.Name.Contains("ReporterId", StringComparison.OrdinalIgnoreCase));
+        Assert.Equal(typeof(Guid?), typeof(SightingModel).GetProperty(nameof(SightingModel.ReporterId))!.PropertyType);
         Assert.DoesNotContain(properties, property => property.Name.Contains("RemovedBy", StringComparison.OrdinalIgnoreCase));
         Assert.Equal(typeof(DateTime?), typeof(SightingModel).GetProperty(nameof(SightingModel.RemovedAt))!.PropertyType);
         Assert.DoesNotContain(properties, property => property.PropertyType.Assembly == typeof(Sighting).Assembly);

@@ -884,29 +884,29 @@ One Playwright spec for the whole moderation flow, plus documentation, so the ne
 
 #### Automated
 
-- [x] 3.1 New tests fail before and pass after
-- [x] 3.2 Migration has no pending model changes
-- [x] 3.3 Build passes
-- [x] 3.4 Unit and architecture tests pass
-- [x] 3.5 Full integration suite passes
+- [x] 3.1 New tests fail before and pass after — 50eb7c0
+- [x] 3.2 Migration has no pending model changes — 50eb7c0
+- [x] 3.3 Build passes — 50eb7c0
+- [x] 3.4 Unit and architecture tests pass — 50eb7c0
+- [x] 3.5 Full integration suite passes — 50eb7c0
 
 #### Manual
 
-- [x] 3.6 Local warning shows as pendingWarning, acknowledging clears it, unread count rose before the read
+- [x] 3.6 Local warning shows as pendingWarning, acknowledging clears it, unread count rose before the read — 50eb7c0
 
 ### Phase 4: Admin user lookup and admin-only ids (API)
 
 #### Automated
 
-- [ ] 4.1 New lookup tests fail before and pass after
-- [ ] 4.2 Privacy sweep with the admin caller passes
-- [ ] 4.3 Build passes
-- [ ] 4.4 Unit and architecture tests pass
-- [ ] 4.5 Full integration suite passes
+- [x] 4.1 New lookup tests fail before and pass after
+- [x] 4.2 Privacy sweep with the admin caller passes
+- [x] 4.3 Build passes
+- [x] 4.4 Unit and architecture tests pass
+- [x] 4.5 Full integration suite passes
 
 #### Manual
 
-- [ ] 4.6 Admin's sighting response carries reporterId and a member's does not
+- [x] 4.6 Admin's sighting response carries reporterId and a member's does not
 
 ### Phase 5: Member experience (SPA)
 

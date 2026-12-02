@@ -58,6 +58,9 @@ public sealed class EndpointFixtureRegistry
         new(["PUT sightings/{sightingId:guid}/threads/{threadId:guid}/read"], BuildMarkThreadRead),
         new(["GET threads"], BuildListThreads),
         new(["GET threads/unread-count"], BuildUnreadMessageCount),
+        new(["GET admin/users"], BuildSearchUsers),
+        new(["GET admin/users/{userId:guid}"], BuildGetUser),
+        new(["GET admin/threads"], BuildListAdminThreads),
         new(["POST admin/users/{userId:guid}/ban"], BuildBanUser),
         new(["POST admin/users/{userId:guid}/unban"], BuildUnbanUser),
         new(["GET admin/users/{userId:guid}/messages"], BuildAdminListMessages),
@@ -504,6 +507,49 @@ public sealed class EndpointFixtureRegistry
             Make(key, "page 0", new HttpRequestMessage(HttpMethod.Get, "/threads?page=0")),
             Make(key, "page int.MaxValue", new HttpRequestMessage(HttpMethod.Get, $"/threads?page={int.MaxValue}")),
             Make(key, "non numeric page", new HttpRequestMessage(HttpMethod.Get, "/threads?page=abc"))
+        ];
+    }
+
+    private static IReadOnlyList<FixtureRequest> BuildSearchUsers(FixtureContext context)
+    {
+        const string key = "GET admin/users";
+        string partialName = context.RegisteredDisplayNames[1][..3];
+
+        return
+        [
+            Make(key, "no query", new HttpRequestMessage(HttpMethod.Get, "/admin/users")),
+            Make(key, "registered display name", new HttpRequestMessage(HttpMethod.Get, $"/admin/users?query={Uri.EscapeDataString(context.RegisteredDisplayNames[1])}&page=1")),
+            Make(key, "lower-cased part of a display name", new HttpRequestMessage(HttpMethod.Get, $"/admin/users?query={Uri.EscapeDataString(partialName.ToLowerInvariant())}")),
+            Make(key, "registered email", new HttpRequestMessage(HttpMethod.Get, $"/admin/users?query={Uri.EscapeDataString(context.RegisteredEmails[0])}")),
+            Make(key, "page 2", new HttpRequestMessage(HttpMethod.Get, "/admin/users?page=2")),
+            Make(key, "page 0", new HttpRequestMessage(HttpMethod.Get, "/admin/users?page=0")),
+            Make(key, "page int.MaxValue", new HttpRequestMessage(HttpMethod.Get, $"/admin/users?page={int.MaxValue}")),
+            Make(key, "non numeric page", new HttpRequestMessage(HttpMethod.Get, "/admin/users?page=abc"))
+        ];
+    }
+
+    private static IReadOnlyList<FixtureRequest> BuildGetUser(FixtureContext context)
+    {
+        const string key = "GET admin/users/{userId:guid}";
+
+        return
+        [
+            Make(key, "seeded user", new HttpRequestMessage(HttpMethod.Get, $"/admin/users/{context.UserId}")),
+            Make(key, "unknown user", new HttpRequestMessage(HttpMethod.Get, $"/admin/users/{Guid.NewGuid()}"))
+        ];
+    }
+
+    private static IReadOnlyList<FixtureRequest> BuildListAdminThreads(FixtureContext context)
+    {
+        const string key = "GET admin/threads";
+
+        return
+        [
+            Make(key, "first page", new HttpRequestMessage(HttpMethod.Get, "/admin/threads")),
+            Make(key, "page 2", new HttpRequestMessage(HttpMethod.Get, "/admin/threads?page=2")),
+            Make(key, "page 0", new HttpRequestMessage(HttpMethod.Get, "/admin/threads?page=0")),
+            Make(key, "page int.MaxValue", new HttpRequestMessage(HttpMethod.Get, $"/admin/threads?page={int.MaxValue}")),
+            Make(key, "non numeric page", new HttpRequestMessage(HttpMethod.Get, "/admin/threads?page=abc"))
         ];
     }
 

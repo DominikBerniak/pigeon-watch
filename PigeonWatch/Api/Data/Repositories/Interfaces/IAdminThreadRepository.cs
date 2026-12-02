@@ -15,4 +15,5 @@ public interface IAdminThreadRepository
     Task<PendingWarning?> GetPendingWarningAsync(Guid userId, CancellationToken cancellationToken = default);
     Task<int> CountUnreadForUserAsync(Guid userId, CancellationToken cancellationToken = default);
     Task<int> CountUnreadForAdminsAsync(Guid excludedUserId, CancellationToken cancellationToken = default);
+    Task<AdminThreadPage> ListForAdminsAsync(Guid excludedUserId, int page, int pageSize, CancellationToken cancellationToken = default);
 }

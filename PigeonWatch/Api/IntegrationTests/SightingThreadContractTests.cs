@@ -343,7 +343,6 @@ public sealed class SightingThreadContractTests : IDisposable
             "senderId",
             "participantId",
             "ownerId",
-            "reporterId",
             "createUser",
             "updateUser",
             "email",

@@ -37,4 +37,21 @@ public class AdminThreadViewModelCreator : IAdminThreadViewModelCreator
             TotalCount = page.TotalCount
         };
     }
+
+    public AdminThreadPageModel CreateThreadPage(AdminThreadPage page)
+    {
+        return new()
+        {
+            Items = page.Items
+                .Select(thread => new AdminThreadListItemModel
+                {
+                    UserId = thread.UserId,
+                    DisplayName = thread.DisplayName,
+                    LastMessageAt = thread.LastMessageAt,
+                    HasUnread = thread.HasUnread
+                })
+                .ToList(),
+            TotalCount = page.TotalCount
+        };
+    }
 }

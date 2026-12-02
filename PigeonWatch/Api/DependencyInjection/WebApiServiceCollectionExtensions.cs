@@ -34,6 +34,7 @@ public static class WebApiServiceCollectionExtensions
         services.AddScoped<ISightingThreadViewModelCreator, SightingThreadViewModelCreator>();
         services.AddScoped<IUserBanStateViewModelCreator, UserBanStateViewModelCreator>();
         services.AddScoped<IAdminThreadViewModelCreator, AdminThreadViewModelCreator>();
+        services.AddScoped<IAdminUserViewModelCreator, AdminUserViewModelCreator>();
 
         services.Configure<MvcOptions>(options => options.Filters.Add<BanGateFilter>(BanGateFilter.FilterOrder));
 

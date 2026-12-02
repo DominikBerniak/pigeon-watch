@@ -162,6 +162,21 @@ public class AdminThreadService(
         return count;
     }
 
+    public async Task<AdminThreadPageResult> ListForAdminsAsync(Guid adminId, bool isAdmin, int page, CancellationToken cancellationToken = default)
+    {
+        if (!isAdmin)
+            return AdminThreadPageResult.Failure([NotAdminError()]);
+
+        ModerationError? invalidPage = ValidatePage(page);
+
+        if (invalidPage is not null)
+            return AdminThreadPageResult.Failure([invalidPage]);
+
+        AdminThreadPage threads = await adminThreadRepository.ListForAdminsAsync(adminId, page, AdminMessageRules.PageSize, cancellationToken);
+
+        return AdminThreadPageResult.Success(threads);
+    }
+
     private static ModerationError? ValidateText(string text)
     {
         if (text.Length == 0)

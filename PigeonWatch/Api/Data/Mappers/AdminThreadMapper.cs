@@ -46,4 +46,13 @@ public class AdminThreadMapper : IAdminThreadMapper
             entity.Text,
             DateTime.SpecifyKind(entity.CreateDate, DateTimeKind.Utc));
     }
+
+    AdminThreadSummary IAdminThreadMapper.ToSummary(AdminThreadEntity entity, bool hasUnread)
+    {
+        return new AdminThreadSummary(
+            entity.UserId,
+            entity.User.DisplayName,
+            DateTime.SpecifyKind(entity.LastMessageAt, DateTimeKind.Utc),
+            hasUnread);
+    }
 }

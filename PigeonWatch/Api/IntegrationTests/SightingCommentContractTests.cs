@@ -294,7 +294,6 @@ public sealed class SightingCommentContractTests : IDisposable
         ];
         string[] forbidden =
         [
-            "authorId",
             "createUser",
             "updateUser",
             "email",

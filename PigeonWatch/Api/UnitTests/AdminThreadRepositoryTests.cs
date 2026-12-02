@@ -229,9 +229,52 @@ public sealed class AdminThreadRepositoryTests : IDisposable
         Assert.Equal(3, past.TotalCount);
     }
 
+    [Fact]
+    public async Task The_admin_list_orders_by_last_message_flags_member_replies_and_leaves_out_the_callers_own_thread()
+    {
+        Guid adminId = await CreateUserAsync("admin@example.com", "Admin");
+        Guid otherAdminId = await CreateUserAsync("other.admin@example.com", "OtherAdmin");
+        Guid bobId = await CreateUserAsync("bob@example.com", "Bob");
+        Guid carolId = await CreateUserAsync("carol@example.com", "Carol");
+        await PostAsync(bobId, adminId, "Hello Bob", false);
+        Advance();
+        await PostAsync(carolId, adminId, "Hello Carol", false);
+        Advance();
+        await PostAsync(adminId, otherAdminId, "Hello Admin", false);
+        Advance();
+        await ReplyAsync(bobId, "Hello admin");
+        DateTime bobRepliedAt = timeProvider.UtcNow.UtcDateTime;
+        Advance();
+
+        AdminThreadPage before = await ListForAdminsAsync(adminId, 1);
+        await MarkAdminReadAsync(bobId, timeProvider.UtcNow.UtcDateTime);
+        AdminThreadPage after = await ListForAdminsAsync(adminId, 1);
+        AdminThreadPage pastTheEnd = await ListForAdminsAsync(adminId, 2);
+        AdminThreadPage asOtherAdmin = await ListForAdminsAsync(otherAdminId, 1);
+
+        Assert.Equal(2, before.TotalCount);
+        Assert.Equal([bobId, carolId], before.Items.Select(item => item.UserId));
+        Assert.Equal(["Bob", "Carol"], before.Items.Select(item => item.DisplayName));
+        Assert.Equal([true, false], before.Items.Select(item => item.HasUnread));
+        Assert.Equal(bobRepliedAt, before.Items[0].LastMessageAt);
+        Assert.Equal(DateTimeKind.Utc, before.Items[0].LastMessageAt.Kind);
+        Assert.Equal([false, false], after.Items.Select(item => item.HasUnread));
+        Assert.Empty(pastTheEnd.Items);
+        Assert.Equal(2, pastTheEnd.TotalCount);
+        Assert.Equal(3, asOtherAdmin.TotalCount);
+        Assert.Contains(asOtherAdmin.Items, item => item.UserId == adminId);
+    }
+
     public void Dispose()
     {
         connection.Dispose();
+    }
+
+    private async Task<AdminThreadPage> ListForAdminsAsync(Guid excludedUserId, int page)
+    {
+        await using PigeonWatchDbContext db = CreateContext();
+
+        return await CreateRepository(db).ListForAdminsAsync(excludedUserId, page, AdminMessageRules.PageSize, cancellationToken);
     }
 
     private void Advance()

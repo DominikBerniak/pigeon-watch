@@ -194,6 +194,38 @@ public class AdminThreadRepository(PigeonWatchDbContext db, IAdminThreadMapper a
         return count;
     }
 
+    public async Task<AdminThreadPage> ListForAdminsAsync(Guid excludedUserId, int page, int pageSize, CancellationToken cancellationToken = default)
+    {
+        IQueryable<AdminThreadEntity> query = db.AdminThreads
+            .AsNoTracking()
+            .Where(e => e.UserId != excludedUserId);
+        int totalCount = await query.CountAsync(cancellationToken);
+        long skip = ((long)page - 1) * pageSize;
+
+        if (skip >= totalCount)
+            return new AdminThreadPage([], totalCount);
+
+        List<AdminThreadEntity> entities = await query
+            .Include(e => e.User)
+            .OrderByDescending(e => e.LastMessageAt)
+            .ThenByDescending(e => e.Id)
+            .Skip((int)skip)
+            .Take(pageSize)
+            .ToListAsync(cancellationToken);
+        List<Guid> threadIds = entities.Select(e => e.Id).ToList();
+        List<Guid> unreadThreadIds = await db.AdminMessages
+            .AsNoTracking()
+            .Where(e => threadIds.Contains(e.ThreadId)
+                && e.SenderId == e.Thread.UserId
+                && (e.Thread.AdminLastReadAt == null || e.CreateDate > e.Thread.AdminLastReadAt))
+            .Select(e => e.ThreadId)
+            .Distinct()
+            .ToListAsync(cancellationToken);
+        HashSet<Guid> unread = unreadThreadIds.ToHashSet();
+
+        return new AdminThreadPage(entities.Select(e => adminThreadMapper.ToSummary(e, unread.Contains(e.Id))).ToList(), totalCount);
+    }
+
     private IQueryable<AdminMessageEntity> UnreadForUser(Guid userId)
     {
         return db.AdminMessages

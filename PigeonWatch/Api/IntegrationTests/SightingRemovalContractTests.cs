@@ -62,6 +62,7 @@ public sealed class SightingRemovalContractTests : IDisposable
         Assert.Equal(world.SightingId, removed.RootElement.GetProperty("id").GetGuid());
         Assert.Equal(removedAt, removed.RootElement.GetProperty("removedAt").GetDateTimeOffset().UtcDateTime);
         Assert.Equal(removedAt, readBack.GetProperty("removedAt").GetDateTimeOffset().UtcDateTime);
+        Assert.Equal(world.Alice.Id, removed.RootElement.GetProperty("reporterId").GetGuid());
         AssertCarriesNoRemover(body, world);
     }
 
@@ -144,10 +145,8 @@ public sealed class SightingRemovalContractTests : IDisposable
         string[] forbidden =
         [
             "removedBy",
-            "reporterId",
             "updateUser",
             world.Admin.Id.ToString(),
-            world.Alice.Id.ToString(),
             world.Admin.Email,
             world.Alice.Email
         ];

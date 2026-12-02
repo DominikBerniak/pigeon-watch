@@ -105,6 +105,26 @@ public class SightingViewModelCreatorTests
         Assert.Equal(expected, Assert.Single(page.Items).IsReporterBanned);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Reporter_id_is_filled_only_for_an_admin_on_every_shape(bool currentUserIsAdmin)
+    {
+        Sighting sighting = Sighting(SightingStatus.Spotted, SightingCriticality.Urgent);
+        SightingViewModelCreator creator = new();
+        Guid? expected = currentUserIsAdmin ? reporterId : null;
+
+        SightingModel asReporter = creator.Create(sighting, reporterId, currentUserIsAdmin, null);
+        SightingModel asOther = creator.Create(sighting, Guid.NewGuid(), currentUserIsAdmin, null);
+        SightingListModel list = creator.CreateList([sighting], Guid.NewGuid(), currentUserIsAdmin);
+        SightingPageModel page = creator.CreatePage(new SightingPage([sighting], 1), Guid.NewGuid(), currentUserIsAdmin);
+
+        Assert.Equal(expected, asReporter.ReporterId);
+        Assert.Equal(expected, asOther.ReporterId);
+        Assert.Equal(expected, Assert.Single(list.Items).ReporterId);
+        Assert.Equal(expected, Assert.Single(page.Items).ReporterId);
+    }
+
     private Sighting Sighting(SightingStatus status, SightingCriticality criticality)
     {
         return new(

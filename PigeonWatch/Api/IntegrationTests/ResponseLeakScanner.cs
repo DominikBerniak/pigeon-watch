@@ -26,6 +26,11 @@ public sealed class ResponseLeakScanner
         return needles;
     }
 
+    public static IReadOnlyList<string> NeedlesForUserId(Guid userId)
+    {
+        return [userId.ToString("D"), userId.ToString("N")];
+    }
+
     public async Task<IReadOnlyList<LeakHit>> ScanAsync(
         HttpResponseMessage response,
         IEnumerable<string> needles,

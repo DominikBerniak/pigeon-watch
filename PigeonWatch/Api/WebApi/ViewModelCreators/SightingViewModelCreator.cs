@@ -18,6 +18,7 @@ public class SightingViewModelCreator : ISightingViewModelCreator
             Status = (int)sighting.Status,
             Criticality = (int)sighting.Criticality,
             ReporterDisplayName = sighting.ReporterDisplayName,
+            ReporterId = currentUserIsAdmin ? sighting.ReporterId : null,
             CreatedAt = sighting.CreatedAt,
             HasPhoto = sighting.HasPhoto,
             RemovedAt = sighting.RemovedAt,

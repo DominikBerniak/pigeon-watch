@@ -69,6 +69,38 @@ public class UserModerationService(
         return ban;
     }
 
+    public async Task<AdminUserPageResult> SearchUsersAsync(bool isAdmin, string? query, int page, CancellationToken cancellationToken = default)
+    {
+        if (!isAdmin)
+            return AdminUserPageResult.Failure([NotAdminError()]);
+
+        if (page < 1 || page > int.MaxValue / ModerationRules.UserPageSize)
+            return AdminUserPageResult.Failure([new ModerationError(ModerationErrorCodes.InvalidPage, "Page must be between 1 and the last addressable page.")]);
+
+        string? trimmedQuery = string.IsNullOrWhiteSpace(query) ? null : query.Trim();
+        AdminUserPage users = await userModerationRepository.SearchUsersAsync(
+            trimmedQuery,
+            page,
+            ModerationRules.UserPageSize,
+            timeProvider.GetUtcNow().UtcDateTime,
+            cancellationToken);
+
+        return AdminUserPageResult.Success(users);
+    }
+
+    public async Task<AdminUserDetailResult> GetUserAsync(bool isAdmin, Guid userId, CancellationToken cancellationToken = default)
+    {
+        if (!isAdmin)
+            return AdminUserDetailResult.Failure([NotAdminError()]);
+
+        AdminUserDetail? user = await userModerationRepository.GetUserAsync(userId, timeProvider.GetUtcNow().UtcDateTime, cancellationToken);
+
+        if (user is null)
+            return AdminUserDetailResult.Failure([UserNotFoundError()]);
+
+        return AdminUserDetailResult.Success(user);
+    }
+
     private static ModerationError NotAdminError()
     {
         return new ModerationError(ModerationErrorCodes.NotAdmin, "Only an admin can moderate a user.");

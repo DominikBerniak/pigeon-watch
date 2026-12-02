@@ -8,6 +8,8 @@ public sealed class SightingCommentModel
 
     public required string? AuthorDisplayName { get; init; }
 
+    public required Guid? AuthorId { get; init; }
+
     public required DateTime CreatedAt { get; init; }
 
     public required DateTime? EditedAt { get; init; }

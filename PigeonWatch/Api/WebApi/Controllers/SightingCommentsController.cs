@@ -38,7 +38,7 @@ public class SightingCommentsController(
         if (!result.Succeeded)
             return GetFailure<SightingCommentPageModel>(sightingId, null, result.Errors, null);
 
-        return Ok(sightingCommentViewModelCreator.CreatePage(result.Page, userId));
+        return Ok(sightingCommentViewModelCreator.CreatePage(result.Page, userId, User.IsInRole(RoleNames.Admin)));
     }
 
     [HttpPost]
@@ -52,7 +52,7 @@ public class SightingCommentsController(
         if (!result.Succeeded || result.Comment is null)
             return GetFailure<SightingCommentModel>(sightingId, null, result.Errors, result.RetryAfterSeconds);
 
-        SightingCommentModel model = sightingCommentViewModelCreator.Create(result.Comment, userId);
+        SightingCommentModel model = sightingCommentViewModelCreator.Create(result.Comment, userId, User.IsInRole(RoleNames.Admin));
 
         return CreatedAtAction(nameof(List), new { sightingId }, model);
     }
@@ -68,7 +68,7 @@ public class SightingCommentsController(
         if (!result.Succeeded || result.Comment is null)
             return GetFailure<SightingCommentModel>(sightingId, commentId, result.Errors, result.RetryAfterSeconds);
 
-        return Ok(sightingCommentViewModelCreator.Create(result.Comment, userId));
+        return Ok(sightingCommentViewModelCreator.Create(result.Comment, userId, User.IsInRole(RoleNames.Admin)));
     }
 
     [HttpDelete("{commentId:guid}")]
@@ -82,7 +82,7 @@ public class SightingCommentsController(
         if (!result.Succeeded || result.Comment is null)
             return GetFailure<SightingCommentModel>(sightingId, commentId, result.Errors, null);
 
-        return Ok(sightingCommentViewModelCreator.Create(result.Comment, userId));
+        return Ok(sightingCommentViewModelCreator.Create(result.Comment, userId, User.IsInRole(RoleNames.Admin)));
     }
 
     private ActionResult<TResponseModel> GetFailure<TResponseModel>(Guid sightingId, Guid? commentId, IReadOnlyList<SightingError> errors, int? retryAfterSeconds)

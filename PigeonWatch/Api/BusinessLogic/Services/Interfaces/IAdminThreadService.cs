@@ -14,4 +14,5 @@ public interface IAdminThreadService
     Task<AdminMessageResult> AcknowledgeAsync(Guid userId, Guid messageId, CancellationToken cancellationToken = default);
     Task<PendingWarning?> GetPendingWarningAsync(Guid userId, CancellationToken cancellationToken = default);
     Task<int> CountUnreadMessagesAsync(Guid userId, bool isAdmin, CancellationToken cancellationToken = default);
+    Task<AdminThreadPageResult> ListForAdminsAsync(Guid adminId, bool isAdmin, int page, CancellationToken cancellationToken = default);
 }

@@ -280,6 +280,43 @@ public class AdminThreadServiceTests
         Assert.Equal(warning, pending);
     }
 
+    [Fact]
+    public async Task List_for_admins_by_a_non_admin_is_not_admin_before_the_page_check()
+    {
+        AdminThreadPageResult result = await CreateService().ListForAdminsAsync(adminId, false, 0, cancellationToken);
+
+        Assert.False(result.Succeeded);
+        Assert.Equal([ModerationErrorCodes.NotAdmin], result.Errors.Select(error => error.Code));
+        await adminThreadRepository.DidNotReceive().ListForAdminsAsync(Arg.Any<Guid>(), Arg.Any<int>(), Arg.Any<int>(), Arg.Any<CancellationToken>());
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    [InlineData(int.MaxValue)]
+    public async Task List_for_admins_with_an_invalid_page_is_invalid_page_before_the_query(int page)
+    {
+        AdminThreadPageResult result = await CreateService().ListForAdminsAsync(adminId, true, page, cancellationToken);
+
+        Assert.False(result.Succeeded);
+        Assert.Equal([ModerationErrorCodes.InvalidPage], result.Errors.Select(error => error.Code));
+        await adminThreadRepository.DidNotReceive().ListForAdminsAsync(Arg.Any<Guid>(), Arg.Any<int>(), Arg.Any<int>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task List_for_admins_excludes_the_callers_own_thread_and_uses_the_page_size()
+    {
+        AdminThreadPage page = new([new AdminThreadSummary(memberId, "Bob", now.UtcDateTime, true)], 1);
+        adminThreadRepository
+            .ListForAdminsAsync(adminId, 2, AdminMessageRules.PageSize, Arg.Any<CancellationToken>())
+            .Returns(page);
+
+        AdminThreadPageResult result = await CreateService().ListForAdminsAsync(adminId, true, 2, cancellationToken);
+
+        Assert.True(result.Succeeded);
+        Assert.Same(page, result.Page);
+    }
+
     private static AdminMessage Message(Guid senderId, string messageText, bool isFromAdmin, bool isWarning, DateTime? acknowledgedAt)
     {
         return new AdminMessage(Guid.NewGuid(), threadId, senderId, messageText, now.UtcDateTime, isFromAdmin, isWarning, acknowledgedAt);

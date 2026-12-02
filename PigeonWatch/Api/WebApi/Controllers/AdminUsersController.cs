@@ -17,6 +17,7 @@ public class AdminUsersController(
     IUserBanStateViewModelCreator userBanStateViewModelCreator,
     IAdminThreadService adminThreadService,
     IAdminThreadViewModelCreator adminThreadViewModelCreator,
+    IAdminUserViewModelCreator adminUserViewModelCreator,
     ILogger<AdminUsersController> logger) : FailureLoggingControllerBase(logger)
 {
     private const string noStoreCacheControl = "private, no-store";
@@ -27,6 +28,38 @@ public class AdminUsersController(
         ModerationErrorCodes.CannotModerateSelf,
         ModerationErrorCodes.InvalidPage
     ];
+
+    [HttpGet]
+    public async Task<ActionResult<AdminUserPageModel>> Search([FromQuery] string? query, [FromQuery] int? page, CancellationToken cancellationToken)
+    {
+        Response.Headers.CacheControl = noStoreCacheControl;
+
+        if (!Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out Guid _))
+            return UnauthorizedForInvalidIdentity();
+
+        AdminUserPageResult result = await userModerationService.SearchUsersAsync(User.IsInRole(RoleNames.Admin), query, page ?? 1, cancellationToken);
+
+        if (!result.Succeeded)
+            return GetFailure<AdminUserPageModel>(Guid.Empty, result.Errors);
+
+        return Ok(adminUserViewModelCreator.CreatePage(result.Page));
+    }
+
+    [HttpGet("{userId:guid}")]
+    public async Task<ActionResult<AdminUserModel>> Get(Guid userId, CancellationToken cancellationToken)
+    {
+        Response.Headers.CacheControl = noStoreCacheControl;
+
+        if (!Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out Guid _))
+            return UnauthorizedForInvalidIdentity();
+
+        AdminUserDetailResult result = await userModerationService.GetUserAsync(User.IsInRole(RoleNames.Admin), userId, cancellationToken);
+
+        if (!result.Succeeded || result.User is null)
+            return GetFailure<AdminUserModel>(userId, result.Errors);
+
+        return Ok(adminUserViewModelCreator.CreateUser(result.User));
+    }
 
     [HttpPost("{userId:guid}/ban")]
     public async Task<ActionResult<UserBanStateModel>> Ban(Guid userId, [FromBody] BanUserRequestModel request, CancellationToken cancellationToken)

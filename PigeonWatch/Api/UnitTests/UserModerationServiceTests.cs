@@ -197,6 +197,84 @@ public class UserModerationServiceTests
         Assert.Same(ban, result);
     }
 
+    [Fact]
+    public async Task Search_by_a_non_admin_is_not_admin_before_the_page_check()
+    {
+        AdminUserPageResult result = await CreateService().SearchUsersAsync(false, "bo", 0, cancellationToken);
+
+        Assert.False(result.Succeeded);
+        Assert.Equal([ModerationErrorCodes.NotAdmin], result.Errors.Select(error => error.Code));
+        await AssertNoSearchAsync();
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    [InlineData(int.MaxValue)]
+    public async Task Search_with_an_invalid_page_is_invalid_page_before_the_query(int page)
+    {
+        AdminUserPageResult result = await CreateService().SearchUsersAsync(true, "bo", page, cancellationToken);
+
+        Assert.False(result.Succeeded);
+        Assert.Equal([ModerationErrorCodes.InvalidPage], result.Errors.Select(error => error.Code));
+        await AssertNoSearchAsync();
+    }
+
+    [Theory]
+    [InlineData("  bo  ", "bo")]
+    [InlineData("   ", null)]
+    [InlineData("", null)]
+    [InlineData(null, null)]
+    public async Task Search_passes_the_trimmed_query_the_page_size_and_now(string? query, string? expectedQuery)
+    {
+        AdminUserPage page = new([new AdminUserSummary(targetId, "Bob", false, false, null, 0)], 1);
+        userModerationRepository
+            .SearchUsersAsync(expectedQuery, 1, ModerationRules.UserPageSize, now.UtcDateTime, Arg.Any<CancellationToken>())
+            .Returns(page);
+
+        AdminUserPageResult result = await CreateService().SearchUsersAsync(true, query, 1, cancellationToken);
+
+        Assert.True(result.Succeeded);
+        Assert.Same(page, result.Page);
+    }
+
+    [Fact]
+    public async Task Get_user_by_a_non_admin_is_not_admin_before_the_lookup()
+    {
+        AdminUserDetailResult result = await CreateService().GetUserAsync(false, targetId, cancellationToken);
+
+        Assert.False(result.Succeeded);
+        Assert.Null(result.User);
+        Assert.Equal([ModerationErrorCodes.NotAdmin], result.Errors.Select(error => error.Code));
+        await userModerationRepository.DidNotReceive().GetUserAsync(Arg.Any<Guid>(), Arg.Any<DateTime>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Get_user_of_an_unknown_id_is_user_not_found()
+    {
+        AdminUserDetailResult result = await CreateService().GetUserAsync(true, Guid.NewGuid(), cancellationToken);
+
+        Assert.False(result.Succeeded);
+        Assert.Equal([ModerationErrorCodes.UserNotFound], result.Errors.Select(error => error.Code));
+    }
+
+    [Fact]
+    public async Task Get_user_reads_the_detail_at_the_current_time()
+    {
+        AdminUserDetail detail = new(targetId, "Bob", now.UtcDateTime.AddDays(-3), false, null, [], 2, 1);
+        userModerationRepository.GetUserAsync(targetId, now.UtcDateTime, Arg.Any<CancellationToken>()).Returns(detail);
+
+        AdminUserDetailResult result = await CreateService().GetUserAsync(true, targetId, cancellationToken);
+
+        Assert.True(result.Succeeded);
+        Assert.Same(detail, result.User);
+    }
+
+    private async Task AssertNoSearchAsync()
+    {
+        await userModerationRepository.DidNotReceive().SearchUsersAsync(Arg.Any<string?>(), Arg.Any<int>(), Arg.Any<int>(), Arg.Any<DateTime>(), Arg.Any<CancellationToken>());
+    }
+
     private static void AssertFailure(UserBanResult result, string code)
     {
         Assert.False(result.Succeeded);

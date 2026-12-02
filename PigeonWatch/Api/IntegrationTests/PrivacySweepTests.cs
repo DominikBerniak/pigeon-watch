@@ -52,6 +52,7 @@ public sealed class PrivacySweepTests : IDisposable
             "anonymous",
             null,
             [aliceEmail, bobEmail, adminEmail],
+            [world.Alice.Id, world.Bob.Id, world.Admin.Id],
             world.Context,
             cancellationToken);
 
@@ -67,6 +68,7 @@ public sealed class PrivacySweepTests : IDisposable
             "bob",
             world.Bob.AccessToken,
             [aliceEmail, adminEmail],
+            [world.Alice.Id, world.Admin.Id],
             world.Context,
             cancellationToken);
 
@@ -83,9 +85,32 @@ public sealed class PrivacySweepTests : IDisposable
             "alice",
             world.Alice.AccessToken,
             [bobEmail, adminEmail],
+            [world.Bob.Id, world.Admin.Id],
             world.Context,
             cancellationToken);
 
+        Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
+    }
+
+    [Fact]
+    public async Task Sweep_as_admin_finds_no_other_users_email_in_any_response_while_admin_responses_name_user_ids()
+    {
+        SweepWorld world = await SeedWorldAsync();
+        clock.Advance(TimeSpan.FromMinutes(2));
+        using HttpRequestMessage sightingRequest = new(HttpMethod.Get, $"/sightings/{world.Context.SightingId}");
+        using HttpResponseMessage sighting = await factory.SendFromFreshAddressAsync(sightingRequest, world.Admin.AccessToken, cancellationToken);
+        IReadOnlyList<LeakHit> reporterIdHits = await scanner.ScanAsync(sighting, ResponseLeakScanner.NeedlesForUserId(world.Alice.Id), cancellationToken);
+
+        IReadOnlyList<string> failures = await CreateSweep().RunAsync(
+            "admin",
+            world.Admin.AccessToken,
+            [aliceEmail, bobEmail],
+            [],
+            world.Context,
+            cancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, sighting.StatusCode);
+        Assert.NotEmpty(reporterIdHits);
         Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
     }
 
@@ -252,8 +277,8 @@ public sealed class PrivacySweepTests : IDisposable
         Guid warningId = await admin.PostAdminMessageAsync(bob.Id, "Last friendly warning", true, cancellationToken);
         FixtureContext context = new([alice.Email, bob.Email], [alice.DisplayName, bob.DisplayName], sightingId, commentId, threadId, bob.Id, warningId);
 
-        return new SweepWorld(alice, bob, context);
+        return new SweepWorld(alice, bob, admin, context);
     }
 
-    private sealed record SweepWorld(TestUser Alice, TestUser Bob, FixtureContext Context);
+    private sealed record SweepWorld(TestUser Alice, TestUser Bob, TestUser Admin, FixtureContext Context);
 }
