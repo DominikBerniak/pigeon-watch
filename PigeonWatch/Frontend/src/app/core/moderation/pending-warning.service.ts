@@ -24,13 +24,13 @@ type WarningTrigger = 'load' | 'stop';
 export class PendingWarningService {
   private readonly configuration = inject(ConfigurationService);
   private readonly reporting = inject(ErrorReportingService);
-  private readonly stops = new Subject<WarningTrigger>();
+  private readonly triggers = new Subject<WarningTrigger>();
   private readonly navigations = new Subject<void>();
   private active = false;
 
   constructor() {
     merge(
-      this.stops,
+      this.triggers,
       this.navigations.pipe(
         throttleTime(pendingWarningNavigationThrottleMilliseconds, asyncScheduler, {
           leading: true,
@@ -41,7 +41,7 @@ export class PendingWarningService {
     )
       .pipe(
         filter((trigger) => trigger === 'stop' || this.active),
-        switchMap((trigger) => (trigger === 'stop' ? EMPTY : this.refresh())),
+        switchMap((trigger) => (trigger === 'stop' ? EMPTY : this.load())),
         takeUntilDestroyed(),
       )
       .subscribe();
@@ -53,14 +53,18 @@ export class PendingWarningService {
 
   stop(): void {
     this.active = false;
-    this.stops.next('stop');
+    this.triggers.next('stop');
+  }
+
+  refresh(): void {
+    if (this.active) this.triggers.next('load');
   }
 
   navigated(): void {
     if (this.active) this.navigations.next();
   }
 
-  private refresh(): Observable<unknown> {
+  private load(): Observable<unknown> {
     return this.configuration.refreshGeneral().pipe(
       catchError((error: unknown) => {
         if (!isExpectedClientStatus(error))

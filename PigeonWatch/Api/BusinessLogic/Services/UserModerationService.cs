@@ -8,6 +8,13 @@ public class UserModerationService(
     IUserModerationRepository userModerationRepository,
     TimeProvider timeProvider) : IUserModerationService
 {
+    private static readonly HashSet<int> userPageSizes =
+    [
+        ModerationRules.UserPageSizeSmall,
+        ModerationRules.UserPageSizeMedium,
+        ModerationRules.UserPageSizeLarge
+    ];
+
     public async Task<UserBanResult> BanAsync(Guid adminId, bool isAdmin, Guid targetId, DateTime? endsAt, string reason, CancellationToken cancellationToken = default)
     {
         if (!isAdmin)
@@ -69,19 +76,21 @@ public class UserModerationService(
         return ban;
     }
 
-    public async Task<AdminUserPageResult> SearchUsersAsync(bool isAdmin, string? query, int page, CancellationToken cancellationToken = default)
+    public async Task<AdminUserPageResult> SearchUsersAsync(bool isAdmin, string? query, int page, int pageSize, CancellationToken cancellationToken = default)
     {
         if (!isAdmin)
             return AdminUserPageResult.Failure([NotAdminError()]);
 
-        if (page < 1 || page > int.MaxValue / ModerationRules.UserPageSize)
-            return AdminUserPageResult.Failure([new ModerationError(ModerationErrorCodes.InvalidPage, "Page must be between 1 and the last addressable page.")]);
+        List<ModerationError> errors = ValidateUserPage(page, pageSize);
+
+        if (errors.Count > 0)
+            return AdminUserPageResult.Failure(errors);
 
         string? trimmedQuery = string.IsNullOrWhiteSpace(query) ? null : query.Trim();
         AdminUserPage users = await userModerationRepository.SearchUsersAsync(
             trimmedQuery,
             page,
-            ModerationRules.UserPageSize,
+            pageSize,
             timeProvider.GetUtcNow().UtcDateTime,
             cancellationToken);
 
@@ -99,6 +108,21 @@ public class UserModerationService(
             return AdminUserDetailResult.Failure([UserNotFoundError()]);
 
         return AdminUserDetailResult.Success(user);
+    }
+
+    private static List<ModerationError> ValidateUserPage(int page, int pageSize)
+    {
+        List<ModerationError> errors = [];
+
+        if (page < 1)
+            errors.Add(new ModerationError(ModerationErrorCodes.InvalidPage, "Page must be between 1 and the last addressable page."));
+        else if (userPageSizes.Contains(pageSize) && page > int.MaxValue / pageSize)
+            errors.Add(new ModerationError(ModerationErrorCodes.InvalidPage, "Page must be between 1 and the last addressable page."));
+
+        if (!userPageSizes.Contains(pageSize))
+            errors.Add(new ModerationError(ModerationErrorCodes.InvalidPageSize, "Page size must be 10, 20 or 30."));
+
+        return errors;
     }
 
     private static ModerationError NotAdminError()

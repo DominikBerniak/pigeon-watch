@@ -5,6 +5,7 @@
         {{ 'messages.admin.threadTitle' | translate }}
       </h2>
     </div>
+    <app-chat-expand-button [expanded]="expanded()" (pressed)="expandToggle.emit()" />
   </header>
   @switch (state().kind) {
     @case ('loading') {
@@ -78,7 +79,7 @@
                     <time
                       class="pw-text-muted"
                       [attr.datetime]="message.createdAt"
-                      [appTooltip]="message.createdAt | date: 'medium'"
+                      [appTooltip]="message.createdAt | dateTime"
                       >{{ entry.age.key | translate: entry.age.value }}</time
                     >
                   </p>

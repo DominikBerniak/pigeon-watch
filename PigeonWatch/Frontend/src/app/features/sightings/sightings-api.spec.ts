@@ -34,7 +34,9 @@ const sighting: Sighting = {
   reporterDisplayName: 'Jan K',
   createdAt: '2026-10-11T12:00:00Z',
   hasPhoto: false,
+  reporterId: null,
   removedAt: null,
+  isReporterBanned: false,
   isMine: false,
   editPermissions: null,
 };
@@ -346,6 +348,7 @@ describe('SightingsApi', () => {
     id: 'c/1',
     text: 'Still there',
     authorDisplayName: 'Jan K',
+    authorId: null,
     createdAt: '2026-11-07T12:00:00Z',
     editedAt: null,
     isDeleted: false,

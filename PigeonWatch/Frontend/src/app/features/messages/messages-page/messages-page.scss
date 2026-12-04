@@ -137,8 +137,56 @@
   border-block-end: var(--pw-border-width) solid var(--pw-color-border-subtle);
 }
 
+.messages__moderation {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pw-space-2);
+  padding-block-end: var(--pw-space-3);
+  border-block-end: var(--pw-border-width) solid var(--pw-color-border-subtle);
+}
+
+.messages__group-title {
+  margin: 0;
+  padding-inline: var(--pw-space-3);
+  font-weight: var(--pw-font-weight-semibold);
+}
+
+.messages__see-all {
+  align-self: flex-start;
+  padding-inline: var(--pw-space-3);
+}
+
+.messages__moderation-pane {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--pw-space-3);
+  min-width: 0;
+  min-height: 0;
+}
+
+.messages__moderation-header {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--pw-space-1);
+  min-width: 0;
+}
+
+.messages__moderation-name {
+  margin: 0;
+  font-size: var(--pw-font-size-lg);
+  font-weight: var(--pw-font-weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+.messages__moderation-open {
+  align-self: flex-start;
+}
+
 .messages__pane app-message-thread,
-.messages__pane app-admin-thread {
+.messages__pane app-admin-thread,
+.messages__moderation-pane app-admin-conversation {
   flex: 1 1 auto;
   min-height: 0;
 }

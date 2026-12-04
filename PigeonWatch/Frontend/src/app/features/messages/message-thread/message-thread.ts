@@ -1,5 +1,4 @@
 import { TextFieldModule } from '@angular/cdk/text-field';
-import { DatePipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -40,6 +39,7 @@ import { TranslatePipe } from '../../../core/resources/translate.pipe';
 import { unexpectedTraceId } from '../../../shared/http/problem-details';
 import {
   Alert,
+  DateTimePipe,
   ErrorReference,
   ErrorRetry,
   FieldErrors,
@@ -64,6 +64,7 @@ import {
   fallbackMessageRules,
 } from '../../sightings/sighting.types';
 import { SightingsApi } from '../../sightings/sightings-api';
+import { ChatExpandButton } from '../chat-expand-button/chat-expand-button';
 
 interface MessageText {
   text: string;
@@ -95,7 +96,7 @@ let nextTitleId = 0;
   providers: [provideFormFieldDefaults()],
   selector: 'app-message-thread',
   imports: [
-    DatePipe,
+    DateTimePipe,
     FormField,
     FormRoot,
     MatButtonModule,
@@ -105,6 +106,7 @@ let nextTitleId = 0;
     TextFieldModule,
     TranslatePipe,
     Alert,
+    ChatExpandButton,
     ErrorReference,
     ErrorRetry,
     FieldErrors,
@@ -144,9 +146,6 @@ export class MessageThread {
   private readonly instanceId = nextTitleId++;
   protected readonly titleId = `message-thread-title-${this.instanceId}`;
   protected readonly hintId = `message-thread-hint-${this.instanceId}`;
-  protected readonly expandLabel = computed(() =>
-    this.expanded() ? 'messages.chat.close' : 'messages.chat.maximize',
-  );
 
   protected readonly rules = computed(
     () => this.configuration.clientConfig()?.messageRules ?? fallbackMessageRules,

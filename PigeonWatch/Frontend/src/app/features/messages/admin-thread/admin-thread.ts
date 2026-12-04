@@ -1,5 +1,4 @@
 import { TextFieldModule } from '@angular/cdk/text-field';
-import { DatePipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -9,6 +8,7 @@ import {
   afterNextRender,
   computed,
   inject,
+  input,
   output,
   signal,
   viewChild,
@@ -32,6 +32,7 @@ import { TranslatePipe } from '../../../core/resources/translate.pipe';
 import { unexpectedTraceId } from '../../../shared/http/problem-details';
 import {
   Alert,
+  DateTimePipe,
   ErrorReference,
   ErrorRetry,
   FieldErrors,
@@ -48,6 +49,7 @@ import {
 } from '../../sightings/message-errors';
 import { SightingAge, sightingAge } from '../../sightings/shared/sighting-age';
 import { fallbackMessageRules } from '../../sightings/sighting.types';
+import { ChatExpandButton } from '../chat-expand-button/chat-expand-button';
 
 interface MessageText {
   text: string;
@@ -88,7 +90,7 @@ let nextTitleId = 0;
   providers: [provideFormFieldDefaults()],
   selector: 'app-admin-thread',
   imports: [
-    DatePipe,
+    DateTimePipe,
     FormField,
     FormRoot,
     MatButtonModule,
@@ -97,6 +99,7 @@ let nextTitleId = 0;
     TextFieldModule,
     TranslatePipe,
     Alert,
+    ChatExpandButton,
     ErrorReference,
     ErrorRetry,
     FieldErrors,
@@ -126,6 +129,8 @@ export class AdminThreadView {
   private sendRequest: Subscription | null = null;
   private acknowledgeRequest: Subscription | null = null;
 
+  readonly expanded = input(false);
+  readonly expandToggle = output<void>();
   readonly markedRead = output<void>();
 
   private readonly instanceId = nextTitleId++;

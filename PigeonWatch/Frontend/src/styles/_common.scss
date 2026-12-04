@@ -42,10 +42,15 @@
   --mat-focus-indicator-display: none;
 
   margin-top: calc(var(--pw-radius-md) * -1);
-  border: var(--pw-focus-ring-width) solid var(--pw-color-primary);
-  border-top: var(--pw-border-width) solid var(--pw-color-border);
+  border: var(--pw-border-width) solid var(--pw-color-border);
   border-radius: 0 0 var(--pw-radius-md) var(--pw-radius-md);
   box-shadow: var(--pw-shadow-md);
+}
+
+.pw-select-pane--above .pw-select-panel.pw-select-panel {
+  margin-top: 0;
+  margin-bottom: calc(var(--pw-radius-md) * -1);
+  border-radius: var(--pw-radius-md) var(--pw-radius-md) 0 0;
 }
 
 .pw-stack {

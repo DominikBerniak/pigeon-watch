@@ -92,6 +92,25 @@ describe('PendingWarningService', () => {
     expect(configuration.generalConfig()?.pendingWarning).toEqual(warning);
   });
 
+  it('sends nothing on refresh before it is started', () => {
+    service.refresh();
+
+    httpMock.expectNone(generalUrl);
+  });
+
+  it('picks up a new warning at once on refresh, even inside the route-change window', () => {
+    vi.useFakeTimers();
+    signIn();
+
+    service.navigated();
+    httpMock.expectOne(generalUrl).flush(general(null));
+
+    service.refresh();
+    httpMock.expectOne(generalUrl).flush(general(warning));
+
+    expect(configuration.generalConfig()?.pendingWarning).toEqual(warning);
+  });
+
   it('throttles route changes to one leading and one trailing fetch per window', () => {
     vi.useFakeTimers();
     signIn();

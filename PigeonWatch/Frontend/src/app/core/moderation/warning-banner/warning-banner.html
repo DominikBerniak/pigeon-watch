@@ -7,7 +7,7 @@
             {{ 'moderation.warning.title' | translate }}
           </p>
           <time class="pw-text-small" [attr.datetime]="pending.createdAt">{{
-            pending.createdAt | date: 'medium'
+            pending.createdAt | dateTime
           }}</time>
         </div>
         <p class="warning-banner__text">{{ pending.text }}</p>

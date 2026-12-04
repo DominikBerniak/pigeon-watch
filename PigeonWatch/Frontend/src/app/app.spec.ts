@@ -1,6 +1,6 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { ApplicationRef, Component, signal } from '@angular/core';
+import { ApplicationRef, Component, computed, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router, Routes, provideRouter } from '@angular/router';
 import { App } from './app';
@@ -18,6 +18,7 @@ const testRoutes: Routes = [
   { path: 'roomy', component: BlankPage, data: { layout: 'roomy' } },
   { path: 'profile', component: BlankPage },
   { path: 'fill', component: BlankPage, data: { fill: true } },
+  { path: 'fill-xl', component: BlankPage, data: { fill: 'xl' } },
 ];
 
 describe('App', () => {
@@ -33,7 +34,14 @@ describe('App', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         provideRouter(testRoutes),
-        { provide: SessionService, useValue: { currentUser: currentUser.asReadonly(), logout } },
+        {
+          provide: SessionService,
+          useValue: {
+            currentUser: currentUser.asReadonly(),
+            isAdmin: computed(() => currentUser()?.roles.includes('Admin') ?? false),
+            logout,
+          },
+        },
       ],
     }).compileComponents();
   });
@@ -115,6 +123,23 @@ describe('App', () => {
     expect(menu?.textContent).not.toContain('jan@example.com');
     expect(items.map((item) => item.textContent?.trim())).toEqual(['Profile', 'Log out']);
     expect(items[0].getAttribute('href')).toBe('/profile');
+  });
+
+  it('adds Moderation between Profile and Log out for an admin', async () => {
+    currentUser.set({ id: '1', email: 'jan@example.com', displayName: 'Jan K', roles: ['Admin'] });
+    const element = await render();
+
+    element.querySelector<HTMLButtonElement>('header button.app-header__account')?.click();
+    await TestBed.inject(ApplicationRef).whenStable();
+
+    const items = menuItems();
+
+    expect(items.map((item) => item.textContent?.trim())).toEqual([
+      'Profile',
+      'Moderation',
+      'Log out',
+    ]);
+    expect(items[1].getAttribute('href')).toBe('/admin/users');
   });
 
   it('puts the report, messages and account icon buttons in that order', async () => {
@@ -330,6 +355,16 @@ describe('App', () => {
     await navigate('/fill');
 
     expect(main.classList).toContain('app-main--fill');
+    expect(main.classList).not.toContain('app-main--fill-xl');
+  });
+
+  it('makes main fill the height only from the xl breakpoint on a route whose fill is xl', async () => {
+    const { main } = await renderSignedIn();
+
+    await navigate('/fill-xl');
+
+    expect(main.classList).toContain('app-main--fill-xl');
+    expect(main.classList).not.toContain('app-main--fill');
   });
 
   it('does not make main fill the height on a route without the fill flag', async () => {
@@ -341,7 +376,7 @@ describe('App', () => {
     expect(main.classList).not.toContain('app-main--fill');
   });
 
-  it('declares the wide layout on the home, report, sighting list, sighting edit, sighting detail and messages routes among product routes', () => {
+  it('declares the wide layout on the home, report, sighting list, sighting edit, sighting detail, messages and admin routes among product routes', () => {
     const wide = routes
       .filter((route) => !devRoutes.includes(route))
       .filter((route) => route.data?.['layout'] === 'wide');
@@ -353,6 +388,8 @@ describe('App', () => {
       'sightings/:id/edit',
       'sightings/:id',
       'messagesUrlMatcher',
+      'admin/users',
+      'admin/users/:id',
     ]);
   });
 

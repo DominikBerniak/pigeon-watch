@@ -114,6 +114,15 @@
   min-height: 0;
 }
 
+.app-main--fill-xl {
+  @include bp.from(xl) {
+    display: flex;
+    flex: 1 0 var(--pw-fill-min-height);
+    flex-direction: column;
+    min-height: 0;
+  }
+}
+
 .app-main--guest {
   display: flex;
   flex-direction: column;

@@ -38,9 +38,11 @@ export interface Sighting {
   status: SightingStatus;
   criticality: SightingCriticality;
   reporterDisplayName: string;
+  reporterId: string | null;
   createdAt: string;
   hasPhoto: boolean;
   removedAt: string | null;
+  isReporterBanned: boolean;
   isMine: boolean;
   editPermissions: SightingEditPermissions | null;
 }
@@ -58,6 +60,7 @@ export interface SightingComment {
   id: string;
   text: string | null;
   authorDisplayName: string | null;
+  authorId: string | null;
   createdAt: string;
   editedAt: string | null;
   isDeleted: boolean;

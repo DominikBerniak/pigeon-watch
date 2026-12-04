@@ -27,12 +27,77 @@
                 <time
                   class="pw-text-small pw-text-muted"
                   [attr.datetime]="admin.thread.lastMessageAt"
-                  [appTooltip]="admin.thread.lastMessageAt | date: 'medium'"
+                  [appTooltip]="admin.thread.lastMessageAt | dateTime"
                   >{{ admin.age.key | translate: admin.age.value }}</time
                 >
               </a>
             </li>
           </ul>
+        }
+        @if (moderationShown()) {
+          <section class="messages__moderation" aria-labelledby="messages-moderation-title">
+            <h2
+              id="messages-moderation-title"
+              class="messages__group-title pw-text-small pw-text-muted"
+            >
+              {{ 'messages.moderation.title' | translate }}
+            </h2>
+            @switch (moderation().kind) {
+              @case ('loading') {
+                <app-loading-indicator
+                  layout="inline"
+                  [label]="'messages.moderation.loading' | translate"
+                />
+              }
+              @case ('error') {
+                <app-error-retry
+                  [retryLabel]="'messages.inbox.retry' | translate"
+                  (retry)="retryModeration()"
+                >
+                  {{ 'messages.moderation.error' | translate }}
+                  <app-error-reference [traceId]="moderationErrorTraceId()" />
+                </app-error-retry>
+              }
+              @case ('loaded') {
+                <ul class="messages__threads">
+                  @for (row of moderationRows(); track row.thread.userId) {
+                    @let thread = row.thread;
+                    <li>
+                      <a
+                        class="messages__thread messages__thread--moderation"
+                        [class.messages__thread--selected]="row.selected"
+                        [class.messages__thread--unread]="thread.hasUnread"
+                        [attr.aria-current]="row.selected ? 'page' : null"
+                        [attr.data-user-id]="thread.userId"
+                        [routerLink]="['/messages/admin', thread.userId]"
+                      >
+                        <span class="messages__headline">
+                          <span class="messages__counterpart">{{ thread.displayName }}</span>
+                          @if (thread.hasUnread) {
+                            <span class="messages__unread-dot" aria-hidden="true"></span>
+                            <span class="pw-visually-hidden">{{
+                              'messages.inbox.unread' | translate
+                            }}</span>
+                          }
+                        </span>
+                        <time
+                          class="pw-text-small pw-text-muted"
+                          [attr.datetime]="thread.lastMessageAt"
+                          [appTooltip]="thread.lastMessageAt | dateTime"
+                          >{{ row.age.key | translate: row.age.value }}</time
+                        >
+                      </a>
+                    </li>
+                  }
+                </ul>
+                @if (moderationHasMore()) {
+                  <a class="messages__see-all pw-text-small" routerLink="/admin/users">{{
+                    'messages.moderation.seeAll' | translate
+                  }}</a>
+                }
+              }
+            }
+          </section>
         }
         @switch (state().kind) {
           @case ('loading') {
@@ -46,7 +111,7 @@
           }
           @case ('loaded') {
             @if (rows().length === 0) {
-              @if (!adminRow()) {
+              @if (!adminRow() && moderationRows().length === 0) {
                 <p class="pw-text-muted">{{ 'messages.inbox.empty' | translate }}</p>
               }
             } @else {
@@ -79,7 +144,7 @@
                       <time
                         class="pw-text-small pw-text-muted"
                         [attr.datetime]="thread.lastMessageAt"
-                        [appTooltip]="thread.lastMessageAt | date: 'medium'"
+                        [appTooltip]="thread.lastMessageAt | dateTime"
                         >{{ row.age.key | translate: row.age.value }}</time
                       >
                     </a>
@@ -132,7 +197,67 @@
           <a class="messages__back" mat-button routerLink="/messages">{{
             'messages.chat.back' | translate
           }}</a>
-          <app-admin-thread (markedRead)="markAdminRowRead()" />
+          <app-admin-thread
+            (expandToggle)="openAdminFullScreen()"
+            (markedRead)="markAdminRowRead()"
+          />
+        } @else if (moderationSelected(); as userId) {
+          <a class="messages__back" mat-button routerLink="/messages">{{
+            'messages.chat.back' | translate
+          }}</a>
+          <section class="messages__moderation-pane" aria-labelledby="messages-moderation-name">
+            <header class="messages__moderation-header">
+              <h2
+                #moderationHeading
+                id="messages-moderation-name"
+                class="messages__moderation-name"
+                tabindex="-1"
+              >
+                {{ moderationName() ?? ('messages.moderation.title' | translate) }}
+              </h2>
+              <a
+                class="messages__moderation-open pw-text-small"
+                [routerLink]="['/admin/users', userId]"
+                >{{ 'messages.moderation.openPage' | translate }}</a
+              >
+            </header>
+            @switch (moderationUser().kind) {
+              @case ('loading') {
+                <app-loading-indicator [label]="'common.loading' | translate" />
+              }
+              @case ('notFound') {
+                <app-alert kind="info">{{ 'admin.errors.notFound' | translate }}</app-alert>
+              }
+              @case ('error') {
+                <app-error-retry
+                  [retryLabel]="'admin.retry' | translate"
+                  (retry)="retryModerationUser()"
+                >
+                  {{ 'admin.user.loadError' | translate }}
+                  <app-error-reference [traceId]="moderationUserTraceId()" />
+                </app-error-retry>
+              }
+            }
+            @if (moderationTarget(); as target) {
+              @if (moderationTargetIsSelf()) {
+                <app-alert kind="info">{{
+                  'admin.errors.cannotModerateSelf' | translate
+                }}</app-alert>
+              } @else if (target.isAdmin) {
+                <app-alert kind="info" class="messages__moderation-admin-target">{{
+                  'admin.errors.cannotModerateAdmin' | translate
+                }}</app-alert>
+              } @else {
+                <app-admin-conversation
+                  [userId]="target.id"
+                  [displayName]="target.displayName"
+                  [canWarn]="true"
+                  (expandToggle)="openModerationFullScreen(target.id, target.displayName)"
+                  (markedRead)="markModerationRowRead(target.id)"
+                />
+              }
+            }
+          </section>
         } @else if (promptShown()) {
           <p class="messages__prompt pw-text-muted">{{ 'messages.pane.empty' | translate }}</p>
         }

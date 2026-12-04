@@ -1,4 +1,3 @@
-import { DatePipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -42,6 +41,7 @@ import { MapView } from '../../../shared/map/map-view/map-view';
 import {
   Alert,
   CriticalityBadge,
+  DateTimePipe,
   DetailItem,
   DetailList,
   ErrorReference,
@@ -108,7 +108,7 @@ const coordinateDecimals = 5;
 @Component({
   selector: 'app-sighting-detail-page',
   imports: [
-    DatePipe,
+    DateTimePipe,
     MatButtonModule,
     RouterLink,
     TranslatePipe,
@@ -185,6 +185,14 @@ export class SightingDetailPage {
     const removedAt = this.sighting()?.removedAt;
 
     return this.session.isAdmin() && removedAt !== null && removedAt !== undefined;
+  });
+  protected readonly moderatorId = computed(() =>
+    this.session.isAdmin() ? (this.session.currentUser()?.id ?? null) : null,
+  );
+  protected readonly hidden = computed(() => {
+    const sighting = this.sighting();
+
+    return sighting !== null && (sighting.removedAt !== null || sighting.isReporterBanned);
   });
   protected readonly moderationErrorText = computed(() => {
     const error = this.moderationError();

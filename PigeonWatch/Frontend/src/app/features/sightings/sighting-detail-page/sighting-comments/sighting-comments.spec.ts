@@ -1,6 +1,7 @@
 import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { Observable, of, throwError } from 'rxjs';
 import { ErrorReportingService } from '../../../../core/error-reporting/error-reporting.service';
 import { SightingComment, SightingCommentPage } from '../../sighting.types';
@@ -14,6 +15,7 @@ function commentOf(id: string, overrides: Partial<SightingComment> = {}): Sighti
     id,
     text: `Comment ${id}`,
     authorDisplayName: 'Ola',
+    authorId: null,
     createdAt: new Date(Date.now() - 5 * minute).toISOString(),
     editedAt: null,
     isDeleted: false,
@@ -61,6 +63,7 @@ describe('SightingComments', () => {
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
+        provideRouter([]),
         { provide: SightingsApi, useValue: { comments, addComment, editComment, deleteComment } },
         { provide: ErrorReportingService, useValue: { report: vi.fn() } },
       ],
@@ -601,5 +604,61 @@ describe('SightingComments', () => {
     );
     expect(alert?.textContent).not.toContain('Reference');
     expect(report).not.toHaveBeenCalled();
+  });
+
+  describe('moderate links', () => {
+    const byOther = commentOf('member', { authorDisplayName: 'Ola', authorId: 'user-7' });
+    const byAdmin = commentOf('admin', { authorDisplayName: 'Ada', authorId: 'admin-1', isMine: true });
+    const deleted = commentOf('deleted', {
+      text: null,
+      authorDisplayName: null,
+      authorId: 'user-8',
+      isDeleted: true,
+    });
+
+    function moderateLinks(root: HTMLElement): HTMLAnchorElement[] {
+      return [...root.querySelectorAll<HTMLAnchorElement>('a.sighting-comments__moderate')];
+    }
+
+    beforeEach(() => comments.mockReturnValue(of({ items: [byOther, byAdmin, deleted], totalCount: 3 })));
+
+    async function openAs(moderatorId: string | null): Promise<HTMLElement> {
+      fixture = TestBed.createComponent(SightingComments);
+      fixture.componentRef.setInput('sightingId', 'sighting-1');
+      fixture.componentRef.setInput('moderatorId', moderatorId);
+      await settle();
+
+      const root = fixture.nativeElement as HTMLElement;
+
+      root.querySelector<HTMLButtonElement>('button.sighting-comments__toggle')!.click();
+      await settle();
+
+      return root;
+    }
+
+    it('offers the admin a Moderate link for each author except the admin and deleted comments', async () => {
+      const root = await openAs('admin-1');
+      const links = moderateLinks(root);
+
+      expect(links).toHaveLength(1);
+      expect(links[0].closest('li')).toBe(item(root, 'member'));
+      expect(links[0].getAttribute('href')).toBe('/admin/users/user-7');
+      expect(links[0].getAttribute('aria-label')).toBe('Moderate Ola');
+      expect(links[0].textContent?.trim()).toBe('Moderate');
+    });
+
+    it('shows no Moderate links without a moderator id', async () => {
+      const root = await openAs(null);
+
+      expect(moderateLinks(root)).toHaveLength(0);
+    });
+
+    it('shows no Moderate link for a comment without an author id', async () => {
+      comments.mockReturnValue(of({ items: [other], totalCount: 1 }));
+
+      const root = await openAs('admin-1');
+
+      expect(moderateLinks(root)).toHaveLength(0);
+    });
   });
 });

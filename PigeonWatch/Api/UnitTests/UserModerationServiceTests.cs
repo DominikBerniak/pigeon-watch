@@ -200,7 +200,7 @@ public class UserModerationServiceTests
     [Fact]
     public async Task Search_by_a_non_admin_is_not_admin_before_the_page_check()
     {
-        AdminUserPageResult result = await CreateService().SearchUsersAsync(false, "bo", 0, cancellationToken);
+        AdminUserPageResult result = await CreateService().SearchUsersAsync(false, "bo", 0, 7, cancellationToken);
 
         Assert.False(result.Succeeded);
         Assert.Equal([ModerationErrorCodes.NotAdmin], result.Errors.Select(error => error.Code));
@@ -208,15 +208,60 @@ public class UserModerationServiceTests
     }
 
     [Theory]
-    [InlineData(0)]
-    [InlineData(-1)]
-    [InlineData(int.MaxValue)]
-    public async Task Search_with_an_invalid_page_is_invalid_page_before_the_query(int page)
+    [InlineData(0, ModerationRules.UserPageSizeSmall)]
+    [InlineData(-1, ModerationRules.UserPageSizeSmall)]
+    [InlineData(int.MaxValue, ModerationRules.UserPageSizeSmall)]
+    [InlineData(int.MaxValue / ModerationRules.UserPageSizeSmall + 1, ModerationRules.UserPageSizeSmall)]
+    [InlineData(int.MaxValue / ModerationRules.UserPageSizeLarge + 1, ModerationRules.UserPageSizeLarge)]
+    public async Task Search_with_an_invalid_page_is_invalid_page_before_the_query(int page, int pageSize)
     {
-        AdminUserPageResult result = await CreateService().SearchUsersAsync(true, "bo", page, cancellationToken);
+        AdminUserPageResult result = await CreateService().SearchUsersAsync(true, "bo", page, pageSize, cancellationToken);
 
         Assert.False(result.Succeeded);
         Assert.Equal([ModerationErrorCodes.InvalidPage], result.Errors.Select(error => error.Code));
+        await AssertNoSearchAsync();
+    }
+
+    [Theory]
+    [InlineData(ModerationRules.UserPageSizeSmall)]
+    [InlineData(ModerationRules.UserPageSizeMedium)]
+    [InlineData(ModerationRules.UserPageSizeLarge)]
+    public async Task Search_accepts_the_last_addressable_page_for_each_page_size(int pageSize)
+    {
+        int lastPage = int.MaxValue / pageSize;
+        AdminUserPage page = new([], 0);
+        userModerationRepository
+            .SearchUsersAsync("bo", lastPage, pageSize, now.UtcDateTime, Arg.Any<CancellationToken>())
+            .Returns(page);
+
+        AdminUserPageResult result = await CreateService().SearchUsersAsync(true, "bo", lastPage, pageSize, cancellationToken);
+
+        Assert.True(result.Succeeded);
+        Assert.Same(page, result.Page);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(5)]
+    [InlineData(15)]
+    [InlineData(31)]
+    [InlineData(-10)]
+    public async Task Search_with_an_unsupported_page_size_is_invalid_page_size_before_the_query(int pageSize)
+    {
+        AdminUserPageResult result = await CreateService().SearchUsersAsync(true, "bo", 1, pageSize, cancellationToken);
+
+        Assert.False(result.Succeeded);
+        Assert.Equal([ModerationErrorCodes.InvalidPageSize], result.Errors.Select(error => error.Code));
+        await AssertNoSearchAsync();
+    }
+
+    [Fact]
+    public async Task Search_with_an_invalid_page_and_page_size_reports_both()
+    {
+        AdminUserPageResult result = await CreateService().SearchUsersAsync(true, "bo", 0, 7, cancellationToken);
+
+        Assert.False(result.Succeeded);
+        Assert.Equal([ModerationErrorCodes.InvalidPage, ModerationErrorCodes.InvalidPageSize], result.Errors.Select(error => error.Code));
         await AssertNoSearchAsync();
     }
 
@@ -229,10 +274,10 @@ public class UserModerationServiceTests
     {
         AdminUserPage page = new([new AdminUserSummary(targetId, "Bob", false, false, null, 0)], 1);
         userModerationRepository
-            .SearchUsersAsync(expectedQuery, 1, ModerationRules.UserPageSize, now.UtcDateTime, Arg.Any<CancellationToken>())
+            .SearchUsersAsync(expectedQuery, 1, ModerationRules.UserPageSizeMedium, now.UtcDateTime, Arg.Any<CancellationToken>())
             .Returns(page);
 
-        AdminUserPageResult result = await CreateService().SearchUsersAsync(true, query, 1, cancellationToken);
+        AdminUserPageResult result = await CreateService().SearchUsersAsync(true, query, 1, ModerationRules.UserPageSizeMedium, cancellationToken);
 
         Assert.True(result.Succeeded);
         Assert.Same(page, result.Page);

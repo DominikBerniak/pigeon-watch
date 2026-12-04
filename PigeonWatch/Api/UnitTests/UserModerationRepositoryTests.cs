@@ -47,21 +47,24 @@ public sealed class UserModerationRepositoryTests : IDisposable
         Assert.Empty(byEmail.Items);
     }
 
-    [Fact]
-    public async Task Search_without_a_query_pages_every_user_by_the_page_size()
+    [Theory]
+    [InlineData(ModerationRules.UserPageSizeSmall)]
+    [InlineData(ModerationRules.UserPageSizeMedium)]
+    [InlineData(ModerationRules.UserPageSizeLarge)]
+    public async Task Search_without_a_query_pages_every_user_by_the_page_size(int pageSize)
     {
-        for (int index = 0; index < ModerationRules.UserPageSize + 1; index++)
+        for (int index = 0; index < pageSize + 1; index++)
             await CreateUserAsync($"user{index:00}@example.com", $"User{index:00}");
 
-        AdminUserPage first = await SearchAsync(null, 1);
-        AdminUserPage second = await SearchAsync(null, 2);
-        AdminUserPage past = await SearchAsync(null, 3);
+        AdminUserPage first = await SearchAsync(null, 1, pageSize);
+        AdminUserPage second = await SearchAsync(null, 2, pageSize);
+        AdminUserPage past = await SearchAsync(null, 3, pageSize);
 
-        Assert.Equal(ModerationRules.UserPageSize, first.Items.Count);
+        Assert.Equal(pageSize, first.Items.Count);
         Assert.Equal("User00", first.Items[0].DisplayName);
-        Assert.Equal($"User{ModerationRules.UserPageSize:00}", Assert.Single(second.Items).DisplayName);
+        Assert.Equal($"User{pageSize:00}", Assert.Single(second.Items).DisplayName);
         Assert.Empty(past.Items);
-        Assert.Equal(ModerationRules.UserPageSize + 1, past.TotalCount);
+        Assert.Equal(pageSize + 1, past.TotalCount);
     }
 
     [Fact]
@@ -153,11 +156,11 @@ public sealed class UserModerationRepositoryTests : IDisposable
         timeProvider.UtcNow = timeProvider.UtcNow.AddSeconds(1);
     }
 
-    private async Task<AdminUserPage> SearchAsync(string? query, int page)
+    private async Task<AdminUserPage> SearchAsync(string? query, int page, int pageSize = ModerationRules.UserDefaultPageSize)
     {
         await using PigeonWatchDbContext db = CreateContext();
 
-        return await CreateRepository(db).SearchUsersAsync(query, page, ModerationRules.UserPageSize, timeProvider.UtcNow.UtcDateTime, cancellationToken);
+        return await CreateRepository(db).SearchUsersAsync(query, page, pageSize, timeProvider.UtcNow.UtcDateTime, cancellationToken);
     }
 
     private async Task<AdminUserDetail?> GetUserAsync(Guid userId)

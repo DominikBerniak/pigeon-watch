@@ -20,7 +20,14 @@ import {
   problemTraceId,
   unexpectedTraceId,
 } from '../../../shared/http/problem-details';
-import { Alert, ErrorReference, ErrorRetry, LoadingIndicator, PageCard } from '../../../shared/ui';
+import {
+  Alert,
+  ErrorReference,
+  ErrorRetry,
+  LoadingIndicator,
+  PageCard,
+  SelectPanelPlacement,
+} from '../../../shared/ui';
 import { SightingFilterRow } from '../shared/sighting-filters/sighting-filters';
 import { SightingRow } from '../shared/sighting-row/sighting-row';
 import {
@@ -68,6 +75,7 @@ const noFilters: SightingFilters = { statuses: [], criticalities: [] };
     MatFormFieldModule,
     MatPaginatorModule,
     MatSelectModule,
+    SelectPanelPlacement,
     RouterLink,
     TranslatePipe,
     Alert,

@@ -12,6 +12,7 @@ class AlertHost {
 
 describe('Alert', () => {
   it.each([
+    ['danger', 'status'],
     ['error', 'alert'],
     ['info', 'status'],
     ['success', 'status'],

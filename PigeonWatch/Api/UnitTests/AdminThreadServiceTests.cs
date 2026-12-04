@@ -97,12 +97,12 @@ public class AdminThreadServiceTests
     }
 
     [Fact]
-    public async Task A_plain_message_to_another_admin_is_written()
+    public async Task A_plain_message_to_another_admin_is_cannot_moderate_admin()
     {
         AdminMessageResult result = await CreateService().PostAsAdminAsync(adminId, true, otherAdminId, text, false, cancellationToken);
 
-        Assert.True(result.Succeeded);
-        await adminThreadRepository.Received(1).PostAsAdminAsync(otherAdminId, adminId, text, false, now.UtcDateTime, Arg.Any<CancellationToken>());
+        AssertFailure(result, ModerationErrorCodes.CannotModerateAdmin);
+        await AssertNoPostAsync();
     }
 
     [Fact]

@@ -52,6 +52,7 @@ export class App {
   private readonly pendingWarnings = inject(PendingWarningService);
 
   protected readonly currentUser = this.session.currentUser;
+  protected readonly isAdmin = this.session.isAdmin;
   protected readonly pendingWarning = computed(
     () => this.configuration.generalConfig()?.pendingWarning ?? null,
   );
@@ -65,6 +66,7 @@ export class App {
   );
   protected readonly layout = computed(() => layoutOf(this.routeData()));
   protected readonly fill = computed(() => this.routeData()['fill'] === true);
+  protected readonly fillFromXl = computed(() => this.routeData()['fill'] === 'xl');
 
   constructor() {
     toObservable(this.currentUser)

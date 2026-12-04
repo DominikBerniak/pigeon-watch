@@ -1,0 +1,112 @@
+@use 'breakpoints' as bp;
+
+:host {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.admin-user {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--pw-stack-gap);
+  min-height: 0;
+}
+
+.admin-user__state {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--pw-stack-gap);
+  min-width: 0;
+}
+
+.admin-user__ban-state,
+.admin-user__ban-reason {
+  display: block;
+}
+
+.admin-user__ban-state {
+  font-weight: var(--pw-font-weight-semibold);
+}
+
+.admin-user__ban-reason,
+.admin-user__ban-item-reason {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.admin-user__warnings {
+  margin: 0;
+}
+
+.admin-user__history {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pw-space-2);
+  min-height: 0;
+
+  p {
+    margin: 0;
+  }
+}
+
+.admin-user__bans {
+  display: flex;
+  flex-direction: column;
+  max-height: var(--pw-ban-history-max-height);
+  margin: 0;
+  padding: 0 var(--pw-space-3);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: var(--pw-border-width) solid var(--pw-color-border-subtle);
+  border-radius: var(--pw-radius-md);
+  list-style: none;
+}
+
+.admin-user__ban-item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pw-space-1);
+  padding-block: var(--pw-space-2);
+  border-bottom: var(--pw-border-width) solid var(--pw-color-border-subtle);
+
+  &:last-child {
+    border-bottom: 0;
+  }
+}
+
+.admin-user__conversation {
+  flex: none;
+  min-width: 0;
+}
+
+@include bp.from(xl) {
+  .admin-user:not(.admin-user--state-only) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    column-gap: var(--pw-space-6);
+  }
+
+  .admin-user__state {
+    flex: 0 1 auto;
+    min-height: 0;
+  }
+
+  .admin-user__history {
+    flex: 1 1 auto;
+  }
+
+  .admin-user__bans {
+    flex: 0 1 auto;
+    max-height: none;
+    min-height: 0;
+  }
+
+  .admin-user__conversation {
+    min-height: 0;
+  }
+}

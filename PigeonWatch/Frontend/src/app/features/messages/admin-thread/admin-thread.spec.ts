@@ -420,4 +420,45 @@ describe('AdminThreadView', () => {
 
     expect(document.activeElement).toBe(root.querySelector('h2'));
   });
+
+  function expandButton(root: HTMLElement): HTMLButtonElement {
+    return root.querySelector<HTMLButtonElement>('header button.message-thread__expand')!;
+  }
+
+  it('offers full screen beside the heading and emits expandToggle on click', async () => {
+    const root = await open();
+    const button = expandButton(root);
+    const emitted = vi.fn();
+
+    fixture.componentInstance.expandToggle.subscribe(emitted);
+
+    expect(button.getAttribute('aria-label')).toBe('Open in full screen');
+    expect(button.querySelector('.message-thread__maximize-glyph')).not.toBeNull();
+    expect(
+      root.querySelector('h2')!.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+
+    button.click();
+
+    expect(emitted).toHaveBeenCalledOnce();
+  });
+
+  it('offers Close while expanded and emits expandToggle on click', async () => {
+    fixture = TestBed.createComponent(AdminThreadView);
+    fixture.componentRef.setInput('expanded', true);
+    await settle();
+
+    const root = fixture.nativeElement as HTMLElement;
+    const button = expandButton(root);
+    const emitted = vi.fn();
+
+    fixture.componentInstance.expandToggle.subscribe(emitted);
+
+    expect(button.getAttribute('aria-label')).toBe('Close');
+    expect(button.querySelector('.message-thread__close-glyph')).not.toBeNull();
+
+    button.click();
+
+    expect(emitted).toHaveBeenCalledOnce();
+  });
 });

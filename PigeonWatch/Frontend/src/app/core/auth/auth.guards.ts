@@ -13,6 +13,13 @@ export const authGuard: CanActivateFn = (_route, state) => {
     .pipe(map(() => session.isAuthenticated() || loginRedirect(router, state.url)));
 };
 
+export const adminGuard: CanActivateFn = () => {
+  const session = inject(SessionService);
+  const router = inject(Router);
+
+  return session.whenReady().pipe(map(() => session.isAdmin() || router.createUrlTree(['/'])));
+};
+
 export const guestGuard: CanActivateFn = (route) => {
   const session = inject(SessionService);
   const router = inject(Router);

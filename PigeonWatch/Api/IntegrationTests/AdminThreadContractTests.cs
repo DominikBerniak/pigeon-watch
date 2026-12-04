@@ -262,7 +262,8 @@ public sealed class AdminThreadContractTests : IDisposable
 
         Assert.Equal(HttpStatusCode.BadRequest, warnAdmin.StatusCode);
         Assert.Equal(["CannotModerateAdmin"], await ReadErrorCodesAsync(warnAdmin));
-        Assert.Equal(HttpStatusCode.Created, messageAdmin.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, messageAdmin.StatusCode);
+        Assert.Equal(["CannotModerateAdmin"], await ReadErrorCodesAsync(messageAdmin));
         Assert.Equal(HttpStatusCode.BadRequest, messageSelf.StatusCode);
         Assert.Equal(["CannotModerateSelf"], await ReadErrorCodesAsync(messageSelf));
         Assert.Equal(HttpStatusCode.BadRequest, warnSelf.StatusCode);
@@ -274,8 +275,7 @@ public sealed class AdminThreadContractTests : IDisposable
         Assert.Equal(["MessageTextRequired"], await ReadErrorCodesAsync(whitespace));
         Assert.Equal(HttpStatusCode.BadRequest, tooLong.StatusCode);
         Assert.Equal(["Text"], await ReadErrorCodesAsync(tooLong));
-        Assert.Equal(HttpStatusCode.OK, daveThread.StatusCode);
-        Assert.Equal(0, (await ReadThreadAsync(daveThread)).UnacknowledgedWarningCount);
+        Assert.Equal(HttpStatusCode.NotFound, daveThread.StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, bobThread.StatusCode);
     }
 

@@ -524,7 +524,10 @@ public sealed class EndpointFixtureRegistry
             Make(key, "page 2", new HttpRequestMessage(HttpMethod.Get, "/admin/users?page=2")),
             Make(key, "page 0", new HttpRequestMessage(HttpMethod.Get, "/admin/users?page=0")),
             Make(key, "page int.MaxValue", new HttpRequestMessage(HttpMethod.Get, $"/admin/users?page={int.MaxValue}")),
-            Make(key, "non numeric page", new HttpRequestMessage(HttpMethod.Get, "/admin/users?page=abc"))
+            Make(key, "non numeric page", new HttpRequestMessage(HttpMethod.Get, "/admin/users?page=abc")),
+            Make(key, "page size 30", new HttpRequestMessage(HttpMethod.Get, "/admin/users?page=1&pageSize=30")),
+            Make(key, "page size 15", new HttpRequestMessage(HttpMethod.Get, "/admin/users?page=1&pageSize=15")),
+            Make(key, "non numeric page size", new HttpRequestMessage(HttpMethod.Get, "/admin/users?pageSize=abc"))
         ];
     }
 

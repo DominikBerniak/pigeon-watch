@@ -15,5 +15,6 @@ public static class ModerationErrorCodes
     public const string MessageTextRequired = SightingMessageErrorCodes.MessageTextRequired;
     public const string MessageTextTooLong = SightingMessageErrorCodes.MessageTextTooLong;
     public const string InvalidPage = SightingErrorCodes.InvalidPage;
+    public const string InvalidPageSize = SightingErrorCodes.InvalidPageSize;
     public const string SenderNotFound = SightingMessageErrorCodes.SenderNotFound;
 }

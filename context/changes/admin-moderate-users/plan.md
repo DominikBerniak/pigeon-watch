@@ -358,7 +358,7 @@ Add one admin conversation per user, with warning messages the user must acknowl
 - A warning (`isWarning: true`) makes Bob's `GET configuration/general` carry `pendingWarning` with the oldest unacknowledged warning.
 - `POST admin-thread/messages/{id}/acknowledge` sets `acknowledgedAt`. After it, `pendingWarning` moves to the next warning or becomes null. A second acknowledge is idempotent.
 - Acknowledging a non-warning answers 400 `NotAWarning`. Another user's message id answers 404.
-- A warning to an admin answers 400 `CannotModerateAdmin`. A plain message to another admin is allowed. A message to oneself answers 400 `CannotModerateSelf`.
+- Any admin message to an admin, plain or warning, answers 400 `CannotModerateAdmin` (changed during phase 6 manual verification: a conversation belongs to the member it is about and is shared by all admins, so an admin-to-admin message landed in the recipient's member-side "PigeonWatch admin" thread). A message to oneself answers 400 `CannotModerateSelf`.
 - `GET threads/unread-count` counts:
   - for Bob: admin messages newer than Bob's marker;
   - for Alice: Bob's replies newer than the admin marker, summed with sighting-thread unread.
@@ -698,10 +698,26 @@ The admin guard, the Moderation menu entry, the user search page, the user moder
   - the warning counts.
 - An admin conversation pane (`GET`/`POST admin/users/:id/messages`, mark read) has a composer with Send and "Send as warning".
 - A Ban button opens `BanDialog`:
-  - a `matInput type="date"` whose minimum is tomorrow, a "Permanent" checkbox that disables the date, and a required reason textarea (max 500);
+  - a Material datepicker (`matDatepicker` with a calendar toggle on the `--pw-color-surface` panel colour of the dropdowns, `DayMonthYearDateAdapter` that reads and writes the date as day/month/year, and `AdminDatepickerIntl` reading `common.datepicker.*` labels) whose minimum is tomorrow, a "Permanent" checkbox that disables the date, and a required reason textarea (max 500);
+  - it opens at `--pw-ban-dialog-width` (`min(92vw, 36rem)`, panel class `ban-dialog-panel`), and its submit uses the new `danger` tone of `app-submit-button`, matching the red outlined Ban button on the page (changed during phase 6 manual verification, as was the checkbox focus layer, now off, with the strong focus ring kept for the keyboard);
+  - the date field takes no typed or pasted text (`beforeinput` is cancelled and `inputmode="none"`; not `readonly`, because Signal Forms skips validation on a read-only field): a click, Enter or Space opens the calendar, and the Ban button and the calendar toggle have no focus state layer, so neither stays highlighted when focus returns after the popup or the calendar closes;
   - it sends the end of the chosen local day as an ISO UTC instant, or no `endsAt` for a permanent ban.
 - For an admin target, Warn and Ban are hidden. For the admin's own id, the page shows only the state.
+- From `xl` the page fills the viewport like `/messages`: the route has `fill: 'xl'` (new: `app-main--fill-xl`) and the card `fillHeight="xl"` (new `PageCardFill` value, host class `page-card-host--fill-xl`), the state column and the conversation stretch to the card height, the ban history fills the rest of its column and scrolls in its own box (a focusable region named by its heading), and the conversation's message list takes the full height. Below `xl` the card grows to fit its content and the page scrolls as a whole, like the users list: the state and the conversation keep their natural height, and only the ban history and the conversation's message list keep their own scroll, capped at `--pw-ban-history-max-height` (`min(16rem, 35dvh)`) and `--pw-admin-conversation-max-height` (`min(28rem, 55dvh)`) (changed during phase 6 manual verification).
+- A Refresh header button (`messages.inbox.refresh`), like the messages page, reloads the user state without a loading state, reloads the conversation's first page and refreshes the unread count (added during phase 6 manual verification).
 - Success reloads the page state and focuses the heading.
+- Times app-wide use a 24-hour clock: the shared `dateTime` pipe (`shared/ui/date-time/date-time.pipe.ts`, format `MMM d, y, HH:mm:ss`) replaces every `date: 'medium'` in the templates, and the specs compare against its exported `dateTimeFormat`; date-only displays (`mediumDate`, the login lockout date) stay as they were (added during phase 6 manual verification).
+- The active ban shows once, in an `app-alert` of the new `danger` kind (the danger colours of the Banned badge with role `status`, because it is a state and not a failure); the page no longer shows the Banned badge, which stays on the users list. The relative "… ago" labels round to the nearest minute, hour or day instead of down, so 1 h 42 min reads "2 h ago" (both changed during phase 6 manual verification).
+- While a ban is active the header Ban button reads "Change ban" (`admin.user.changeBan`) and opens the same dialog, whose new ban replaces the active one; after an unban it reads "Ban" again (changed during phase 6 manual verification).
+- For an admin, `/messages` also lists members' conversations with the admins, because the header badge already counts them: a pinned "Moderation" group (first page of `GET /admin/threads`, unread dots, "See all moderation conversations" to `/admin/users` when there are more) opens `AdminConversation` in the pane at `/messages/admin/:userId` with a link to the member's moderation page; opening it marks it read (`AdminConversation` gains a `markedRead` output) and Refresh reloads the group and the open conversation. Members see no change and make no admin requests (added during phase 6 manual verification).
+- The `/messages` Refresh also calls the new `PendingWarningService.refresh()`, an immediate unthrottled re-read of `GET /configuration/general` (only while a session is active), so a new warning shows its banner without a route change (added during phase 6 manual verification).
+- Unban is an outlined button in the success green (`button.admin-user__unban-button` overrides, mirroring the red Ban), and Send as warning is a tonal button in the warning banner colours (`matButton="tonal"` with `button.admin-conversation__warn` overrides: `--pw-color-warning-surface` container, `--pw-color-warning` label); neither keeps a focus state layer (changed during phase 6 manual verification).
+- The conversation's Send and Send as warning share the compact height `--pw-control-height-compact` (2.5rem) instead of the 3rem `--pw-control-height` of filled buttons (changed during phase 6 manual verification).
+- The users list pager matches the sighting list: `GET /admin/users` takes an optional `pageSize` of 10, 20 or 30 (default 10, `ModerationRules.UserPageSizeSmall/Medium/Large` and `UserDefaultPageSize` replace `UserPageSize`; any other size is 400 `InvalidPageSize`, an alias of the sighting code), and the page shows a "Users per page" select (`admin.users.perPage`), the `list.paginator.range` page number and the paginator whenever users are found; changing the size or the search reloads page 1, and an empty later page recovers to the last page (changed during phase 6 manual verification).
+- Both page-size selects share the sighting pager's compact field override, show the focused outline and arrow colour only for keyboard focus (`:not(:has(:focus-visible))` form-field and select overrides), and both pagers zero the icon-button focus state layer. Every `.pw-select-panel` has a 1px `--pw-color-border` border instead of the primary-coloured sides, and attaches to its field on the side it opens from: below, it overlaps the field by `--pw-radius-md` with square top corners; above, the new `SelectPanelPlacement` directive (`shared/ui/select-panel/`, selector `mat-select[panelClass="pw-select-panel"]`, imported by every page with such a select) adds `pw-select-pane--above` to MatSelect's above positions, and `_common.scss` flips the overlap to the bottom with square bottom corners, so no stylesheet targets Material's own `mat-mdc-select-panel-above` class. Phase 7 documents the directive in `Frontend/CLAUDE.md` (changed during phase 6 manual verification).
+- Every conversation view has the full-screen button: the button is now `app-chat-expand-button` (`features/messages/chat-expand-button/`, input `expanded`, output `pressed`, the same `button.message-thread__expand` and `messages.chat.maximize`/`messages.chat.close` labels), used by `app-message-thread`, the member's `app-admin-thread` and the admin's `app-admin-conversation`, which both gained `expanded` and `expandToggle`. `AdminThreadDialog` (`features/messages/admin-thread-dialog/`) and `AdminConversationDialog` (`features/admin/admin-user-page/admin-conversation-dialog/`, data `userId`, `displayName`, `canWarn`) reuse `fullScreenChatDialogConfig`, `closeDialogOnNavigation` and the dialog stylesheet from `message-thread-dialog`; the messages page opens them from the member admin thread and the moderation pane, the admin user page from its conversation, and each host reloads its inline view after close (the admin user page also re-fetches the user quietly, for a warning sent full screen). Expanded, the moderation conversation drops its list cap and titles itself `sighting.messages.thread.title` with the member's name; its title and hint ids are per instance (changed during phase 6 manual verification).
+- The full-screen chat popup stops growing at `--pw-dialog-fullscreen-max-width` (70rem): `--pw-dialog-fullscreen-width` is now the smaller of the inset viewport width and that cap, so on a wide window the popup stays centred and the two sides of a conversation stay close enough to read; the height still fills the viewport (changed during phase 6 manual verification).
+- Admin-to-admin messages are blocked (`AdminThreadService.PostAsAdminAsync` refuses any admin target with `CannotModerateAdmin`, with its unit and contract tests updated). For an admin target, the admin user page and the `/messages` moderation pane show the `admin.errors.cannotModerateAdmin` notice (now "Admin accounts can't be messaged, warned or banned.") instead of the conversation, and the page uses the single-column `admin-user--state-only` layout (changed during phase 6 manual verification).
 
 #### 5. Moderate links and hidden-by-ban states
 
@@ -780,7 +796,7 @@ One Playwright spec for the whole moderation flow, plus documentation, so the ne
 
 #### 2. Documentation
 
-**File**: `PigeonWatch/CLAUDE.md`, `PigeonWatch/Api/CLAUDE.md` (a new "User moderation" section plus the endpoint list and tables), `PigeonWatch/Frontend/CLAUDE.md` (a new "User moderation" section plus the bundle size), `context/foundation/test-plan.md` §7 (the admin caller now in the sweep)
+**File**: `PigeonWatch/CLAUDE.md`, `PigeonWatch/Api/CLAUDE.md` (a new "User moderation" section plus the endpoint list and tables), `PigeonWatch/Frontend/CLAUDE.md` (a new "User moderation" section, the bundle size, the `danger` submit-button tone, the day/month/year date adapter and the 24-hour `dateTime` pipe as the one way to show a date and time, the `danger` alert kind, the rounded relative ages, the admin Moderation group on `/messages` with its `/messages/admin/:userId` route, and the `fill: 'xl'` route flag with `fillHeight="xl"`), `context/foundation/test-plan.md` §7 (the admin caller now in the sweep)
 
 **Intent**: Record the ban mechanism, the gate and login order, hiding while banned, admin conversations, the admin-only ids, and their tests.
 
@@ -913,30 +929,30 @@ One Playwright spec for the whole moderation flow, plus documentation, so the ne
 
 #### Automated
 
-- [x] 5.1 SPA tests pass
-- [x] 5.2 Production build passes within the bundle budget
-- [x] 5.3 API build still passes after the resx change
+- [x] 5.1 SPA tests pass — 57aa9d9
+- [x] 5.2 Production build passes within the bundle budget — 57aa9d9
+- [x] 5.3 API build still passes after the resx change — 57aa9d9
 
 #### Manual
 
-- [x] 5.4 Warning banner appears after reload and I understand removes it
-- [x] 5.5 Pinned admin row opens the conversation and a reply is shown
-- [x] 5.6 Banned member lands on login and login shows end date and reason
-- [x] 5.7 Kitchen-sink cells look right at 375, 768 and 1280 px
+- [x] 5.4 Warning banner appears after reload and I understand removes it — 57aa9d9
+- [x] 5.5 Pinned admin row opens the conversation and a reply is shown — 57aa9d9
+- [x] 5.6 Banned member lands on login and login shows end date and reason — 57aa9d9
+- [x] 5.7 Kitchen-sink cells look right at 375, 768 and 1280 px — 57aa9d9
 
 ### Phase 6: Admin moderation UI (SPA)
 
 #### Automated
 
-- [ ] 6.1 SPA tests pass
-- [ ] 6.2 Production build passes within the bundle budget
-- [ ] 6.3 API build still passes after the resx change
+- [x] 6.1 SPA tests pass
+- [x] 6.2 Production build passes within the bundle budget
+- [x] 6.3 API build still passes after the resx change
 
 #### Manual
 
-- [ ] 6.4 Admin flow: menu, search, Moderate link, warn, ban with date and reason, unban, history
-- [ ] 6.5 Non-admin on /admin/users lands on /
-- [ ] 6.6 New pages and dialog work at 375 px and keyboard-only
+- [x] 6.4 Admin flow: menu, search, Moderate link, warn, ban with date and reason, unban, history
+- [x] 6.5 Non-admin on /admin/users lands on /
+- [x] 6.6 New pages and dialog work at 375 px and keyboard-only
 
 ### Phase 7: E2E and docs
 

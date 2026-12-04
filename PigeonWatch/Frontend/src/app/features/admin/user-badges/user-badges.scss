@@ -1,0 +1,30 @@
+:host {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--pw-space-2);
+}
+
+.user-badges__badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 var(--pw-space-2);
+  border: var(--pw-border-width) solid var(--pw-color-border);
+  border-radius: var(--pw-radius-full);
+  font-size: var(--pw-font-size-sm);
+  font-weight: var(--pw-font-weight-semibold);
+  line-height: var(--pw-line-height-normal);
+  white-space: nowrap;
+}
+
+.user-badges__badge--admin {
+  border-color: var(--pw-color-info);
+  background-color: var(--pw-color-info-surface);
+  color: var(--pw-color-text);
+}
+
+.user-badges__badge--banned {
+  border-color: var(--pw-color-danger);
+  background-color: var(--pw-color-danger-surface);
+  color: var(--pw-color-text);
+}

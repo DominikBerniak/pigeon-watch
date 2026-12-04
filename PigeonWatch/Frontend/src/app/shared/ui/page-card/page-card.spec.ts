@@ -1,7 +1,7 @@
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
-import { PageCard, PageCardWidth } from './page-card';
+import { PageCard, PageCardFill, PageCardWidth } from './page-card';
 
 @Component({
   imports: [PageCard],
@@ -33,7 +33,7 @@ class WidthPageCardHost {
   template: `<app-page-card [title]="'Card title'" [fillHeight]="fill()" />`,
 })
 class FillPageCardHost {
-  readonly fill = signal(false);
+  readonly fill = signal<PageCardFill>(false);
 }
 
 @Component({
@@ -153,5 +153,16 @@ describe('PageCard', () => {
     await fixture.whenStable();
 
     expect(card.classList.contains('page-card-host--fill')).toBe(true);
+    expect(card.classList.contains('page-card-host--fill-xl')).toBe(false);
+  });
+
+  it('fills the height only from the xl breakpoint when fillHeight is xl', async () => {
+    const fixture = TestBed.createComponent(FillPageCardHost);
+    fixture.componentInstance.fill.set('xl');
+    await fixture.whenStable();
+    const card: HTMLElement = fixture.nativeElement.querySelector('app-page-card');
+
+    expect(card.classList.contains('page-card-host--fill-xl')).toBe(true);
+    expect(card.classList.contains('page-card-host--fill')).toBe(false);
   });
 });

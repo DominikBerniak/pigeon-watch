@@ -230,11 +230,19 @@ export class NearbyMapPage {
         label: this.resources.translate('map.markerLabel', name, criticality),
       };
 
-      return sighting.removedAt
+      if (sighting.removedAt) {
+        return {
+          ...marker,
+          removed: true,
+          label: this.resources.translate('map.markerLabelRemoved', name, criticality),
+        };
+      }
+
+      return sighting.isReporterBanned
         ? {
             ...marker,
             removed: true,
-            label: this.resources.translate('map.markerLabelRemoved', name, criticality),
+            label: this.resources.translate('map.markerLabelHidden', name, criticality),
           }
         : marker;
     });

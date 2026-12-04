@@ -107,6 +107,63 @@ public sealed class AdminUserLookupContractTests : IDisposable
     }
 
     [Fact]
+    public async Task Without_a_page_size_the_search_pages_by_ten()
+    {
+        World world = await SeedAsync();
+
+        using HttpResponseMessage first = await world.Alice.Client.GetAsync("/admin/users?page=1", cancellationToken);
+        UserPageView firstPage = await ReadUserPageAsync(first);
+        using HttpResponseMessage lastPage = await world.Alice.Client.GetAsync($"/admin/users?page={int.MaxValue / 10}", cancellationToken);
+        UserPageView lastPageView = await ReadUserPageAsync(lastPage);
+        using HttpResponseMessage pastLastPage = await world.Alice.Client.GetAsync($"/admin/users?page={int.MaxValue / 10 + 1}", cancellationToken);
+
+        Assert.Equal(4, firstPage.TotalCount);
+        Assert.Equal(4, firstPage.Items.Count);
+        Assert.Empty(lastPageView.Items);
+        Assert.Equal(4, lastPageView.TotalCount);
+        Assert.Equal(HttpStatusCode.BadRequest, pastLastPage.StatusCode);
+        Assert.Equal(["InvalidPage"], await ReadErrorCodesAsync(pastLastPage));
+    }
+
+    [Theory]
+    [InlineData(10)]
+    [InlineData(20)]
+    [InlineData(30)]
+    public async Task Each_supported_page_size_is_accepted_and_bounds_the_page(int pageSize)
+    {
+        World world = await SeedAsync();
+        int lastPage = int.MaxValue / pageSize;
+
+        using HttpResponseMessage first = await world.Alice.Client.GetAsync($"/admin/users?page=1&pageSize={pageSize}", cancellationToken);
+        UserPageView firstPage = await ReadUserPageAsync(first);
+        using HttpResponseMessage last = await world.Alice.Client.GetAsync($"/admin/users?page={lastPage}&pageSize={pageSize}", cancellationToken);
+        UserPageView lastPageView = await ReadUserPageAsync(last);
+        using HttpResponseMessage pastLast = await world.Alice.Client.GetAsync($"/admin/users?page={lastPage + 1}&pageSize={pageSize}", cancellationToken);
+
+        Assert.Equal(4, firstPage.TotalCount);
+        Assert.Equal([daveDisplayName, aliceDisplayName, bobDisplayName, carolDisplayName], firstPage.Items.Select(item => item.DisplayName));
+        Assert.Empty(lastPageView.Items);
+        Assert.Equal(4, lastPageView.TotalCount);
+        Assert.Equal(HttpStatusCode.BadRequest, pastLast.StatusCode);
+        Assert.Equal(["InvalidPage"], await ReadErrorCodesAsync(pastLast));
+    }
+
+    [Theory]
+    [InlineData("0")]
+    [InlineData("-10")]
+    [InlineData("15")]
+    [InlineData("31")]
+    public async Task An_unsupported_search_page_size_is_400_invalid_page_size(string pageSize)
+    {
+        World world = await SeedAsync();
+
+        using HttpResponseMessage response = await world.Alice.Client.GetAsync($"/admin/users?query=bo&page=1&pageSize={pageSize}", cancellationToken);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(["InvalidPageSize"], await ReadErrorCodesAsync(response));
+    }
+
+    [Fact]
     public async Task Search_items_carry_the_active_ban_and_the_warning_count()
     {
         World world = await SeedAsync();
@@ -358,6 +415,9 @@ public sealed class AdminUserLookupContractTests : IDisposable
         factory.ClearLogs();
         using HttpResponseMessage invalidPage = await world.Alice.Client.GetAsync("/admin/users?page=0", cancellationToken);
         List<FakeLogRecord> invalidPageLogs = ControllerLogs();
+        factory.ClearLogs();
+        using HttpResponseMessage invalidPageSize = await world.Alice.Client.GetAsync("/admin/users?pageSize=15", cancellationToken);
+        List<FakeLogRecord> invalidPageSizeLogs = ControllerLogs();
 
         Assert.Equal(HttpStatusCode.Forbidden, forbidden.StatusCode);
         FakeLogRecord forbiddenLog = Assert.Single(forbiddenLogs);
@@ -373,6 +433,10 @@ public sealed class AdminUserLookupContractTests : IDisposable
         FakeLogRecord invalidPageLog = Assert.Single(invalidPageLogs);
         Assert.Equal(LogLevel.Warning, invalidPageLog.Level);
         Assert.Contains("InvalidPage", invalidPageLog.Message, StringComparison.Ordinal);
+        Assert.Equal(HttpStatusCode.BadRequest, invalidPageSize.StatusCode);
+        FakeLogRecord invalidPageSizeLog = Assert.Single(invalidPageSizeLogs);
+        Assert.Equal(LogLevel.Warning, invalidPageSizeLog.Level);
+        Assert.Contains("InvalidPageSize", invalidPageSizeLog.Message, StringComparison.Ordinal);
     }
 
     public void Dispose()

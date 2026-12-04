@@ -1,4 +1,4 @@
-import { DatePipe } from '@angular/common';
+import { formatDate } from '@angular/common';
 import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { signal } from '@angular/core';
@@ -13,6 +13,7 @@ import {
 import { ErrorReportingService } from '../../error-reporting/error-reporting.service';
 import { AdminMessage, ModerationApi } from '../moderation-api';
 import { WarningBanner } from './warning-banner';
+import { dateTimeFormat } from '../../../shared/ui/date-time/date-time.pipe';
 
 const user = { id: '1', email: 'jan@example.com', displayName: 'Jan K', roles: [] };
 
@@ -113,7 +114,7 @@ describe('WarningBanner', () => {
   it('shows the pending warning as a warning alert with its title, text, date and actions', async () => {
     const root = await render();
     const alert = root.querySelector('app-alert');
-    const date = new DatePipe('en-US').transform(first.createdAt, 'medium');
+    const date = formatDate(first.createdAt, dateTimeFormat, 'en-US');
 
     expect(alert?.classList).toContain('alert--warning');
     expect(textOf(alert?.querySelector('.warning-banner__title'))).toBe(

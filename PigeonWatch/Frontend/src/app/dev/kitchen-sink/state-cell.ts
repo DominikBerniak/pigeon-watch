@@ -30,6 +30,9 @@ import { ModerationApi } from '../../core/moderation/moderation-api';
 import { WarningBanner } from '../../core/moderation/warning-banner/warning-banner';
 import { ResourceService } from '../../core/resources/resource.service';
 import { ProfileApi } from '../../features/profile/profile-api';
+import { AdminApi } from '../../features/admin/admin-api';
+import { AdminUserPage } from '../../features/admin/admin-user-page/admin-user-page';
+import { AdminUsersPage } from '../../features/admin/admin-users-page/admin-users-page';
 import { ActivatedRoute } from '@angular/router';
 import { MessagesPage } from '../../features/messages/messages-page/messages-page';
 import { ProfilePage } from '../../features/profile/profile-page/profile-page';
@@ -60,6 +63,8 @@ interface NextLocationOption {
     MessagesPage,
     MessagesLink,
     WarningBanner,
+    AdminUsersPage,
+    AdminUserPage,
   ],
   providers: [
     CellStubs,
@@ -70,6 +75,7 @@ interface NextLocationOption {
     { provide: GeolocationService, useFactory: () => inject(CellStubs).geolocation },
     { provide: UnreadCountService, useFactory: () => inject(CellStubs).unreadCount },
     { provide: ModerationApi, useFactory: () => inject(CellStubs).moderationApi },
+    { provide: AdminApi, useFactory: () => inject(CellStubs).adminApi },
     { provide: ErrorReportingService, useValue: { report: (): void => undefined } },
     {
       provide: ActivatedRoute,

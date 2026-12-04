@@ -26,18 +26,19 @@ public class AdminUsersController(
     [
         ModerationErrorCodes.CannotModerateAdmin,
         ModerationErrorCodes.CannotModerateSelf,
-        ModerationErrorCodes.InvalidPage
+        ModerationErrorCodes.InvalidPage,
+        ModerationErrorCodes.InvalidPageSize
     ];
 
     [HttpGet]
-    public async Task<ActionResult<AdminUserPageModel>> Search([FromQuery] string? query, [FromQuery] int? page, CancellationToken cancellationToken)
+    public async Task<ActionResult<AdminUserPageModel>> Search([FromQuery] string? query, [FromQuery] int? page, [FromQuery] int? pageSize, CancellationToken cancellationToken)
     {
         Response.Headers.CacheControl = noStoreCacheControl;
 
         if (!Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out Guid _))
             return UnauthorizedForInvalidIdentity();
 
-        AdminUserPageResult result = await userModerationService.SearchUsersAsync(User.IsInRole(RoleNames.Admin), query, page ?? 1, cancellationToken);
+        AdminUserPageResult result = await userModerationService.SearchUsersAsync(User.IsInRole(RoleNames.Admin), query, page ?? 1, pageSize ?? ModerationRules.UserDefaultPageSize, cancellationToken);
 
         if (!result.Succeeded)
             return GetFailure<AdminUserPageModel>(Guid.Empty, result.Errors);

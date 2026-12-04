@@ -14,13 +14,17 @@ export function sightingAge(createdAt: string, now: Date): SightingAge {
     return { key: 'sighting.age.justNow', value: 0 };
   }
 
-  if (elapsed < hourMilliseconds) {
-    return { key: 'sighting.age.minutes', value: Math.floor(elapsed / minuteMilliseconds) };
+  const minutes = Math.round(elapsed / minuteMilliseconds);
+
+  if (minutes < 60) {
+    return { key: 'sighting.age.minutes', value: minutes };
   }
 
-  if (elapsed < dayMilliseconds) {
-    return { key: 'sighting.age.hours', value: Math.floor(elapsed / hourMilliseconds) };
+  const hours = Math.round(elapsed / hourMilliseconds);
+
+  if (hours < 24) {
+    return { key: 'sighting.age.hours', value: hours };
   }
 
-  return { key: 'sighting.age.days', value: Math.floor(elapsed / dayMilliseconds) };
+  return { key: 'sighting.age.days', value: Math.round(elapsed / dayMilliseconds) };
 }

@@ -1,4 +1,3 @@
-import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { RouterLink } from '@angular/router';
@@ -11,6 +10,7 @@ import { ConfigurationService } from '../../configuration/configuration.service'
 import { ErrorReportingService } from '../../error-reporting/error-reporting.service';
 import { TranslatePipe } from '../../resources/translate.pipe';
 import { ModerationApi } from '../moderation-api';
+import { DateTimePipe } from '../../../shared/ui/date-time/date-time.pipe';
 
 interface AcknowledgeFailure {
   readonly traceId: string | null;
@@ -19,7 +19,7 @@ interface AcknowledgeFailure {
 @Component({
   selector: 'app-warning-banner',
   imports: [
-    DatePipe,
+    DateTimePipe,
     MatButtonModule,
     RouterLink,
     TranslatePipe,

@@ -1,1 +1,5 @@
-{{ 'sighting.removed.badge' | translate }}
+@if (reason() === 'hidden') {
+  {{ 'sighting.hiddenByBan.badge' | translate }}
+} @else {
+  {{ 'sighting.removed.badge' | translate }}
+}

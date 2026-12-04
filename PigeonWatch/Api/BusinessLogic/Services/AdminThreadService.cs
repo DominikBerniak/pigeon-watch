@@ -27,8 +27,8 @@ public class AdminThreadService(
         if (target.Id == adminId)
             return AdminMessageResult.Failure([new ModerationError(ModerationErrorCodes.CannotModerateSelf, "An admin cannot message their own account.")]);
 
-        if (isWarning && target.IsAdmin)
-            return AdminMessageResult.Failure([new ModerationError(ModerationErrorCodes.CannotModerateAdmin, "An admin account cannot be warned.")]);
+        if (target.IsAdmin)
+            return AdminMessageResult.Failure([new ModerationError(ModerationErrorCodes.CannotModerateAdmin, "An admin account cannot be messaged or warned.")]);
 
         AdminMessage? message = await adminThreadRepository.PostAsAdminAsync(targetId, adminId, trimmed, isWarning, timeProvider.GetUtcNow().UtcDateTime, cancellationToken);
 

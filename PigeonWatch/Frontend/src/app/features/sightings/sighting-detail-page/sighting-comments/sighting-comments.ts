@@ -1,4 +1,3 @@
-import { DatePipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -27,6 +26,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
+import { RouterLink } from '@angular/router';
 import {
   Observable,
   Subject,
@@ -48,6 +48,7 @@ import { TranslatePipe } from '../../../../core/resources/translate.pipe';
 import { unexpectedTraceId } from '../../../../shared/http/problem-details';
 import {
   Alert,
+  DateTimePipe,
   ErrorReference,
   ErrorRetry,
   FieldErrors,
@@ -100,12 +101,13 @@ interface CommentEntry {
   providers: [provideFormFieldDefaults()],
   selector: 'app-sighting-comments',
   imports: [
-    DatePipe,
+    DateTimePipe,
     FormField,
     FormRoot,
     MatButtonModule,
     MatFormFieldModule,
     MatInputModule,
+    RouterLink,
     TranslatePipe,
     Alert,
     ErrorReference,
@@ -144,6 +146,7 @@ export class SightingComments {
 
   readonly sightingId = input.required<string>();
   readonly readOnly = input(false);
+  readonly moderatorId = input<string | null>(null);
 
   protected readonly rules = computed(
     () => this.configuration.clientConfig()?.commentRules ?? fallbackCommentRules,

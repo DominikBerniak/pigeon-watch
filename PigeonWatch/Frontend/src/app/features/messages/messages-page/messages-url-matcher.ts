@@ -9,7 +9,11 @@ export function messagesUrlMatcher(segments: UrlSegment[]): UrlMatchResult | nul
     return { consumed: segments, posParams: { admin: segments[1] } };
   }
 
-  if (segments.length !== 3 || segments[1].path === 'admin') return null;
+  if (segments.length !== 3) return null;
+
+  if (segments[1].path === 'admin') {
+    return { consumed: segments, posParams: { adminUserId: segments[2] } };
+  }
 
   return {
     consumed: segments,

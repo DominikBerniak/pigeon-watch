@@ -51,6 +51,9 @@
   <data name="header.messagesUnread" xml:space="preserve">
     <value>Messages, {0} unread</value>
   </data>
+  <data name="header.moderation" xml:space="preserve">
+    <value>Moderation</value>
+  </data>
   <data name="header.profile" xml:space="preserve">
     <value>Profile</value>
   </data>
@@ -801,6 +804,21 @@
   <data name="messages.admin.errors.notFound" xml:space="preserve">
     <value>This conversation is not available. Reload the page.</value>
   </data>
+  <data name="messages.moderation.title" xml:space="preserve">
+    <value>Moderation</value>
+  </data>
+  <data name="messages.moderation.loading" xml:space="preserve">
+    <value>Loading moderation conversations…</value>
+  </data>
+  <data name="messages.moderation.error" xml:space="preserve">
+    <value>We couldn't load the moderation conversations. Try again.</value>
+  </data>
+  <data name="messages.moderation.seeAll" xml:space="preserve">
+    <value>See all moderation conversations</value>
+  </data>
+  <data name="messages.moderation.openPage" xml:space="preserve">
+    <value>Open moderation page</value>
+  </data>
   <data name="sighting.row.hasPhoto" xml:space="preserve">
     <value>Has a photo</value>
   </data>
@@ -1001,5 +1019,185 @@
   </data>
   <data name="list.paginator.range" xml:space="preserve">
     <value>{0} / {1}</value>
+  </data>
+  <data name="map.markerLabelHidden" xml:space="preserve">
+    <value>{0}, {1}, hidden</value>
+  </data>
+  <data name="sighting.detail.moderate" xml:space="preserve">
+    <value>Moderate</value>
+  </data>
+  <data name="sighting.detail.moderateUser" xml:space="preserve">
+    <value>Moderate {0}</value>
+  </data>
+  <data name="sighting.hiddenByBan.notice" xml:space="preserve">
+    <value>Hidden from members while its reporter is banned.</value>
+  </data>
+  <data name="sighting.hiddenByBan.badge" xml:space="preserve">
+    <value>Hidden</value>
+  </data>
+  <data name="admin.users.title" xml:space="preserve">
+    <value>Moderation</value>
+  </data>
+  <data name="admin.users.conversations" xml:space="preserve">
+    <value>Conversations</value>
+  </data>
+  <data name="admin.users.noConversations" xml:space="preserve">
+    <value>No conversations yet.</value>
+  </data>
+  <data name="admin.users.users" xml:space="preserve">
+    <value>Users</value>
+  </data>
+  <data name="admin.users.search" xml:space="preserve">
+    <value>Search by display name</value>
+  </data>
+  <data name="admin.users.perPage" xml:space="preserve">
+    <value>Users per page</value>
+  </data>
+  <data name="admin.users.empty" xml:space="preserve">
+    <value>No users found.</value>
+  </data>
+  <data name="admin.users.loadError" xml:space="preserve">
+    <value>We couldn't load this list. Try again.</value>
+  </data>
+  <data name="admin.users.warnings" xml:space="preserve">
+    <value>Warnings: {0}</value>
+  </data>
+  <data name="admin.retry" xml:space="preserve">
+    <value>Try again</value>
+  </data>
+  <data name="admin.badge.admin" xml:space="preserve">
+    <value>Admin</value>
+  </data>
+  <data name="admin.badge.bannedUntil" xml:space="preserve">
+    <value>Banned until {0}</value>
+  </data>
+  <data name="admin.badge.bannedPermanently" xml:space="preserve">
+    <value>Banned permanently</value>
+  </data>
+  <data name="admin.user.joined" xml:space="preserve">
+    <value>Joined {0}</value>
+  </data>
+  <data name="admin.user.back" xml:space="preserve">
+    <value>Back to moderation</value>
+  </data>
+  <data name="admin.user.loadError" xml:space="preserve">
+    <value>We couldn't load this user. Try again.</value>
+  </data>
+  <data name="admin.user.ban" xml:space="preserve">
+    <value>Ban</value>
+  </data>
+  <data name="admin.user.changeBan" xml:space="preserve">
+    <value>Change ban</value>
+  </data>
+  <data name="admin.user.unban" xml:space="preserve">
+    <value>Unban</value>
+  </data>
+  <data name="admin.user.reason" xml:space="preserve">
+    <value>Reason: {0}</value>
+  </data>
+  <data name="admin.user.warningCounts" xml:space="preserve">
+    <value>Warnings: {0}, not acknowledged: {1}</value>
+  </data>
+  <data name="admin.user.history" xml:space="preserve">
+    <value>Ban history</value>
+  </data>
+  <data name="admin.user.historyEmpty" xml:space="preserve">
+    <value>No bans yet.</value>
+  </data>
+  <data name="admin.user.historyUntil" xml:space="preserve">
+    <value>{0}, until {1}</value>
+  </data>
+  <data name="admin.user.historyPermanent" xml:space="preserve">
+    <value>{0}, permanently</value>
+  </data>
+  <data name="admin.user.historyLifted" xml:space="preserve">
+    <value>Lifted {0}</value>
+  </data>
+  <data name="admin.user.conversation" xml:space="preserve">
+    <value>Conversation</value>
+  </data>
+  <data name="admin.user.noMessages" xml:space="preserve">
+    <value>No messages yet.</value>
+  </data>
+  <data name="admin.user.messageLabel" xml:space="preserve">
+    <value>Message to {0}</value>
+  </data>
+  <data name="admin.user.sendWarning" xml:space="preserve">
+    <value>Send as warning</value>
+  </data>
+  <data name="admin.ban.title" xml:space="preserve">
+    <value>Ban {0}</value>
+  </data>
+  <data name="admin.ban.lastDay" xml:space="preserve">
+    <value>Last day of the ban</value>
+  </data>
+  <data name="admin.ban.permanent" xml:space="preserve">
+    <value>Permanent</value>
+  </data>
+  <data name="admin.ban.reasonLabel" xml:space="preserve">
+    <value>Reason</value>
+  </data>
+  <data name="admin.ban.cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="admin.ban.submit" xml:space="preserve">
+    <value>Ban user</value>
+  </data>
+  <data name="admin.ban.dateRequired" xml:space="preserve">
+    <value>Choose a date or Permanent.</value>
+  </data>
+  <data name="admin.errors.forbidden" xml:space="preserve">
+    <value>Only an admin can do this.</value>
+  </data>
+  <data name="admin.errors.notFound" xml:space="preserve">
+    <value>This user doesn't exist.</value>
+  </data>
+  <data name="admin.errors.cannotModerateAdmin" xml:space="preserve">
+    <value>Admin accounts can't be messaged, warned or banned.</value>
+  </data>
+  <data name="admin.errors.cannotModerateSelf" xml:space="preserve">
+    <value>You can't moderate your own account.</value>
+  </data>
+  <data name="admin.errors.reasonRequired" xml:space="preserve">
+    <value>Enter a reason.</value>
+  </data>
+  <data name="admin.errors.endInPast" xml:space="preserve">
+    <value>Choose a date after today.</value>
+  </data>
+  <data name="admin.errors.textRequired" xml:space="preserve">
+    <value>Write a message first.</value>
+  </data>
+  <data name="common.datepicker.calendar" xml:space="preserve">
+    <value>Calendar</value>
+  </data>
+  <data name="common.datepicker.openCalendar" xml:space="preserve">
+    <value>Open calendar</value>
+  </data>
+  <data name="common.datepicker.closeCalendar" xml:space="preserve">
+    <value>Close calendar</value>
+  </data>
+  <data name="common.datepicker.previousMonth" xml:space="preserve">
+    <value>Previous month</value>
+  </data>
+  <data name="common.datepicker.nextMonth" xml:space="preserve">
+    <value>Next month</value>
+  </data>
+  <data name="common.datepicker.previousYear" xml:space="preserve">
+    <value>Previous year</value>
+  </data>
+  <data name="common.datepicker.nextYear" xml:space="preserve">
+    <value>Next year</value>
+  </data>
+  <data name="common.datepicker.previousYears" xml:space="preserve">
+    <value>Previous 24 years</value>
+  </data>
+  <data name="common.datepicker.nextYears" xml:space="preserve">
+    <value>Next 24 years</value>
+  </data>
+  <data name="common.datepicker.chooseDate" xml:space="preserve">
+    <value>Choose date</value>
+  </data>
+  <data name="common.datepicker.chooseMonthAndYear" xml:space="preserve">
+    <value>Choose month and year</value>
   </data>
 </root>
