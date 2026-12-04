@@ -944,25 +944,25 @@ One Playwright spec for the whole moderation flow, plus documentation, so the ne
 
 #### Automated
 
-- [x] 6.1 SPA tests pass
-- [x] 6.2 Production build passes within the bundle budget
-- [x] 6.3 API build still passes after the resx change
+- [x] 6.1 SPA tests pass — b5571a1
+- [x] 6.2 Production build passes within the bundle budget — b5571a1
+- [x] 6.3 API build still passes after the resx change — b5571a1
 
 #### Manual
 
-- [x] 6.4 Admin flow: menu, search, Moderate link, warn, ban with date and reason, unban, history
-- [x] 6.5 Non-admin on /admin/users lands on /
-- [x] 6.6 New pages and dialog work at 375 px and keyboard-only
+- [x] 6.4 Admin flow: menu, search, Moderate link, warn, ban with date and reason, unban, history — b5571a1
+- [x] 6.5 Non-admin on /admin/users lands on / — b5571a1
+- [x] 6.6 New pages and dialog work at 375 px and keyboard-only — b5571a1
 
 ### Phase 7: E2E and docs
 
 #### Automated
 
-- [ ] 7.1 The E2E spec passes against the local API and SPA
-- [ ] 7.2 The full E2E suite still passes
-- [ ] 7.3 The full API suites pass
-- [ ] 7.4 SPA tests pass
+- [x] 7.1 The E2E spec passes against the local API and SPA
+- [x] 7.2 The full E2E suite still passes
+- [x] 7.3 The full API suites pass
+- [x] 7.4 SPA tests pass
 
 #### Manual
 
-- [ ] 7.5 Documentation sections read correctly and the endpoint list matches the controllers
+- [x] 7.5 Documentation sections read correctly and the endpoint list matches the controllers
