@@ -958,11 +958,11 @@ One Playwright spec for the whole moderation flow, plus documentation, so the ne
 
 #### Automated
 
-- [x] 7.1 The E2E spec passes against the local API and SPA
-- [x] 7.2 The full E2E suite still passes
-- [x] 7.3 The full API suites pass
-- [x] 7.4 SPA tests pass
+- [x] 7.1 The E2E spec passes against the local API and SPA — 8fa7595
+- [x] 7.2 The full E2E suite still passes — 8fa7595
+- [x] 7.3 The full API suites pass — 8fa7595
+- [x] 7.4 SPA tests pass — 8fa7595
 
 #### Manual
 
-- [x] 7.5 Documentation sections read correctly and the endpoint list matches the controllers
+- [x] 7.5 Documentation sections read correctly and the endpoint list matches the controllers — 8fa7595
