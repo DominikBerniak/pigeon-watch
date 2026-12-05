@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { formatDate } from '@angular/common';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  LOCALE_ID,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { FormField, FormRoot, email, form, required } from '@angular/forms/signals';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -59,6 +67,7 @@ export class LoginPage {
   private readonly router = inject(Router);
   private readonly resources = inject(ResourceService);
   private readonly reporting = inject(ErrorReportingService);
+  private readonly locale = inject(LOCALE_ID);
   private readonly returnUrl = inject(ActivatedRoute).snapshot.queryParamMap.get('returnUrl');
   private readonly navigationState = readNavigationState(this.router);
   private readonly model = signal<LoginModel>({
@@ -125,16 +134,20 @@ export class LoginPage {
 
     if (!bannedUntil) return this.resources.translate('auth.errors.bannedPermanently', reason);
 
-    return this.resources.translate('auth.errors.bannedUntil', formatBanDate(bannedUntil), reason);
+    return this.resources.translate(
+      'auth.errors.bannedUntil',
+      formatBanDate(bannedUntil, this.locale),
+      reason,
+    );
   }
 }
 
-function formatBanDate(value: string): string {
+function formatBanDate(value: string, locale: string): string {
   const date = new Date(value);
 
   if (Number.isNaN(date.getTime())) return value;
 
-  return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(date);
+  return formatDate(date, 'mediumDate', locale);
 }
 
 function readNavigationState(router: Router): LoginNavigationState | null {

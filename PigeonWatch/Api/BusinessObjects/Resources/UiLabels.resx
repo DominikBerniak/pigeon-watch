@@ -903,6 +903,12 @@
   <data name="map.attribution" xml:space="preserve">
     <value>© OpenStreetMap contributors</value>
   </data>
+  <data name="map.zoom.in" xml:space="preserve">
+    <value>Zoom in</value>
+  </data>
+  <data name="map.zoom.out" xml:space="preserve">
+    <value>Zoom out</value>
+  </data>
   <data name="map.empty" xml:space="preserve">
     <value>No open sightings within {0} km of this area.</value>
   </data>

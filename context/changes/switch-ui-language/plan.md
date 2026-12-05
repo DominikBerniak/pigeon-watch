@@ -335,31 +335,31 @@ No data migration. Users with nothing stored keep English. Ship the API and SPA 
 
 #### Automated
 
-- [x] 1.1 API unit tests pass, including the new Polish test and the updated unsupported-culture cases
-- [x] 1.2 API builds with no style violations
-- [x] 1.3 Integration tests still pass
-- [x] 1.4 The generator emits `ui-labels.pl.json` and `supportedCultures` lists `en` and `pl`
-- [x] 1.5 The parity spec fails when a Polish key or placeholder is removed locally, and passes with the full file
-- [x] 1.6 SPA tests pass
+- [x] 1.1 API unit tests pass, including the new Polish test and the updated unsupported-culture cases — e45d7e4
+- [x] 1.2 API builds with no style violations — e45d7e4
+- [x] 1.3 Integration tests still pass — e45d7e4
+- [x] 1.4 The generator emits `ui-labels.pl.json` and `supportedCultures` lists `en` and `pl` — e45d7e4
+- [x] 1.5 The parity spec fails when a Polish key or placeholder is removed locally, and passes with the full file — e45d7e4
+- [x] 1.6 SPA tests pass — e45d7e4
 
 #### Manual
 
-- [x] 1.7 A Polish speaker reviews the Polish values for meaning, tone and neutral count wording
-- [x] 1.8 With `pigeonwatch.culture` set to `pl` in devtools, the app renders in Polish after a reload and `GET /resources/pl` answers `culture: "pl"`
+- [x] 1.7 A Polish speaker reviews the Polish values for meaning, tone and neutral count wording — e45d7e4
+- [x] 1.8 With `pigeonwatch.culture` set to `pl` in devtools, the app renders in Polish after a reload and `GET /resources/pl` answers `culture: "pl"` — e45d7e4
 
 ### Phase 2: Culture-aware formatting
 
 #### Automated
 
-- [ ] 2.1 Date pipe, login page and map view specs pass with the new `pl` cases
-- [ ] 2.2 Production build succeeds with Polish locale data
-- [ ] 2.3 Parity spec still passes with the new `map.zoom.*` keys
+- [x] 2.1 Date pipe, login page and map view specs pass with the new `pl` cases
+- [x] 2.2 Production build succeeds with Polish locale data
+- [x] 2.3 Parity spec still passes with the new `map.zoom.*` keys
 
 #### Manual
 
-- [ ] 2.4 With `pl` stored, sighting detail, messages and admin user pages show Polish month names; English output is unchanged with `en`
-- [ ] 2.5 The ban dialog's datepicker shows Polish month and day names
-- [ ] 2.6 The map zoom buttons show Polish titles on hover
+- [x] 2.4 With `pl` stored, sighting detail, messages and admin user pages show Polish month names; English output is unchanged with `en`
+- [x] 2.5 The ban dialog's datepicker shows Polish month and day names
+- [x] 2.6 The map zoom buttons show Polish titles on hover
 
 ### Phase 3: Language switcher
 
