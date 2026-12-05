@@ -7,6 +7,7 @@
   line-height: var(--pw-line-height-normal);
 }
 
+:host(.alert--danger),
 :host(.alert--error) {
   color: var(--pw-color-danger);
   background-color: var(--pw-color-danger-surface);
@@ -20,4 +21,9 @@
 :host(.alert--success) {
   color: var(--pw-color-success);
   background-color: var(--pw-color-success-surface);
+}
+
+:host(.alert--warning) {
+  color: var(--pw-color-warning);
+  background-color: var(--pw-color-warning-surface);
 }

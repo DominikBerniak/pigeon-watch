@@ -1,0 +1,17 @@
+@use 'breakpoints' as bp;
+
+.message-thread__list {
+  max-height: var(--pw-admin-conversation-max-height);
+
+  @include bp.from(xl) {
+    max-height: none;
+  }
+}
+
+:host(.admin-conversation--expanded) .message-thread__list {
+  max-height: none;
+}
+
+.admin-conversation__actions {
+  justify-content: flex-end;
+}

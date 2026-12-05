@@ -35,7 +35,9 @@ const sighting: Sighting = {
   reporterDisplayName: 'Jan K',
   createdAt: '2026-10-11T12:00:00Z',
   hasPhoto: false,
+  reporterId: null,
   removedAt: null,
+  isReporterBanned: false,
   isMine: false,
   editPermissions: null,
 };
@@ -80,6 +82,7 @@ describe('SightingDetailPage', () => {
   let remove: ReturnType<typeof vi.fn<(id: string) => Observable<Sighting>>>;
   let restore: ReturnType<typeof vi.fn<(id: string) => Observable<Sighting>>>;
   let isAdmin: WritableSignal<boolean>;
+  let currentUser: WritableSignal<{ id: string } | null>;
   let report: ReturnType<typeof vi.fn>;
   let harness: RouterTestingHarness;
 
@@ -99,6 +102,7 @@ describe('SightingDetailPage', () => {
     remove = vi.fn<(id: string) => Observable<Sighting>>(() => NEVER);
     restore = vi.fn<(id: string) => Observable<Sighting>>(() => NEVER);
     isAdmin = signal(false);
+    currentUser = signal<{ id: string } | null>({ id: 'admin-1' });
     report = vi.fn();
     TestBed.configureTestingModule({
       providers: [
@@ -120,7 +124,7 @@ describe('SightingDetailPage', () => {
             restore,
           },
         },
-        { provide: SessionService, useValue: { isAdmin } },
+        { provide: SessionService, useValue: { isAdmin, currentUser } },
         { provide: PhotoEncoder, useValue: { createPreviewUrl, revokePreviewUrl } },
         { provide: ErrorReportingService, useValue: { report } },
       ],
@@ -1183,6 +1187,100 @@ describe('SightingDetailPage', () => {
 
       expect(root.querySelector('app-alert[role="alert"]')).toBeNull();
       expect(headerButtons(root)).toEqual(['Show map', 'Remove']);
+    });
+  });
+
+  describe('user moderation', () => {
+    const reported: Sighting = { ...sighting, reporterId: 'user-7' };
+    const hiddenByBan: Sighting = { ...reported, isReporterBanned: true };
+
+    function moderateLink(root: HTMLElement): HTMLAnchorElement | null {
+      return root.querySelector<HTMLAnchorElement>('a.sighting-detail__moderate');
+    }
+
+    function hiddenNotice(root: HTMLElement): Element | null {
+      return root.querySelector('app-alert.sighting-detail__hidden');
+    }
+
+    it('offers the admin a Moderate link to the reporter next to the reporter name', async () => {
+      isAdmin.set(true);
+      get.mockReturnValue(of(reported));
+
+      const root = await open();
+      const link = moderateLink(root);
+
+      expect(link?.textContent?.trim()).toBe('Moderate');
+      expect(link?.getAttribute('href')).toBe('/admin/users/user-7');
+      expect(link?.getAttribute('aria-label')).toBe('Moderate Jan K');
+      expect(link?.closest('.sighting-detail__reporter')).not.toBeNull();
+    });
+
+    it('shows no Moderate link to a member', async () => {
+      get.mockReturnValue(of(reported));
+
+      const root = await open();
+
+      expect(moderateLink(root)).toBeNull();
+    });
+
+    it('shows no Moderate link when the reporter is the admin', async () => {
+      isAdmin.set(true);
+      get.mockReturnValue(of({ ...reported, reporterId: 'admin-1', isMine: true }));
+
+      const root = await open();
+
+      expect(moderateLink(root)).toBeNull();
+    });
+
+    it('shows no Moderate link when the API sends no reporter id', async () => {
+      isAdmin.set(true);
+
+      const root = await open();
+
+      expect(moderateLink(root)).toBeNull();
+    });
+
+    it('passes the admin id to the comments so they can offer Moderate links', async () => {
+      isAdmin.set(true);
+      get.mockReturnValue(of(reported));
+      await open();
+
+      const comments = harness.fixture.debugElement.query(By.css('app-sighting-comments'));
+
+      expect(comments.componentInstance.moderatorId()).toBe('admin-1');
+    });
+
+    it('passes no moderator id to the comments of a member', async () => {
+      await open();
+
+      const comments = harness.fixture.debugElement.query(By.css('app-sighting-comments'));
+
+      expect(comments.componentInstance.moderatorId()).toBeNull();
+    });
+
+    it('shows the hidden-by-ban notice, hides the contact button and makes comments read-only', async () => {
+      isAdmin.set(true);
+      get.mockReturnValue(of(hiddenByBan));
+
+      const root = await open();
+
+      expect(hiddenNotice(root)?.textContent?.trim()).toBe(
+        'Hidden from members while its reporter is banned.',
+      );
+      expect(root.querySelector('app-alert.sighting-detail__removed')).toBeNull();
+      expect(root.querySelector('button.sighting-detail__contact')).toBeNull();
+      expect(root.querySelector('form.sighting-comments__add')).toBeNull();
+      expect(moderateLink(root)?.getAttribute('href')).toBe('/admin/users/user-7');
+    });
+
+    it('shows no hidden-by-ban notice while the reporter is not banned', async () => {
+      isAdmin.set(true);
+      get.mockReturnValue(of(reported));
+
+      const root = await open();
+
+      expect(hiddenNotice(root)).toBeNull();
+      expect(root.querySelector('button.sighting-detail__contact')).not.toBeNull();
     });
   });
 });

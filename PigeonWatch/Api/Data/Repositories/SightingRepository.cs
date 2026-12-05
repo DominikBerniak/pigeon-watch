@@ -19,17 +19,20 @@ public class SightingRepository(PigeonWatchDbContext db, ISightingMapper sightin
         db.Sightings.Add(entity);
         await db.SaveChangesAsync(cancellationToken);
 
-        return sightingMapper.ToSighting(entity);
+        return sightingMapper.ToSighting(entity, false);
     }
 
-    public async Task<Sighting?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
+    public async Task<Sighting?> GetByIdAsync(Guid id, DateTime now, CancellationToken cancellationToken = default)
     {
         SightingEntity? entity = await db.Sightings
             .AsNoTracking()
             .Include(e => e.Reporter)
             .FirstOrDefaultAsync(e => e.Id == id, cancellationToken);
 
-        return entity is null ? null : sightingMapper.ToSighting(entity);
+        if (entity is null)
+            return null;
+
+        return sightingMapper.ToSighting(entity, await IsReporterBannedAsync(entity.ReporterId, now, cancellationToken));
     }
 
     public async Task<IReadOnlyList<Sighting>> ListInBoxAsync(
@@ -41,6 +44,7 @@ public class SightingRepository(PigeonWatchDbContext db, ISightingMapper sightin
         IReadOnlyCollection<SightingCriticality> criticalities,
         int take,
         bool includeRemoved,
+        DateTime now,
         CancellationToken cancellationToken = default)
     {
         List<SightingStatus> statusList = statuses.ToList();
@@ -54,7 +58,7 @@ public class SightingRepository(PigeonWatchDbContext db, ISightingMapper sightin
                 && statusList.Contains(e.Status));
 
         if (!includeRemoved)
-            query = query.Where(e => e.RemovedAt == null);
+            query = WithoutHidden(query, now);
 
         if (criticalities.Count > 0)
         {
@@ -67,7 +71,7 @@ public class SightingRepository(PigeonWatchDbContext db, ISightingMapper sightin
             .Take(take)
             .ToListAsync(cancellationToken);
 
-        return entities.Select(sightingMapper.ToSighting).ToList();
+        return await ToSightingsAsync(entities, now, cancellationToken);
     }
 
     public async Task<SightingPage> ListPageInRadiusAsync(
@@ -77,6 +81,7 @@ public class SightingRepository(PigeonWatchDbContext db, ISightingMapper sightin
         int skip,
         int take,
         bool includeRemoved,
+        DateTime now,
         CancellationToken cancellationToken = default)
     {
         const double radiansPerDegree = Math.PI / 180;
@@ -103,7 +108,7 @@ public class SightingRepository(PigeonWatchDbContext db, ISightingMapper sightin
                 <= halfChordThreshold);
 
         if (!includeRemoved)
-            query = query.Where(e => e.RemovedAt == null);
+            query = WithoutHidden(query, now);
 
         if (criticalities.Count > 0)
         {
@@ -121,10 +126,10 @@ public class SightingRepository(PigeonWatchDbContext db, ISightingMapper sightin
             .Include(e => e.Reporter)
             .ToListAsync(cancellationToken);
 
-        return new SightingPage(entities.Select(sightingMapper.ToSighting).ToList(), totalCount);
+        return new SightingPage(await ToSightingsAsync(entities, now, cancellationToken), totalCount);
     }
 
-    public async Task<IReadOnlyList<Sighting>> ListByReporterAsync(Guid reporterId, int take, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<Sighting>> ListByReporterAsync(Guid reporterId, int take, DateTime now, CancellationToken cancellationToken = default)
     {
         List<SightingEntity> entities = await db.Sightings
             .AsNoTracking()
@@ -134,7 +139,7 @@ public class SightingRepository(PigeonWatchDbContext db, ISightingMapper sightin
             .Take(take)
             .ToListAsync(cancellationToken);
 
-        return entities.Select(sightingMapper.ToSighting).ToList();
+        return await ToSightingsAsync(entities, now, cancellationToken);
     }
 
     public async Task<DateTime?> GetLatestCreateDateByReporterAsync(Guid reporterId, CancellationToken cancellationToken = default)
@@ -148,11 +153,14 @@ public class SightingRepository(PigeonWatchDbContext db, ISightingMapper sightin
         return latest is null ? null : DateTime.SpecifyKind(latest.Value, DateTimeKind.Utc);
     }
 
-    public async Task<SightingPhotoAccess?> GetPhotoAccessAsync(Guid sightingId, CancellationToken cancellationToken = default)
+    public async Task<SightingPhotoAccess?> GetPhotoAccessAsync(Guid sightingId, DateTime now, CancellationToken cancellationToken = default)
     {
+        IQueryable<UserBanEntity> activeBans = db.ActiveUserBans(now);
         SightingPhotoAccess? photoAccess = await db.Sightings
             .Where(e => e.Id == sightingId)
-            .Select(e => new SightingPhotoAccess(new SightingAccess(e.ReporterId, e.RemovedAt), e.PhotoBlobName))
+            .Select(e => new SightingPhotoAccess(
+                new SightingAccess(e.ReporterId, e.RemovedAt, activeBans.Any(ban => ban.UserId == e.ReporterId)),
+                e.PhotoBlobName))
             .FirstOrDefaultAsync(cancellationToken);
 
         return photoAccess;
@@ -188,7 +196,7 @@ public class SightingRepository(PigeonWatchDbContext db, ISightingMapper sightin
         await db.SaveChangesAsync(cancellationToken);
         string? replacedBlobName = photoChange == SightingPhotoChange.Keep ? null : previousBlobName;
 
-        return new SightingUpdateOutcome(sightingMapper.ToSighting(entity), replacedBlobName);
+        return new SightingUpdateOutcome(sightingMapper.ToSighting(entity, false), replacedBlobName);
     }
 
     public async Task<Sighting?> RemoveAsync(Guid sightingId, Guid removedBy, DateTime removedAt, CancellationToken cancellationToken = default)
@@ -207,10 +215,10 @@ public class SightingRepository(PigeonWatchDbContext db, ISightingMapper sightin
             await db.SaveChangesAsync(cancellationToken);
         }
 
-        return sightingMapper.ToSighting(entity);
+        return sightingMapper.ToSighting(entity, await IsReporterBannedAsync(entity.ReporterId, removedAt, cancellationToken));
     }
 
-    public async Task<Sighting?> RestoreAsync(Guid sightingId, CancellationToken cancellationToken = default)
+    public async Task<Sighting?> RestoreAsync(Guid sightingId, DateTime now, CancellationToken cancellationToken = default)
     {
         SightingEntity? entity = await db.Sightings
             .Include(e => e.Reporter)
@@ -226,7 +234,7 @@ public class SightingRepository(PigeonWatchDbContext db, ISightingMapper sightin
             await db.SaveChangesAsync(cancellationToken);
         }
 
-        return sightingMapper.ToSighting(entity);
+        return sightingMapper.ToSighting(entity, await IsReporterBannedAsync(entity.ReporterId, now, cancellationToken));
     }
 
     public async Task<bool> HasOtherUserEngagementAsync(Guid sightingId, Guid reporterId, CancellationToken cancellationToken = default)
@@ -238,5 +246,34 @@ public class SightingRepository(PigeonWatchDbContext db, ISightingMapper sightin
             .FirstOrDefaultAsync(cancellationToken);
 
         return engaged;
+    }
+
+    private IQueryable<SightingEntity> WithoutHidden(IQueryable<SightingEntity> query, DateTime now)
+    {
+        IQueryable<UserBanEntity> activeBans = db.ActiveUserBans(now);
+
+        return query.Where(e => e.RemovedAt == null && !activeBans.Any(ban => ban.UserId == e.ReporterId));
+    }
+
+    private async Task<bool> IsReporterBannedAsync(Guid reporterId, DateTime now, CancellationToken cancellationToken = default)
+    {
+        bool banned = await db.ActiveUserBans(now).AnyAsync(ban => ban.UserId == reporterId, cancellationToken);
+
+        return banned;
+    }
+
+    private async Task<List<Sighting>> ToSightingsAsync(List<SightingEntity> entities, DateTime now, CancellationToken cancellationToken = default)
+    {
+        if (entities.Count == 0)
+            return [];
+
+        List<Guid> reporterIds = entities.Select(e => e.ReporterId).Distinct().ToList();
+        List<Guid> bannedReporterIds = await db.ActiveUserBans(now)
+            .Where(ban => reporterIds.Contains(ban.UserId))
+            .Select(ban => ban.UserId)
+            .ToListAsync(cancellationToken);
+        HashSet<Guid> banned = bannedReporterIds.ToHashSet();
+
+        return entities.Select(e => sightingMapper.ToSighting(e, banned.Contains(e.ReporterId))).ToList();
     }
 }

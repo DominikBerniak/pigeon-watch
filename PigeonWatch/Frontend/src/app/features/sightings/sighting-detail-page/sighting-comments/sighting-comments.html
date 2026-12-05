@@ -73,13 +73,25 @@
                       <time
                         class="pw-text-muted"
                         [attr.datetime]="comment.createdAt"
-                        [appTooltip]="comment.createdAt | date: 'medium'"
+                        [appTooltip]="comment.createdAt | dateTime"
                         >{{ entry.age.key | translate: entry.age.value }}</time
                       >
                       @if (comment.editedAt) {
                         <span class="sighting-comments__edited pw-text-muted">{{
                           'sighting.comments.edited' | translate
                         }}</span>
+                      }
+                      @if (moderatorId(); as ownId) {
+                        @if (comment.authorId && comment.authorId !== ownId) {
+                          <a
+                            class="sighting-comments__moderate"
+                            [routerLink]="['/admin/users', comment.authorId]"
+                            [attr.aria-label]="
+                              'sighting.detail.moderateUser' | translate: comment.authorDisplayName
+                            "
+                            >{{ 'sighting.detail.moderate' | translate }}</a
+                          >
+                        }
                       }
                     </p>
                     @if (!readOnly() && editingId() === comment.id) {

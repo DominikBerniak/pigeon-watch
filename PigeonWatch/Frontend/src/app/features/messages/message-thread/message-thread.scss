@@ -33,16 +33,6 @@ textarea {
   min-width: 0;
 }
 
-.message-thread__expand {
-  flex: none;
-}
-
-.message-thread__expand-icon {
-  display: block;
-  width: var(--pw-header-icon-size);
-  height: var(--pw-header-icon-size);
-}
-
 .message-thread__title {
   margin: 0;
   font-size: var(--pw-font-size-lg);

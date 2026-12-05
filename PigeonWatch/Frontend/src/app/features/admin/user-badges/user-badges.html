@@ -1,0 +1,14 @@
+@if (isAdmin()) {
+  <span class="user-badges__badge user-badges__badge--admin">{{
+    'admin.badge.admin' | translate
+  }}</span>
+}
+@if (isBanned()) {
+  <span class="user-badges__badge user-badges__badge--banned">
+    @if (banEndsAt(); as endsAt) {
+      {{ 'admin.badge.bannedUntil' | translate: (endsAt | date: 'mediumDate') }}
+    } @else {
+      {{ 'admin.badge.bannedPermanently' | translate }}
+    }
+  </span>
+}

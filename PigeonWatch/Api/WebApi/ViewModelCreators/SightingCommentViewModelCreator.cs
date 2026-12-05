@@ -5,7 +5,7 @@ namespace PigeonWatch.WebApi.ViewModelCreators;
 
 public class SightingCommentViewModelCreator : ISightingCommentViewModelCreator
 {
-    public SightingCommentModel Create(SightingComment comment, Guid currentUserId)
+    public SightingCommentModel Create(SightingComment comment, Guid currentUserId, bool currentUserIsAdmin)
     {
         if (comment.DeletedAt is not null)
         {
@@ -14,6 +14,7 @@ public class SightingCommentViewModelCreator : ISightingCommentViewModelCreator
                 Id = comment.Id,
                 Text = null,
                 AuthorDisplayName = null,
+                AuthorId = null,
                 CreatedAt = comment.CreatedAt,
                 EditedAt = null,
                 IsDeleted = true,
@@ -26,6 +27,7 @@ public class SightingCommentViewModelCreator : ISightingCommentViewModelCreator
             Id = comment.Id,
             Text = comment.Text,
             AuthorDisplayName = comment.AuthorDisplayName,
+            AuthorId = currentUserIsAdmin ? comment.AuthorId : null,
             CreatedAt = comment.CreatedAt,
             EditedAt = comment.EditedAt,
             IsDeleted = false,
@@ -33,11 +35,11 @@ public class SightingCommentViewModelCreator : ISightingCommentViewModelCreator
         };
     }
 
-    public SightingCommentPageModel CreatePage(SightingCommentPage page, Guid currentUserId)
+    public SightingCommentPageModel CreatePage(SightingCommentPage page, Guid currentUserId, bool currentUserIsAdmin)
     {
         return new()
         {
-            Items = page.Items.Select(comment => Create(comment, currentUserId)).ToList(),
+            Items = page.Items.Select(comment => Create(comment, currentUserId, currentUserIsAdmin)).ToList(),
             TotalCount = page.TotalCount
         };
     }

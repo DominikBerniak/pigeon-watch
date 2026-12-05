@@ -20,11 +20,15 @@ public sealed class SightingModel
 
     public required string ReporterDisplayName { get; init; }
 
+    public required Guid? ReporterId { get; init; }
+
     public required DateTime CreatedAt { get; init; }
 
     public required bool HasPhoto { get; init; }
 
     public required DateTime? RemovedAt { get; init; }
+
+    public required bool IsReporterBanned { get; init; }
 
     public required bool IsMine { get; init; }
 

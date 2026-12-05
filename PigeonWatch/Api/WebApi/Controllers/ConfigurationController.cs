@@ -14,6 +14,7 @@ namespace PigeonWatch.WebApi.Controllers;
 public class ConfigurationController(
     IClientConfigurationService clientConfigurationService,
     IGeneralConfigurationService generalConfigurationService,
+    IAdminThreadService adminThreadService,
     IClientConfigurationViewModelCreator clientConfigurationViewModelCreator,
     IGeneralConfigurationViewModelCreator generalConfigurationViewModelCreator,
     ILogger<ConfigurationController> logger) : FailureLoggingControllerBase(logger)
@@ -43,7 +44,8 @@ public class ConfigurationController(
             return UnauthorizedForMissingUser();
 
         List<string> roles = User.FindAll(ClaimTypes.Role).Select(claim => claim.Value).ToList();
+        PendingWarning? pendingWarning = await adminThreadService.GetPendingWarningAsync(userId, cancellationToken);
 
-        return Ok(generalConfigurationViewModelCreator.Create(currentUser, roles));
+        return Ok(generalConfigurationViewModelCreator.Create(currentUser, roles, pendingWarning));
     }
 }

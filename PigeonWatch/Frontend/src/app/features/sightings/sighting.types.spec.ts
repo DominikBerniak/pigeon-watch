@@ -80,7 +80,9 @@ describe('sighting types', () => {
       reporterDisplayName: 'Jan K',
       createdAt: '2026-10-11T12:00:00Z',
       hasPhoto: false,
+      reporterId: null,
       removedAt: null,
+      isReporterBanned: false,
       isMine: true,
       editPermissions: {
         canEditDescription: true,

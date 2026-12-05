@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { authGuard, guestGuard, unknownRouteRedirect } from './core/auth/auth.guards';
+import { adminGuard, authGuard, guestGuard, unknownRouteRedirect } from './core/auth/auth.guards';
 import { devRoutes } from './dev/dev-routes';
 import { messagesUrlMatcher } from './features/messages/messages-page/messages-url-matcher';
 
@@ -71,6 +71,20 @@ export const routes: Routes = [
     data: { layout: 'wide', fill: true },
     loadComponent: () =>
       import('./features/messages/messages-page/messages-page').then((m) => m.MessagesPage),
+  },
+  {
+    path: 'admin/users',
+    canActivate: [authGuard, adminGuard],
+    data: { layout: 'wide' },
+    loadComponent: () =>
+      import('./features/admin/admin-users-page/admin-users-page').then((m) => m.AdminUsersPage),
+  },
+  {
+    path: 'admin/users/:id',
+    canActivate: [authGuard, adminGuard],
+    data: { layout: 'wide', fill: 'xl' },
+    loadComponent: () =>
+      import('./features/admin/admin-user-page/admin-user-page').then((m) => m.AdminUserPage),
   },
   ...devRoutes,
   {

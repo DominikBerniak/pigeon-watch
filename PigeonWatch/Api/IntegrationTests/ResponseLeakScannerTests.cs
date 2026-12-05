@@ -153,6 +153,23 @@ public sealed class ResponseLeakScannerTests
         Assert.DoesNotContain("al", needles);
     }
 
+    [Fact]
+    public async Task Scanner_reports_a_user_id_in_either_guid_format_and_any_case()
+    {
+        Guid userId = Guid.NewGuid();
+        using HttpResponseMessage hyphenated = JsonResponse($$"""{"reporterId":"{{userId.ToString("D").ToUpperInvariant()}}"}""");
+        using HttpResponseMessage compact = JsonResponse($$"""{"owner":"{{userId:N}}"}""");
+        using HttpResponseMessage clean = JsonResponse($$"""{"reporterId":"{{Guid.NewGuid()}}"}""");
+
+        IReadOnlyList<LeakHit> hyphenatedHits = await scanner.ScanAsync(hyphenated, ResponseLeakScanner.NeedlesForUserId(userId), cancellationToken);
+        IReadOnlyList<LeakHit> compactHits = await scanner.ScanAsync(compact, ResponseLeakScanner.NeedlesForUserId(userId), cancellationToken);
+        IReadOnlyList<LeakHit> cleanHits = await scanner.ScanAsync(clean, ResponseLeakScanner.NeedlesForUserId(userId), cancellationToken);
+
+        Assert.Contains(hyphenatedHits, hit => hit.Location.StartsWith("json string value", StringComparison.Ordinal));
+        Assert.Contains(compactHits, hit => hit.Location.StartsWith("json string value", StringComparison.Ordinal));
+        Assert.Empty(cleanHits);
+    }
+
     private static HttpResponseMessage JsonResponse(string body)
     {
         HttpResponseMessage response = new(HttpStatusCode.OK)

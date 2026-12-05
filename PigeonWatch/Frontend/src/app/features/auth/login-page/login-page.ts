@@ -20,7 +20,8 @@ import {
   provideFormFieldDefaults,
 } from '../../../shared/ui';
 import {
-  AuthFormError,
+  AccountBan,
+  LoginFailure,
   authErrorMessage,
   isReportableAuthFailure,
   loginFailureResult,
@@ -64,7 +65,7 @@ export class LoginPage {
     email: this.navigationState?.email ?? '',
     password: '',
   });
-  private readonly formError = signal<AuthFormError | null>(null);
+  private readonly failure = signal<LoginFailure | null>(null);
 
   protected readonly loginForm = form(this.model, (path) => {
     required(path.email);
@@ -73,11 +74,15 @@ export class LoginPage {
   });
   protected readonly notice = signal(this.navigationState?.notice ?? null);
   protected readonly busy = signal(false);
-  protected readonly traceId = signal<string | null>(null);
+  protected readonly traceId = computed(() => this.failure()?.traceId ?? null);
   protected readonly formErrorText = computed(() => {
-    const error = this.formError();
+    const failure = this.failure();
 
-    return error ? authErrorMessage(this.resources, error) : null;
+    if (!failure) return null;
+
+    if (failure.formError === 'banned') return this.banMessage(failure.ban);
+
+    return authErrorMessage(this.resources, failure.formError);
   });
   protected readonly emailMessages = computed(() => ({
     required: this.resources.translate('auth.validation.required'),
@@ -94,8 +99,7 @@ export class LoginPage {
 
     const credentials = this.model();
     this.busy.set(true);
-    this.formError.set(null);
-    this.traceId.set(null);
+    this.failure.set(null);
     this.session
       .login(credentials.email, credentials.password)
       .pipe(finalize(() => this.busy.set(false)))
@@ -108,13 +112,29 @@ export class LoginPage {
   private handleFailure(error: unknown): void {
     const failure = loginFailureResult(error);
 
-    this.formError.set(failure.formError);
-    this.traceId.set(failure.traceId ?? null);
+    this.failure.set(failure);
 
     if (isReportableAuthFailure(error, failure.formError)) {
       this.reporting.report('api-failure', 'auth.login', error);
     }
   }
+
+  private banMessage(ban: AccountBan | undefined): string {
+    const reason = ban?.reason ?? '';
+    const bannedUntil = ban?.bannedUntil;
+
+    if (!bannedUntil) return this.resources.translate('auth.errors.bannedPermanently', reason);
+
+    return this.resources.translate('auth.errors.bannedUntil', formatBanDate(bannedUntil), reason);
+  }
+}
+
+function formatBanDate(value: string): string {
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) return value;
+
+  return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(date);
 }
 
 function readNavigationState(router: Router): LoginNavigationState | null {

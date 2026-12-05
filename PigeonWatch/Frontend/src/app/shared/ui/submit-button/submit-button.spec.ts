@@ -41,6 +41,16 @@ describe('SubmitButton', () => {
     expect(host.getAttribute('data-tone')).toBe('primary');
   });
 
+  it('reflects the danger tone on the host', async () => {
+    const fixture = TestBed.createComponent(SubmitButtonHost);
+    fixture.componentInstance.tone.set('danger');
+    await fixture.whenStable();
+
+    expect(fixture.nativeElement.querySelector('app-submit-button').getAttribute('data-tone')).toBe(
+      'danger',
+    );
+  });
+
   it('reflects the success tone on the host', async () => {
     const fixture = TestBed.createComponent(SubmitButtonHost);
     fixture.componentInstance.tone.set('success');

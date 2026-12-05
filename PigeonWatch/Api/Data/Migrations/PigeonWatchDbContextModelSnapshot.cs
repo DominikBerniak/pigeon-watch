@@ -22,6 +22,123 @@ namespace PigeonWatch.Data.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("PigeonWatch.Data.Entities.AdminMessageEntity", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("ID");
+
+                    b.Property<DateTime?>("AcknowledgedAt")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("ACKNOWLEDGED_AT");
+
+                    b.Property<DateTime>("CreateDate")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("CREATE_DATE");
+
+                    b.Property<string>("CreateUser")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)")
+                        .HasColumnName("CREATE_USER");
+
+                    b.Property<bool>("IsWarning")
+                        .HasColumnType("bit")
+                        .HasColumnName("IS_WARNING");
+
+                    b.Property<Guid>("SenderId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("SENDER_ID");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)")
+                        .HasColumnName("TEXT");
+
+                    b.Property<Guid>("ThreadId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("THREAD_ID");
+
+                    b.Property<DateTime>("UpdateDate")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("UPDATE_DATE");
+
+                    b.Property<string>("UpdateUser")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)")
+                        .HasColumnName("UPDATE_USER");
+
+                    b.HasKey("Id")
+                        .HasName("PK_ADMIN_MESSAGE");
+
+                    b.HasIndex("SenderId")
+                        .HasDatabaseName("IX_ADMIN_MESSAGE_SENDER_ID");
+
+                    b.HasIndex("ThreadId", "CreateDate")
+                        .HasDatabaseName("IX_ADMIN_MESSAGE_THREAD_ID_CREATE_DATE");
+
+                    b.ToTable("ADMIN_MESSAGE", (string)null);
+                });
+
+            modelBuilder.Entity("PigeonWatch.Data.Entities.AdminThreadEntity", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("ID");
+
+                    b.Property<DateTime?>("AdminLastReadAt")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("ADMIN_LAST_READ_AT");
+
+                    b.Property<DateTime>("CreateDate")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("CREATE_DATE");
+
+                    b.Property<string>("CreateUser")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)")
+                        .HasColumnName("CREATE_USER");
+
+                    b.Property<DateTime>("LastMessageAt")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("LAST_MESSAGE_AT");
+
+                    b.Property<DateTime>("UpdateDate")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("UPDATE_DATE");
+
+                    b.Property<string>("UpdateUser")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)")
+                        .HasColumnName("UPDATE_USER");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("USER_ID");
+
+                    b.Property<DateTime?>("UserLastReadAt")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("USER_LAST_READ_AT");
+
+                    b.HasKey("Id")
+                        .HasName("PK_ADMIN_THREAD");
+
+                    b.HasIndex("LastMessageAt")
+                        .HasDatabaseName("IX_ADMIN_THREAD_LAST_MESSAGE_AT");
+
+                    b.HasIndex("UserId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_ADMIN_THREAD_USER_ID");
+
+                    b.ToTable("ADMIN_THREAD", (string)null);
+                });
+
             modelBuilder.Entity("PigeonWatch.Data.Entities.RoleEntity", b =>
                 {
                     b.Property<Guid>("Id")
@@ -452,6 +569,74 @@ namespace PigeonWatch.Data.Migrations
                     b.ToTable("USER_ACCOUNT", (string)null);
                 });
 
+            modelBuilder.Entity("PigeonWatch.Data.Entities.UserBanEntity", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("ID");
+
+                    b.Property<Guid>("BannedBy")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("BANNED_BY");
+
+                    b.Property<DateTime>("CreateDate")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("CREATE_DATE");
+
+                    b.Property<string>("CreateUser")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)")
+                        .HasColumnName("CREATE_USER");
+
+                    b.Property<DateTime?>("EndsAt")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("ENDS_AT");
+
+                    b.Property<DateTime?>("LiftedAt")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("LIFTED_AT");
+
+                    b.Property<Guid?>("LiftedBy")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("LIFTED_BY");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)")
+                        .HasColumnName("REASON");
+
+                    b.Property<DateTime>("UpdateDate")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("UPDATE_DATE");
+
+                    b.Property<string>("UpdateUser")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)")
+                        .HasColumnName("UPDATE_USER");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("USER_ID");
+
+                    b.HasKey("Id")
+                        .HasName("PK_USER_BAN");
+
+                    b.HasIndex("BannedBy")
+                        .HasDatabaseName("IX_USER_BAN_BANNED_BY");
+
+                    b.HasIndex("LiftedBy")
+                        .HasDatabaseName("IX_USER_BAN_LIFTED_BY");
+
+                    b.HasIndex("UserId", "LiftedAt", "EndsAt")
+                        .HasDatabaseName("IX_USER_BAN_USER_ID_LIFTED_AT_ENDS_AT");
+
+                    b.ToTable("USER_BAN", (string)null);
+                });
+
             modelBuilder.Entity("PigeonWatch.Data.Entities.UserRoleEntity", b =>
                 {
                     b.Property<Guid>("Id")
@@ -498,6 +683,37 @@ namespace PigeonWatch.Data.Migrations
                         .HasDatabaseName("IX_USER_ROLE_USER_ID_ROLE_ID");
 
                     b.ToTable("USER_ROLE", (string)null);
+                });
+
+            modelBuilder.Entity("PigeonWatch.Data.Entities.AdminMessageEntity", b =>
+                {
+                    b.HasOne("PigeonWatch.Data.Entities.UserAccountEntity", null)
+                        .WithMany()
+                        .HasForeignKey("SenderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_ADMIN_MESSAGE_USER_ACCOUNT_SENDER_ID");
+
+                    b.HasOne("PigeonWatch.Data.Entities.AdminThreadEntity", "Thread")
+                        .WithMany("Messages")
+                        .HasForeignKey("ThreadId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_ADMIN_MESSAGE_ADMIN_THREAD_THREAD_ID");
+
+                    b.Navigation("Thread");
+                });
+
+            modelBuilder.Entity("PigeonWatch.Data.Entities.AdminThreadEntity", b =>
+                {
+                    b.HasOne("PigeonWatch.Data.Entities.UserAccountEntity", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_ADMIN_THREAD_USER_ACCOUNT_USER_ID");
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("PigeonWatch.Data.Entities.SightingCommentEntity", b =>
@@ -581,6 +797,29 @@ namespace PigeonWatch.Data.Migrations
                     b.Navigation("Sighting");
                 });
 
+            modelBuilder.Entity("PigeonWatch.Data.Entities.UserBanEntity", b =>
+                {
+                    b.HasOne("PigeonWatch.Data.Entities.UserAccountEntity", null)
+                        .WithMany()
+                        .HasForeignKey("BannedBy")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_USER_BAN_USER_ACCOUNT_BANNED_BY");
+
+                    b.HasOne("PigeonWatch.Data.Entities.UserAccountEntity", null)
+                        .WithMany()
+                        .HasForeignKey("LiftedBy")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_USER_BAN_USER_ACCOUNT_LIFTED_BY");
+
+                    b.HasOne("PigeonWatch.Data.Entities.UserAccountEntity", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_USER_BAN_USER_ACCOUNT_USER_ID");
+                });
+
             modelBuilder.Entity("PigeonWatch.Data.Entities.UserRoleEntity", b =>
                 {
                     b.HasOne("PigeonWatch.Data.Entities.RoleEntity", "Role")
@@ -600,6 +839,11 @@ namespace PigeonWatch.Data.Migrations
                     b.Navigation("Role");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("PigeonWatch.Data.Entities.AdminThreadEntity", b =>
+                {
+                    b.Navigation("Messages");
                 });
 
             modelBuilder.Entity("PigeonWatch.Data.Entities.SightingThreadEntity", b =>

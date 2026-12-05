@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Net.Http.Headers;
 using System.Text.Json;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -25,7 +26,8 @@ public sealed class PigeonWatchApiFactory(
     TimeProvider? timeProvider = null,
     CultureInfo? requestCulture = null,
     int? sightingEditPermitLimit = PigeonWatchApiFactory.SharedSightingEditPermitLimit,
-    IReadOnlyList<string>? adminEmails = null) : WebApplicationFactory<Program>
+    IReadOnlyList<string>? adminEmails = null,
+    IPasswordHasher<ApplicationUser>? passwordHasher = null) : WebApplicationFactory<Program>
 {
     public const int SharedSightingEditPermitLimit = 1000;
 
@@ -159,6 +161,26 @@ public sealed class PigeonWatchApiFactory(
         return value is null or DBNull ? null : Guid.Parse((string)value);
     }
 
+    public IReadOnlyList<UserBanRow> ReadUserBans(Guid userId)
+    {
+        using SqliteCommand command = connection.CreateCommand();
+        command.CommandText = "SELECT REASON, LIFTED_AT, BANNED_BY, LIFTED_BY FROM USER_BAN WHERE USER_ID = $id";
+        command.Parameters.AddWithValue("$id", userId);
+        using SqliteDataReader reader = command.ExecuteReader();
+        List<UserBanRow> rows = [];
+
+        while (reader.Read())
+        {
+            rows.Add(new UserBanRow(
+                reader.GetString(0),
+                !reader.IsDBNull(1),
+                Guid.Parse(reader.GetString(2)),
+                reader.IsDBNull(3) ? null : Guid.Parse(reader.GetString(3))));
+        }
+
+        return rows;
+    }
+
     public int DeleteUserAccount(Guid id)
     {
         using SqliteCommand command = connection.CreateCommand();
@@ -256,6 +278,12 @@ public sealed class PigeonWatchApiFactory(
             {
                 services.RemoveAll<TimeProvider>();
                 services.AddSingleton(timeProvider);
+            }
+
+            if (passwordHasher is not null)
+            {
+                services.RemoveAll<IPasswordHasher<ApplicationUser>>();
+                services.AddSingleton(passwordHasher);
             }
         });
     }

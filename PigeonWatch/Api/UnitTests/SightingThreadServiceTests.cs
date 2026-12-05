@@ -21,7 +21,7 @@ public class SightingThreadServiceTests
     {
         repository.GetSightingOwnerAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns((Guid?)null);
         repository.GetSightingOwnerAsync(sightingId, Arg.Any<CancellationToken>()).Returns(ownerId);
-        repository.GetSightingAccessAsync(sightingId, Arg.Any<CancellationToken>()).Returns(new SightingAccess(ownerId, null));
+        repository.GetSightingAccessAsync(sightingId, Arg.Any<DateTime>(), Arg.Any<CancellationToken>()).Returns(new SightingAccess(ownerId, null, false));
         repository
             .StartOrAppendAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<DateTime>(), Arg.Any<CancellationToken>())
             .Returns(call => ((SightingThread Thread, SightingMessage Message)?)(Thread(), Message(call.ArgAt<Guid>(1), call.ArgAt<string>(2))));
@@ -29,10 +29,10 @@ public class SightingThreadServiceTests
             .AppendAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<DateTime>(), Arg.Any<CancellationToken>())
             .Returns(call => Message(call.ArgAt<Guid>(2), call.ArgAt<string>(3)));
         repository
-            .ListThreadsForSightingAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<int>(), Arg.Any<int>(), Arg.Any<CancellationToken>())
+            .ListThreadsForSightingAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<int>(), Arg.Any<int>(), Arg.Any<DateTime>(), Arg.Any<CancellationToken>())
             .Returns(new SightingThreadPage([], 0));
         repository
-            .ListThreadsForUserAsync(Arg.Any<Guid>(), Arg.Any<int>(), Arg.Any<int>(), Arg.Any<CancellationToken>())
+            .ListThreadsForUserAsync(Arg.Any<Guid>(), Arg.Any<int>(), Arg.Any<int>(), Arg.Any<DateTime>(), Arg.Any<CancellationToken>())
             .Returns(new SightingThreadPage([], 0));
         repository
             .ListMessagesAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<int>(), Arg.Any<int>(), Arg.Any<CancellationToken>())
@@ -56,7 +56,7 @@ public class SightingThreadServiceTests
         SightingThreadResult result = await CreateService().StartAsync(Guid.NewGuid(), participantId, false, " \t ", cancellationToken);
 
         Assert.Equal([SightingMessageErrorCodes.MessageTextRequired], Codes(result.Errors));
-        await repository.DidNotReceive().GetSightingAccessAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+        await repository.DidNotReceive().GetSightingAccessAsync(Arg.Any<Guid>(), Arg.Any<DateTime>(), Arg.Any<CancellationToken>());
         await AssertNoWriteAsync();
     }
 
@@ -144,8 +144,8 @@ public class SightingThreadServiceTests
         SightingThreadResult result = await CreateService().ReplyAsync(sightingId, threadId, participantId, "   ", cancellationToken);
 
         Assert.Equal([SightingMessageErrorCodes.MessageTextRequired], Codes(result.Errors));
-        await repository.DidNotReceive().GetSightingAccessAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
-        await repository.DidNotReceive().GetThreadForUserAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+        await repository.DidNotReceive().GetSightingAccessAsync(Arg.Any<Guid>(), Arg.Any<DateTime>(), Arg.Any<CancellationToken>());
+        await repository.DidNotReceive().GetThreadForUserAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<DateTime>(), Arg.Any<CancellationToken>());
         await AssertNoWriteAsync();
     }
 
@@ -155,7 +155,7 @@ public class SightingThreadServiceTests
         SightingThreadResult result = await CreateService().ReplyAsync(Guid.NewGuid(), threadId, participantId, "Hello", cancellationToken);
 
         Assert.Equal([SightingMessageErrorCodes.SightingNotFound], Codes(result.Errors));
-        await repository.DidNotReceive().GetThreadForUserAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+        await repository.DidNotReceive().GetThreadForUserAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<DateTime>(), Arg.Any<CancellationToken>());
         await AssertNoWriteAsync();
     }
 
@@ -187,7 +187,7 @@ public class SightingThreadServiceTests
     public async Task List_for_sighting_returns_the_page_of_20_for_the_caller()
     {
         SightingThreadPage stored = new([Thread()], 21);
-        repository.ListThreadsForSightingAsync(sightingId, ownerId, 2, SightingMessageRules.PageSize, Arg.Any<CancellationToken>()).Returns(stored);
+        repository.ListThreadsForSightingAsync(sightingId, ownerId, 2, SightingMessageRules.PageSize, Arg.Any<DateTime>(), Arg.Any<CancellationToken>()).Returns(stored);
 
         SightingThreadPageResult result = await CreateService().ListForSightingAsync(sightingId, ownerId, false, 2, cancellationToken);
 
@@ -203,7 +203,7 @@ public class SightingThreadServiceTests
         SightingThreadPageResult result = await CreateService().ListForSightingAsync(sightingId, ownerId, false, page, cancellationToken);
 
         Assert.Equal([SightingMessageErrorCodes.InvalidPage], Codes(result.Errors));
-        await repository.DidNotReceive().GetSightingAccessAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+        await repository.DidNotReceive().GetSightingAccessAsync(Arg.Any<Guid>(), Arg.Any<DateTime>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -233,14 +233,14 @@ public class SightingThreadServiceTests
         SightingThreadPageResult result = await CreateService().ListForSightingAsync(Guid.NewGuid(), ownerId, false, 1, cancellationToken);
 
         Assert.Equal([SightingMessageErrorCodes.SightingNotFound], Codes(result.Errors));
-        await repository.DidNotReceive().ListThreadsForSightingAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<int>(), Arg.Any<int>(), Arg.Any<CancellationToken>());
+        await repository.DidNotReceive().ListThreadsForSightingAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<int>(), Arg.Any<int>(), Arg.Any<DateTime>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]
     public async Task List_for_user_returns_the_callers_threads()
     {
         SightingThreadPage stored = new([Thread()], 1);
-        repository.ListThreadsForUserAsync(participantId, 1, SightingMessageRules.PageSize, Arg.Any<CancellationToken>()).Returns(stored);
+        repository.ListThreadsForUserAsync(participantId, 1, SightingMessageRules.PageSize, Arg.Any<DateTime>(), Arg.Any<CancellationToken>()).Returns(stored);
 
         SightingThreadPageResult result = await CreateService().ListForUserAsync(participantId, 1, cancellationToken);
 
@@ -257,7 +257,7 @@ public class SightingThreadServiceTests
         SightingThreadPageResult result = await CreateService().ListForUserAsync(participantId, page, cancellationToken);
 
         Assert.Equal([SightingMessageErrorCodes.InvalidPage], Codes(result.Errors));
-        await repository.DidNotReceive().ListThreadsForUserAsync(Arg.Any<Guid>(), Arg.Any<int>(), Arg.Any<int>(), Arg.Any<CancellationToken>());
+        await repository.DidNotReceive().ListThreadsForUserAsync(Arg.Any<Guid>(), Arg.Any<int>(), Arg.Any<int>(), Arg.Any<DateTime>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -299,7 +299,7 @@ public class SightingThreadServiceTests
         SightingMessagePageResult result = await CreateService().ListMessagesAsync(sightingId, threadId, participantId, 1, cancellationToken);
 
         Assert.True(result.Succeeded);
-        await repository.DidNotReceive().GetThreadForUserAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+        await repository.DidNotReceive().GetThreadForUserAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<DateTime>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -316,7 +316,7 @@ public class SightingThreadServiceTests
     [Fact]
     public async Task Reply_returns_the_thread_as_read_for_the_sender()
     {
-        repository.GetThreadForUserAsync(sightingId, threadId, ownerId, Arg.Any<CancellationToken>()).Returns(Thread() with { HasUnread = true });
+        repository.GetThreadForUserAsync(sightingId, threadId, ownerId, Arg.Any<DateTime>(), Arg.Any<CancellationToken>()).Returns(Thread() with { HasUnread = true });
 
         SightingThreadResult result = await CreateService().ReplyAsync(sightingId, threadId, ownerId, "Thanks", cancellationToken);
 
@@ -432,7 +432,7 @@ public class SightingThreadServiceTests
         RemoveSighting();
         StoreThreadFor(participantId);
         repository
-            .ListThreadsForSightingAsync(sightingId, participantId, 1, SightingMessageRules.PageSize, Arg.Any<CancellationToken>())
+            .ListThreadsForSightingAsync(sightingId, participantId, 1, SightingMessageRules.PageSize, Arg.Any<DateTime>(), Arg.Any<CancellationToken>())
             .Returns(new SightingThreadPage([Thread()], 1));
         repository.MarkReadAsync(sightingId, threadId, participantId, Arg.Any<DateTime>(), Arg.Any<DateTime>(), Arg.Any<CancellationToken>()).Returns(true);
 
@@ -448,8 +448,8 @@ public class SightingThreadServiceTests
     private void RemoveSighting()
     {
         repository
-            .GetSightingAccessAsync(sightingId, Arg.Any<CancellationToken>())
-            .Returns(new SightingAccess(ownerId, now.UtcDateTime.AddMinutes(-5)));
+            .GetSightingAccessAsync(sightingId, Arg.Any<DateTime>(), Arg.Any<CancellationToken>())
+            .Returns(new SightingAccess(ownerId, now.UtcDateTime.AddMinutes(-5), false));
     }
 
     private SightingThreadService CreateService()
@@ -459,7 +459,7 @@ public class SightingThreadServiceTests
 
     private void StoreThreadFor(Guid userId)
     {
-        repository.GetThreadForUserAsync(sightingId, threadId, userId, Arg.Any<CancellationToken>()).Returns(Thread());
+        repository.GetThreadForUserAsync(sightingId, threadId, userId, Arg.Any<DateTime>(), Arg.Any<CancellationToken>()).Returns(Thread());
         repository.IsThreadVisibleToUserAsync(sightingId, threadId, userId, Arg.Any<CancellationToken>()).Returns(true);
     }
 

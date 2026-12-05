@@ -6,7 +6,7 @@
   padding: var(--pw-space-5);
 }
 
-app-message-thread {
+:host > * {
   flex: 1 1 auto;
   min-height: 0;
 }

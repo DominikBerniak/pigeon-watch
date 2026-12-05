@@ -1,0 +1,136 @@
+<app-page-card width="wide" [title]="'admin.users.title' | translate">
+  <section class="admin-users__section" aria-labelledby="admin-users-conversations-title">
+    <h2 id="admin-users-conversations-title" class="pw-subtitle">
+      {{ 'admin.users.conversations' | translate }}
+    </h2>
+    @switch (threads().kind) {
+      @case ('loading') {
+        <app-loading-indicator [label]="'common.loading' | translate" />
+      }
+      @case ('error') {
+        <app-error-retry [retryLabel]="'admin.retry' | translate" (retry)="retryThreads()">
+          {{ 'admin.users.loadError' | translate }}
+          <app-error-reference [traceId]="threadsTraceId()" />
+        </app-error-retry>
+      }
+    }
+    @if (threads(); as current) {
+      @if (current.kind === 'loaded') {
+        @if (current.items.length === 0) {
+          <app-alert kind="info">{{ 'admin.users.noConversations' | translate }}</app-alert>
+        } @else {
+          <ul class="admin-users__list admin-users__threads">
+            @for (entry of current.items; track entry.thread.userId) {
+              @let thread = entry.thread;
+              <li>
+                <a
+                  class="admin-users__row"
+                  [class.admin-users__row--unread]="thread.hasUnread"
+                  [routerLink]="['/admin/users', thread.userId]"
+                >
+                  <span class="admin-users__name">{{ thread.displayName }}</span>
+                  @if (thread.hasUnread) {
+                    <span class="admin-users__unread-dot" aria-hidden="true"></span>
+                    <span class="pw-visually-hidden">{{ 'messages.inbox.unread' | translate }}</span>
+                  }
+                  <time
+                    class="admin-users__meta pw-text-muted pw-text-small"
+                    [attr.datetime]="thread.lastMessageAt"
+                    [appTooltip]="thread.lastMessageAt | dateTime"
+                    >{{ entry.age.key | translate: entry.age.value }}</time
+                  >
+                </a>
+              </li>
+            }
+          </ul>
+        }
+      }
+    }
+  </section>
+  <section class="admin-users__section" aria-labelledby="admin-users-users-title">
+    <h2 id="admin-users-users-title" class="pw-subtitle">
+      {{ 'admin.users.users' | translate }}
+    </h2>
+    <form role="search" [formRoot]="searchForm" (submit)="searchNow()">
+      <mat-form-field class="pw-full-width">
+        <mat-label>{{ 'admin.users.search' | translate }}</mat-label>
+        <input matInput type="search" autocomplete="off" [formField]="searchForm.query" />
+      </mat-form-field>
+    </form>
+    @switch (users().kind) {
+      @case ('loading') {
+        <app-loading-indicator [label]="'common.loading' | translate" />
+      }
+      @case ('error') {
+        <app-error-retry [retryLabel]="'admin.retry' | translate" (retry)="retryUsers()">
+          {{ 'admin.users.loadError' | translate }}
+          <app-error-reference [traceId]="usersTraceId()" />
+        </app-error-retry>
+      }
+    }
+    @if (users(); as current) {
+      @if (current.kind === 'loaded') {
+        @if (current.items.length === 0) {
+          <app-alert kind="info">{{ 'admin.users.empty' | translate }}</app-alert>
+        } @else {
+          <ul class="admin-users__list admin-users__users">
+            @for (user of current.items; track user.id) {
+              <li>
+                <a class="admin-users__row" [routerLink]="['/admin/users', user.id]">
+                  <span class="admin-users__name">{{ user.displayName }}</span>
+                  <app-user-badges
+                    [isAdmin]="user.isAdmin"
+                    [isBanned]="user.isBanned"
+                    [banEndsAt]="user.banEndsAt"
+                  />
+                  <span class="admin-users__meta pw-text-muted pw-text-small">{{
+                    'admin.users.warnings' | translate: user.warningCount
+                  }}</span>
+                </a>
+              </li>
+            }
+          </ul>
+        }
+      }
+    }
+    @if (paginatorShown()) {
+      <div class="admin-users__pager-frame">
+        <div class="admin-users__pager">
+          <div class="admin-users__page-size">
+            <span id="admin-users-page-size-label">
+              {{ 'admin.users.perPage' | translate }}
+            </span>
+            <mat-form-field
+              class="admin-users__page-size-field"
+              appearance="outline"
+              subscriptSizing="dynamic"
+            >
+              <mat-select
+                panelClass="pw-select-panel"
+                aria-labelledby="admin-users-page-size-label"
+                [value]="pageSize()"
+                (selectionChange)="changePageSize($event.value)"
+              >
+                @for (size of pageSizes; track size) {
+                  <mat-option [value]="size">{{ size }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+          </div>
+          <p class="admin-users__page-number" aria-live="polite">
+            {{ 'list.paginator.range' | translate: page() : pageCount() }}
+          </p>
+          <mat-paginator
+            class="admin-users__page-actions"
+            hidePageSize
+            showFirstLastButtons
+            [length]="totalCount()"
+            [pageIndex]="page() - 1"
+            [pageSize]="pageSize()"
+            (page)="changePage($event)"
+          />
+        </div>
+      </div>
+    }
+  </section>
+</app-page-card>

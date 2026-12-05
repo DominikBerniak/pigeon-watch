@@ -6,8 +6,19 @@ import { MatDialog } from '@angular/material/dialog';
 import { Router, UrlSegment, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { Observable, Subject, of, throwError } from 'rxjs';
+import { SessionService } from '../../../core/auth/session.service';
 import { ErrorReportingService } from '../../../core/error-reporting/error-reporting.service';
 import { UnreadCountService } from '../../../core/messages/unread-count.service';
+import { PendingWarningService } from '../../../core/moderation/pending-warning.service';
+import {
+  AdminMessage,
+  AdminMessagePage,
+  AdminThread,
+  ModerationApi,
+} from '../../../core/moderation/moderation-api';
+import { AdminApi } from '../../admin/admin-api';
+import { AdminConversationDialog } from '../../admin/admin-user-page/admin-conversation-dialog/admin-conversation-dialog';
+import { AdminThreadListItem, AdminThreadPage, AdminUser } from '../../admin/admin.types';
 import {
   SightingMessage,
   SightingMessagePage,
@@ -15,6 +26,7 @@ import {
   SightingThreadPage,
 } from '../../sightings/sighting.types';
 import { SightingsApi } from '../../sightings/sightings-api';
+import { AdminThreadDialog } from '../admin-thread-dialog/admin-thread-dialog';
 import { MessageThreadDialog } from '../message-thread-dialog/message-thread-dialog';
 import { MessageThread } from '../message-thread/message-thread';
 import { MessagesPage } from './messages-page';
@@ -57,8 +69,19 @@ describe('MessagesPage', () => {
   let markThreadRead: ReturnType<
     typeof vi.fn<(sightingId: string, threadId: string, seenAt: string) => Observable<void>>
   >;
+  let adminThreadSummary: ReturnType<typeof vi.fn<() => Observable<AdminThread>>>;
+  let adminMessages: ReturnType<typeof vi.fn<(page: number) => Observable<AdminMessagePage>>>;
+  let adminMarkRead: ReturnType<typeof vi.fn<(seenAt: string) => Observable<void>>>;
+  let adminThreads: ReturnType<typeof vi.fn<(page: number) => Observable<AdminThreadPage>>>;
+  let adminUser: ReturnType<typeof vi.fn<(userId: string) => Observable<AdminUser>>>;
+  let memberMessages: ReturnType<
+    typeof vi.fn<(userId: string, page: number) => Observable<AdminMessagePage>>
+  >;
+  let memberMarkRead: ReturnType<typeof vi.fn<(userId: string, seenAt: string) => Observable<void>>>;
+  let isAdmin: WritableSignal<boolean>;
   let report: ReturnType<typeof vi.fn>;
   let refreshCount: ReturnType<typeof vi.fn>;
+  let refreshWarnings: ReturnType<typeof vi.fn>;
   let unreadCount: WritableSignal<number>;
   let harness: RouterTestingHarness;
 
@@ -71,8 +94,29 @@ describe('MessagesPage', () => {
     );
     threadMessages = vi.fn(() => of({ items: [message], totalCount: 1 }));
     markThreadRead = vi.fn(() => of(undefined));
+    adminThreadSummary = vi.fn<() => Observable<AdminThread>>(() =>
+      throwError(() => new HttpErrorResponse({ status: 404 })),
+    );
+    adminMessages = vi.fn<(page: number) => Observable<AdminMessagePage>>(() =>
+      of({ items: [], totalCount: 0 }),
+    );
+    adminMarkRead = vi.fn<(seenAt: string) => Observable<void>>(() => of(undefined));
+    adminThreads = vi.fn<(page: number) => Observable<AdminThreadPage>>(() =>
+      of({ items: [], totalCount: 0 }),
+    );
+    adminUser = vi.fn<(userId: string) => Observable<AdminUser>>(() =>
+      throwError(() => new HttpErrorResponse({ status: 404 })),
+    );
+    memberMessages = vi.fn<(userId: string, page: number) => Observable<AdminMessagePage>>(() =>
+      of({ items: [], totalCount: 0 }),
+    );
+    memberMarkRead = vi.fn<(userId: string, seenAt: string) => Observable<void>>(() =>
+      of(undefined),
+    );
+    isAdmin = signal(false);
     report = vi.fn();
     refreshCount = vi.fn();
+    refreshWarnings = vi.fn();
     unreadCount = signal(0);
     TestBed.configureTestingModule({
       providers: [
@@ -91,11 +135,39 @@ describe('MessagesPage', () => {
             markThreadRead,
           },
         },
+        {
+          provide: ModerationApi,
+          useValue: {
+            thread: adminThreadSummary,
+            messages: adminMessages,
+            markRead: adminMarkRead,
+            reply: (): Observable<AdminMessage> => throwError(() => new Error('not used')),
+            acknowledge: (): Observable<AdminMessage> => throwError(() => new Error('not used')),
+          },
+        },
+        {
+          provide: AdminApi,
+          useValue: {
+            threads: adminThreads,
+            user: adminUser,
+            messages: memberMessages,
+            markRead: memberMarkRead,
+            postMessage: (): Observable<AdminMessage> => throwError(() => new Error('not used')),
+          },
+        },
+        {
+          provide: SessionService,
+          useValue: {
+            isAdmin: isAdmin.asReadonly(),
+            currentUser: signal({ id: 'admin-self', displayName: 'Ada Admin' }).asReadonly(),
+          },
+        },
         { provide: ErrorReportingService, useValue: { report } },
         {
           provide: UnreadCountService,
           useValue: { refresh: refreshCount, count: unreadCount.asReadonly() },
         },
+        { provide: PendingWarningService, useValue: { refresh: refreshWarnings } },
       ],
     });
     harness = await RouterTestingHarness.create();
@@ -405,6 +477,17 @@ describe('MessagesPage', () => {
     expect(refreshCount).toHaveBeenCalledOnce();
   });
 
+  it('checks for a new admin warning on Refresh', async () => {
+    const root = await open();
+
+    expect(refreshWarnings).not.toHaveBeenCalled();
+
+    button(root, 'Refresh')?.click();
+    await settle();
+
+    expect(refreshWarnings).toHaveBeenCalledOnce();
+  });
+
   it('puts a Refresh button in the card header', async () => {
     const root = await open();
 
@@ -676,7 +759,9 @@ describe('MessagesPage', () => {
 
   afterEach(() => {
     TestBed.inject(MatDialog).closeAll();
-    document.querySelectorAll('app-message-thread-dialog').forEach((dialog) => dialog.remove());
+    document
+      .querySelectorAll('app-message-thread-dialog, app-admin-thread-dialog')
+      .forEach((dialog) => dialog.remove());
   });
 
   it('opens the chosen thread in a full screen dialog from the maximize button', async () => {
@@ -730,6 +815,682 @@ describe('MessagesPage', () => {
 
     expect(root.contains(document.activeElement)).toBe(false);
   });
+
+  describe('admin conversation', () => {
+    const adminThread: AdminThread = {
+      id: 'admin-thread-1',
+      lastMessageAt: new Date(Date.now() - 30 * minute).toISOString(),
+      hasUnread: true,
+      unacknowledgedWarningCount: 1,
+    };
+    const adminMessage: AdminMessage = {
+      id: 'admin-message-1',
+      text: 'Hello from the admin.',
+      createdAt: adminThread.lastMessageAt,
+      isFromAdmin: true,
+      isWarning: false,
+      acknowledgedAt: null,
+    };
+
+    function adminRow(root: HTMLElement): HTMLAnchorElement | null {
+      return root.querySelector<HTMLAnchorElement>('a.messages__thread--admin');
+    }
+
+    beforeEach(() => {
+      adminThreadSummary.mockReturnValue(of(adminThread));
+      adminMessages.mockReturnValue(of({ items: [adminMessage], totalCount: 1 }));
+    });
+
+    it('asks for the admin conversation in its own request', async () => {
+      await open();
+
+      expect(adminThreadSummary).toHaveBeenCalledOnce();
+      expect(inbox).toHaveBeenCalledExactlyOnceWith(1);
+    });
+
+    it('pins the admin conversation above the threads with its name, last activity and unread mark', async () => {
+      const root = await open();
+      const row = adminRow(root);
+
+      expect(row).not.toBeNull();
+      expect(row?.getAttribute('href')).toBe('/messages/admin');
+      expect(textOf(row?.querySelector('.messages__counterpart'))).toBe('PigeonWatch admin');
+      expect(row?.querySelector('time')?.getAttribute('datetime')).toBe(adminThread.lastMessageAt);
+      expect(textOf(row?.querySelector('time'))).toBe('30 min ago');
+      expect(row?.classList).toContain('messages__thread--unread');
+      expect(row?.querySelector('.messages__unread-dot')?.getAttribute('aria-hidden')).toBe('true');
+      expect(textOf(row?.querySelector('.pw-visually-hidden'))).toBe('Unread');
+      expect(
+        row!.compareDocumentPosition(root.querySelector('[data-thread-id="thread-1"]')!) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    });
+
+    it('shows no admin row and reports nothing when the member has no admin conversation', async () => {
+      adminThreadSummary.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 404 })));
+
+      const root = await open();
+
+      expect(adminRow(root)).toBeNull();
+      expect(report).not.toHaveBeenCalled();
+    });
+
+    it('reports an unexpected failure of the admin conversation and keeps the threads', async () => {
+      adminThreadSummary.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 500 })));
+
+      const root = await open();
+
+      expect(adminRow(root)).toBeNull();
+      expect(rows(root).map((row) => row.dataset['threadId'])).toEqual(['thread-1', 'thread-2']);
+      expect(report).toHaveBeenCalledExactlyOnceWith(
+        'api-failure',
+        'messages.admin.load',
+        expect.any(HttpErrorResponse),
+      );
+    });
+
+    it('replaces the empty text with the prompt when only the admin conversation exists', async () => {
+      inbox.mockReturnValue(of({ items: [], totalCount: 0 }));
+
+      const root = await open();
+
+      expect(adminRow(root)).not.toBeNull();
+      expect(root.textContent).not.toContain('No conversations yet.');
+      expect(textOf(root.querySelector('.messages__prompt'))).toBe(
+        'Choose a conversation to read it and reply.',
+      );
+    });
+
+    it('re-syncs the admin row in the background when the unread count changes', async () => {
+      adminThreadSummary.mockReturnValue(of({ ...adminThread, hasUnread: false }));
+
+      const root = await open();
+
+      expect(adminRow(root)?.classList).not.toContain('messages__thread--unread');
+
+      adminThreadSummary.mockReturnValue(of(adminThread));
+      unreadCount.set(1);
+      await settle();
+
+      expect(adminThreadSummary).toHaveBeenCalledTimes(2);
+      expect(adminRow(root)?.classList).toContain('messages__thread--unread');
+    });
+
+    it('shows the admin row once a sync finds a new admin conversation', async () => {
+      adminThreadSummary.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 404 })));
+
+      const root = await open();
+
+      adminThreadSummary.mockReturnValue(of(adminThread));
+      unreadCount.set(1);
+      await settle();
+
+      expect(adminRow(root)).not.toBeNull();
+    });
+
+    it('reloads the admin row on Refresh', async () => {
+      const root = await open();
+
+      button(root, 'Refresh')?.click();
+      await settle();
+
+      expect(adminThreadSummary).toHaveBeenCalledTimes(2);
+    });
+
+    it('opens the admin conversation at /messages/admin, selects its row and clears its unread mark once read', async () => {
+      const root = await open('/messages/admin');
+      const row = adminRow(root);
+
+      expect(root.querySelector('app-admin-thread')).not.toBeNull();
+      expect(root.querySelector('app-message-thread')).toBeNull();
+      expect(adminMessages).toHaveBeenCalledExactlyOnceWith(1);
+      expect(adminMarkRead).toHaveBeenCalledExactlyOnceWith(adminMessage.createdAt);
+      expect(row?.getAttribute('aria-current')).toBe('page');
+      expect(row?.classList).toContain('messages__thread--selected');
+      expect(row?.classList).not.toContain('messages__thread--unread');
+      expect(rows(root).filter((element) => element.getAttribute('aria-current'))).toEqual([row]);
+      expect(root.querySelector('.messages')?.classList).toContain('messages--selected');
+      expect(root.querySelector('a.messages__back')?.getAttribute('href')).toBe('/messages');
+      expect(root.querySelector('.messages__prompt')).toBeNull();
+      expect(threadMessages).not.toHaveBeenCalled();
+    });
+
+    it('keeps the admin row read when a sync that started before the read answers late', async () => {
+      const stale = new Subject<AdminThread>();
+      const pendingRead = new Subject<void>();
+
+      adminMarkRead.mockReturnValue(pendingRead);
+
+      const root = await open('/messages/admin');
+
+      adminThreadSummary.mockReturnValueOnce(stale);
+      unreadCount.set(1);
+      await settle();
+
+      pendingRead.next();
+      pendingRead.complete();
+      await settle();
+
+      expect(adminRow(root)?.classList).not.toContain('messages__thread--unread');
+
+      stale.next(adminThread);
+      await settle();
+
+      expect(adminRow(root)?.classList).not.toContain('messages__thread--unread');
+    });
+
+    it('moves focus to the admin conversation when its row is chosen', async () => {
+      const root = await open();
+
+      await harness.navigateByUrl('/messages/admin');
+      await settle();
+
+      expect(document.activeElement).toBe(root.querySelector('app-admin-thread h2'));
+    });
+
+    it('refreshes the open admin conversation on Refresh', async () => {
+      const root = await open('/messages/admin');
+
+      button(root, 'Refresh')?.click();
+      await settle();
+
+      expect(adminMessages).toHaveBeenCalledTimes(2);
+      expect(adminMessages).toHaveBeenLastCalledWith(1);
+    });
+
+    it('opens the admin conversation in a full screen dialog from its maximize button', async () => {
+      const root = await open('/messages/admin');
+      const openSpy = vi.spyOn(TestBed.inject(MatDialog), 'open');
+      const maximize = root.querySelector<HTMLButtonElement>(
+        'app-admin-thread button.message-thread__expand',
+      )!;
+
+      expect(maximize.getAttribute('aria-label')).toBe('Open in full screen');
+
+      maximize.click();
+      await settle();
+
+      const popup = document.querySelector<HTMLElement>('app-admin-thread-dialog');
+
+      expect(openSpy).toHaveBeenCalledExactlyOnceWith(
+        AdminThreadDialog,
+        expect.objectContaining({
+          autoFocus: 'dialog',
+          width: 'var(--pw-dialog-fullscreen-width)',
+          height: 'var(--pw-dialog-fullscreen-height)',
+          maxWidth: 'var(--pw-dialog-fullscreen-width)',
+          maxHeight: 'var(--pw-dialog-fullscreen-height)',
+        }),
+      );
+      expect(textOf(popup?.querySelector('h2'))).toBe('Conversation with the PigeonWatch admin');
+      expect(
+        popup?.querySelector('button.message-thread__expand')?.getAttribute('aria-label'),
+      ).toBe('Close');
+      expect(popup?.querySelectorAll('li.message-thread__item')).toHaveLength(1);
+    });
+
+    it('reloads the pane admin conversation once the full screen dialog closes', async () => {
+      const root = await open('/messages/admin');
+
+      root
+        .querySelector<HTMLButtonElement>('app-admin-thread button.message-thread__expand')!
+        .click();
+      await settle();
+
+      expect(adminMessages).toHaveBeenCalledTimes(2);
+
+      document
+        .querySelector('app-admin-thread-dialog')!
+        .querySelector<HTMLButtonElement>('button.message-thread__expand')!
+        .click();
+      await vi.waitFor(() => expect(adminMessages).toHaveBeenCalledTimes(3));
+
+      expect(adminMessages).toHaveBeenLastCalledWith(1);
+      expect(TestBed.inject(Router).url).toBe('/messages/admin');
+    });
+  });
+});
+
+describe('MessagesPage moderation conversations', () => {
+  const memberThread = moderationThreadOf('user-1', 'Ola N', 10, true);
+  const quietThread = moderationThreadOf('user-2', 'Ewa B', 90, false);
+  const member: AdminUser = {
+    id: 'user-1',
+    displayName: 'Ola N',
+    createdAt: new Date(Date.now() - 90 * 24 * 60 * minute).toISOString(),
+    isAdmin: false,
+    activeBan: null,
+    bans: [],
+    warningCount: 0,
+    unacknowledgedWarningCount: 0,
+  };
+  const memberMessage: AdminMessage = {
+    id: 'member-message-1',
+    text: 'Why was my comment removed?',
+    createdAt: memberThread.lastMessageAt,
+    isFromAdmin: false,
+    isWarning: false,
+    acknowledgedAt: null,
+  };
+
+  let inbox: ReturnType<typeof vi.fn<(page: number) => Observable<SightingThreadPage>>>;
+  let adminThreads: ReturnType<typeof vi.fn<(page: number) => Observable<AdminThreadPage>>>;
+  let adminUser: ReturnType<typeof vi.fn<(userId: string) => Observable<AdminUser>>>;
+  let memberMessages: ReturnType<
+    typeof vi.fn<(userId: string, page: number) => Observable<AdminMessagePage>>
+  >;
+  let memberMarkRead: ReturnType<typeof vi.fn<(userId: string, seenAt: string) => Observable<void>>>;
+  let isAdmin: WritableSignal<boolean>;
+  let report: ReturnType<typeof vi.fn>;
+  let refreshCount: ReturnType<typeof vi.fn>;
+  let refreshWarnings: ReturnType<typeof vi.fn>;
+  let unreadCount: WritableSignal<number>;
+  let harness: RouterTestingHarness;
+
+  function moderationThreadOf(
+    userId: string,
+    displayName: string,
+    ageMinutes: number,
+    hasUnread: boolean,
+  ): AdminThreadListItem {
+    return {
+      userId,
+      displayName,
+      lastMessageAt: new Date(Date.now() - ageMinutes * minute).toISOString(),
+      hasUnread,
+    };
+  }
+
+  beforeEach(async () => {
+    inbox = vi.fn<(page: number) => Observable<SightingThreadPage>>(() =>
+      of({ items: [threadOf(1)], totalCount: 1 }),
+    );
+    adminThreads = vi.fn<(page: number) => Observable<AdminThreadPage>>(() =>
+      of({ items: [memberThread, quietThread], totalCount: 2 }),
+    );
+    adminUser = vi.fn<(userId: string) => Observable<AdminUser>>(() => of(member));
+    memberMessages = vi.fn<(userId: string, page: number) => Observable<AdminMessagePage>>(() =>
+      of({ items: [memberMessage], totalCount: 1 }),
+    );
+    memberMarkRead = vi.fn<(userId: string, seenAt: string) => Observable<void>>(() =>
+      of(undefined),
+    );
+    isAdmin = signal(true);
+    report = vi.fn();
+    refreshCount = vi.fn();
+    refreshWarnings = vi.fn();
+    unreadCount = signal(0);
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([
+          { matcher: messagesUrlMatcher, component: MessagesPage },
+          { path: 'sightings/:id', component: SightingRouteStub },
+          { path: 'admin/users', component: SightingRouteStub },
+          { path: 'admin/users/:id', component: SightingRouteStub },
+        ]),
+        {
+          provide: SightingsApi,
+          useValue: {
+            inbox,
+            threadMessages: (): Observable<SightingMessagePage> => of({ items: [], totalCount: 0 }),
+            sendMessage: (): Observable<SightingMessage> => of(message),
+            markThreadRead: (): Observable<void> => of(undefined),
+          },
+        },
+        {
+          provide: ModerationApi,
+          useValue: {
+            thread: (): Observable<AdminThread> =>
+              throwError(() => new HttpErrorResponse({ status: 404 })),
+            messages: (): Observable<AdminMessagePage> => of({ items: [], totalCount: 0 }),
+            markRead: (): Observable<void> => of(undefined),
+            reply: (): Observable<AdminMessage> => throwError(() => new Error('not used')),
+            acknowledge: (): Observable<AdminMessage> => throwError(() => new Error('not used')),
+          },
+        },
+        {
+          provide: AdminApi,
+          useValue: {
+            threads: adminThreads,
+            user: adminUser,
+            messages: memberMessages,
+            markRead: memberMarkRead,
+            postMessage: (): Observable<AdminMessage> => throwError(() => new Error('not used')),
+          },
+        },
+        {
+          provide: SessionService,
+          useValue: {
+            isAdmin: isAdmin.asReadonly(),
+            currentUser: signal({ id: 'admin-self', displayName: 'Ada Admin' }).asReadonly(),
+          },
+        },
+        { provide: ErrorReportingService, useValue: { report } },
+        {
+          provide: UnreadCountService,
+          useValue: { refresh: refreshCount, count: unreadCount.asReadonly() },
+        },
+        { provide: PendingWarningService, useValue: { refresh: refreshWarnings } },
+      ],
+    });
+    harness = await RouterTestingHarness.create();
+  });
+
+  async function open(url = '/messages'): Promise<HTMLElement> {
+    await harness.navigateByUrl(url);
+    await settle();
+
+    return harness.routeNativeElement as HTMLElement;
+  }
+
+  async function settle(): Promise<void> {
+    await harness.fixture.whenStable();
+    harness.fixture.detectChanges();
+    await harness.fixture.whenStable();
+  }
+
+  afterEach(() => {
+    TestBed.inject(MatDialog).closeAll();
+    document
+      .querySelectorAll('app-admin-conversation-dialog')
+      .forEach((dialog) => dialog.remove());
+  });
+
+  function group(root: HTMLElement): HTMLElement | null {
+    return root.querySelector<HTMLElement>('section.messages__moderation');
+  }
+
+  function moderationRows(root: HTMLElement): HTMLAnchorElement[] {
+    return [...root.querySelectorAll<HTMLAnchorElement>('a.messages__thread--moderation')];
+  }
+
+  function textOf(element: Element | null | undefined): string {
+    return element?.textContent?.trim() ?? '';
+  }
+
+  function button(root: Element, text: string): HTMLButtonElement | null {
+    return (
+      [...root.querySelectorAll<HTMLButtonElement>('button')].find(
+        (candidate) => textOf(candidate) === text,
+      ) ?? null
+    );
+  }
+
+  it('sends no moderation request and shows no group for a member', async () => {
+    isAdmin.set(false);
+
+    const root = await open();
+
+    expect(adminThreads).not.toHaveBeenCalled();
+    expect(group(root)).toBeNull();
+    expect(root.querySelector('[data-thread-id="thread-1"]')).not.toBeNull();
+  });
+
+  it('opens no moderation conversation for a member at an admin user url', async () => {
+    isAdmin.set(false);
+
+    const root = await open('/messages/admin/user-1');
+
+    expect(adminUser).not.toHaveBeenCalled();
+    expect(memberMessages).not.toHaveBeenCalled();
+    expect(root.querySelector('app-admin-conversation')).toBeNull();
+    expect(root.querySelector('.messages')?.classList).not.toContain('messages--selected');
+  });
+
+  it('shows the moderation group above the threads in the order the API returns', async () => {
+    const root = await open();
+    const rows = moderationRows(root);
+
+    expect(adminThreads).toHaveBeenCalledExactlyOnceWith(1);
+    expect(textOf(group(root)?.querySelector('h2'))).toBe('Moderation');
+    expect(rows.map((row) => textOf(row.querySelector('.messages__counterpart')))).toEqual([
+      'Ola N',
+      'Ewa B',
+    ]);
+    expect(rows[0].getAttribute('href')).toBe('/messages/admin/user-1');
+    expect(rows[0].querySelector('time')?.getAttribute('datetime')).toBe(
+      memberThread.lastMessageAt,
+    );
+    expect(textOf(rows[0].querySelector('time'))).toBe('10 min ago');
+    expect(
+      rows[1].compareDocumentPosition(root.querySelector('[data-thread-id="thread-1"]')!) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(root.querySelector('a.messages__see-all')).toBeNull();
+  });
+
+  it('marks an unread moderation conversation with a dot and a visually hidden label', async () => {
+    const root = await open();
+    const [unread, read] = moderationRows(root);
+
+    expect(unread.classList).toContain('messages__thread--unread');
+    expect(unread.querySelector('.messages__unread-dot')?.getAttribute('aria-hidden')).toBe('true');
+    expect(textOf(unread.querySelector('.pw-visually-hidden'))).toBe('Unread');
+    expect(read.classList).not.toContain('messages__thread--unread');
+    expect(read.querySelector('.messages__unread-dot')).toBeNull();
+  });
+
+  it('links to all moderation conversations when there are more than the first page', async () => {
+    adminThreads.mockReturnValue(of({ items: [memberThread, quietThread], totalCount: 25 }));
+
+    const root = await open();
+    const link = root.querySelector('a.messages__see-all');
+
+    expect(textOf(link)).toBe('See all moderation conversations');
+    expect(link?.getAttribute('href')).toBe('/admin/users');
+  });
+
+  it('hides the group when there are no moderation conversations', async () => {
+    adminThreads.mockReturnValue(of({ items: [], totalCount: 0 }));
+
+    const root = await open();
+
+    expect(group(root)).toBeNull();
+  });
+
+  it('reports a failed group, keeps the threads and loads the group again on retry', async () => {
+    const error = new HttpErrorResponse({
+      status: 500,
+      error: { traceId: '00-moderation-01' },
+    });
+
+    adminThreads.mockReturnValueOnce(throwError(() => error));
+
+    const root = await open();
+
+    expect(report).toHaveBeenCalledExactlyOnceWith(
+      'api-failure',
+      'messages.moderation.load',
+      error,
+    );
+    expect(textOf(group(root)?.querySelector('app-error-retry app-alert'))).toContain(
+      "We couldn't load the moderation conversations. Try again.",
+    );
+    expect(textOf(group(root)?.querySelector('app-error-reference'))).toContain('00-moderation-01');
+    expect(root.querySelector('[data-thread-id="thread-1"]')).not.toBeNull();
+
+    button(group(root)!, 'Try again')?.click();
+    await settle();
+
+    expect(adminThreads).toHaveBeenCalledTimes(2);
+    expect(moderationRows(root)).toHaveLength(2);
+  });
+
+  it('opens the chosen moderation conversation in the pane with the member name and a moderation page link', async () => {
+    const root = await open();
+
+    await harness.navigateByUrl('/messages/admin/user-1');
+    await settle();
+
+    const row = moderationRows(root)[0];
+    const link = root.querySelector('a.messages__moderation-open');
+
+    expect(adminUser).toHaveBeenCalledExactlyOnceWith('user-1');
+    expect(memberMessages).toHaveBeenCalledExactlyOnceWith('user-1', 1);
+    expect(root.querySelector('app-admin-conversation')).not.toBeNull();
+    expect(textOf(root.querySelector('h2.messages__moderation-name'))).toBe('Ola N');
+    expect(textOf(link)).toBe('Open moderation page');
+    expect(link?.getAttribute('href')).toBe('/admin/users/user-1');
+    expect(row.getAttribute('aria-current')).toBe('page');
+    expect(row.classList).toContain('messages__thread--selected');
+    expect(root.querySelector('.messages')?.classList).toContain('messages--selected');
+    expect(root.querySelector('a.messages__back')?.getAttribute('href')).toBe('/messages');
+    expect(root.querySelector('.messages__prompt')).toBeNull();
+    expect(document.activeElement).toBe(root.querySelector('h2.messages__moderation-name'));
+  });
+
+  it('marks the opened moderation conversation read, clears its dot and refreshes the unread count', async () => {
+    const root = await open('/messages/admin/user-1');
+
+    expect(memberMarkRead).toHaveBeenCalledExactlyOnceWith('user-1', memberMessage.createdAt);
+    expect(refreshCount).toHaveBeenCalledOnce();
+    expect(moderationRows(root)[0].classList).not.toContain('messages__thread--unread');
+  });
+
+  it('keeps the moderation row read when a sync that started before the read answers late', async () => {
+    const stale = new Subject<AdminThreadPage>();
+    const pendingRead = new Subject<void>();
+
+    memberMarkRead.mockReturnValue(pendingRead);
+
+    const root = await open('/messages/admin/user-1');
+
+    adminThreads.mockReturnValueOnce(stale);
+    unreadCount.set(1);
+    await settle();
+
+    pendingRead.next();
+    pendingRead.complete();
+    await settle();
+
+    expect(moderationRows(root)[0].classList).not.toContain('messages__thread--unread');
+
+    stale.next({ items: [memberThread, quietThread], totalCount: 2 });
+    await settle();
+
+    expect(moderationRows(root)[0].classList).not.toContain('messages__thread--unread');
+  });
+
+  it('offers Send as warning for a member and shows no conversation for an admin', async () => {
+    const root = await open('/messages/admin/user-1');
+
+    expect(root.querySelector('button.admin-conversation__warn')).not.toBeNull();
+
+    adminUser.mockReturnValue(of({ ...member, id: 'user-2', displayName: 'Ewa B', isAdmin: true }));
+    await harness.navigateByUrl('/messages/admin/user-2');
+    await settle();
+
+    expect(textOf(root.querySelector('h2.messages__moderation-name'))).toBe('Ewa B');
+    expect(textOf(root.querySelector('.messages__moderation-admin-target'))).toBe(
+      "Admin accounts can't be messaged, warned or banned.",
+    );
+    expect(root.querySelector('app-admin-conversation')).toBeNull();
+  });
+
+  it('reports a failed member lookup and loads it again on retry', async () => {
+    const error = new HttpErrorResponse({ status: 500 });
+
+    adminUser.mockReturnValueOnce(throwError(() => error));
+
+    const root = await open('/messages/admin/user-1');
+
+    expect(report).toHaveBeenCalledExactlyOnceWith(
+      'api-failure',
+      'messages.moderation.user',
+      error,
+    );
+    expect(root.querySelector('app-admin-conversation')).toBeNull();
+    expect(textOf(root.querySelector('h2.messages__moderation-name'))).toBe('Ola N');
+
+    button(root.querySelector('.messages__pane')!, 'Try again')?.click();
+    await settle();
+
+    expect(adminUser).toHaveBeenCalledTimes(2);
+    expect(root.querySelector('app-admin-conversation')).not.toBeNull();
+  });
+
+  it('re-syncs the group in the background when the unread count changes', async () => {
+    const root = await open();
+
+    adminThreads.mockReturnValue(
+      of({ items: [memberThread, { ...quietThread, hasUnread: true }], totalCount: 2 }),
+    );
+    unreadCount.set(2);
+    await settle();
+
+    expect(adminThreads).toHaveBeenCalledTimes(2);
+    expect(moderationRows(root)[1].classList).toContain('messages__thread--unread');
+  });
+
+  it('reloads the group and the open moderation conversation on Refresh', async () => {
+    const root = await open('/messages/admin/user-1');
+
+    button(root, 'Refresh')?.click();
+    await settle();
+
+    expect(adminThreads).toHaveBeenCalledTimes(2);
+    expect(memberMessages).toHaveBeenCalledTimes(2);
+    expect(memberMessages).toHaveBeenLastCalledWith('user-1', 1);
+    expect(adminUser).toHaveBeenCalledOnce();
+    expect(inbox).toHaveBeenCalledTimes(2);
+  });
+
+  it('opens the moderation conversation in a full screen dialog with the member from its maximize button', async () => {
+    const root = await open('/messages/admin/user-1');
+    const openSpy = vi.spyOn(TestBed.inject(MatDialog), 'open');
+    const maximize = root.querySelector<HTMLButtonElement>(
+      'app-admin-conversation button.message-thread__expand',
+    )!;
+
+    expect(maximize.getAttribute('aria-label')).toBe('Open in full screen');
+
+    maximize.click();
+    await settle();
+
+    const popup = document.querySelector<HTMLElement>('app-admin-conversation-dialog');
+
+    expect(openSpy).toHaveBeenCalledExactlyOnceWith(
+      AdminConversationDialog,
+      expect.objectContaining({
+        autoFocus: 'dialog',
+        width: 'var(--pw-dialog-fullscreen-width)',
+        height: 'var(--pw-dialog-fullscreen-height)',
+        maxWidth: 'var(--pw-dialog-fullscreen-width)',
+        maxHeight: 'var(--pw-dialog-fullscreen-height)',
+        data: { userId: 'user-1', displayName: 'Ola N', canWarn: true },
+      }),
+    );
+    expect(memberMessages).toHaveBeenCalledTimes(2);
+    expect(memberMessages).toHaveBeenLastCalledWith('user-1', 1);
+    expect(textOf(popup?.querySelector('h2'))).toBe('Conversation with Ola N');
+    expect(
+      popup?.querySelector('button.message-thread__expand')?.getAttribute('aria-label'),
+    ).toBe('Close');
+    expect(popup?.querySelector('button.admin-conversation__warn')).not.toBeNull();
+  });
+
+  it('reloads the pane moderation conversation once the full screen dialog closes', async () => {
+    const root = await open('/messages/admin/user-1');
+
+    root
+      .querySelector<HTMLButtonElement>('app-admin-conversation button.message-thread__expand')!
+      .click();
+    await settle();
+
+    expect(memberMessages).toHaveBeenCalledTimes(2);
+
+    document
+      .querySelector('app-admin-conversation-dialog')!
+      .querySelector<HTMLButtonElement>('button.message-thread__expand')!
+      .click();
+    await vi.waitFor(() => expect(memberMessages).toHaveBeenCalledTimes(3));
+
+    expect(memberMessages).toHaveBeenLastCalledWith('user-1', 1);
+    expect(adminUser).toHaveBeenCalledOnce();
+    expect(TestBed.inject(Router).url).toBe('/messages/admin/user-1');
+  });
 });
 
 describe('messagesUrlMatcher', () => {
@@ -747,8 +1508,28 @@ describe('messagesUrlMatcher', () => {
     expect(thread?.posParams?.['threadId'].path).toBe('t-1');
   });
 
+  it('matches the admin conversation without thread ids', () => {
+    const admin = messagesUrlMatcher(segments('messages', 'admin'));
+
+    expect(admin?.consumed).toHaveLength(2);
+    expect(admin?.posParams?.['admin'].path).toBe('admin');
+    expect(admin?.posParams?.['sightingId']).toBeUndefined();
+    expect(admin?.posParams?.['threadId']).toBeUndefined();
+  });
+
+  it('matches a moderation conversation with the member id only', () => {
+    const moderation = messagesUrlMatcher(segments('messages', 'admin', 'user-1'));
+
+    expect(moderation?.consumed).toHaveLength(3);
+    expect(moderation?.posParams?.['adminUserId'].path).toBe('user-1');
+    expect(moderation?.posParams?.['admin']).toBeUndefined();
+    expect(moderation?.posParams?.['sightingId']).toBeUndefined();
+    expect(moderation?.posParams?.['threadId']).toBeUndefined();
+  });
+
   it('rejects other paths', () => {
     expect(messagesUrlMatcher(segments('messages', 's-1'))).toBeNull();
+    expect(messagesUrlMatcher(segments('messages', 'admin', 'x', 'y'))).toBeNull();
     expect(messagesUrlMatcher(segments('messages', 's-1', 't-1', 'x'))).toBeNull();
     expect(messagesUrlMatcher(segments('sightings'))).toBeNull();
     expect(messagesUrlMatcher([])).toBeNull();

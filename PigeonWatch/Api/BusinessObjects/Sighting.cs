@@ -13,4 +13,5 @@ public sealed record Sighting(
     string ReporterDisplayName,
     DateTime CreatedAt,
     bool HasPhoto = false,
-    DateTime? RemovedAt = null);
+    DateTime? RemovedAt = null,
+    bool ReporterBanned = false);

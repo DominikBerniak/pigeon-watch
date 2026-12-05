@@ -30,6 +30,9 @@
         <mat-menu #userMenu="matMenu" class="pw-user-menu-panel" xPosition="before">
           <div class="app-header__menu-name">{{ user.displayName }}</div>
           <a mat-menu-item routerLink="/profile">{{ 'header.profile' | translate }}</a>
+          @if (isAdmin()) {
+            <a mat-menu-item routerLink="/admin/users">{{ 'header.moderation' | translate }}</a>
+          }
           <button mat-menu-item type="button" (click)="logout()">
             {{ 'header.logout' | translate }}
           </button>
@@ -40,12 +43,18 @@
 }
 
 <div class="app-body">
+  @if (pendingWarning()) {
+    @defer (on immediate) {
+      <app-warning-banner class="app-warning" />
+    }
+  }
   <main
     class="app-main"
     [class.app-main--guest]="!currentUser()"
     [class.app-main--wide]="layout() === 'wide'"
     [class.app-main--roomy]="layout() === 'roomy'"
     [class.app-main--fill]="fill()"
+    [class.app-main--fill-xl]="fillFromXl()"
   >
     @if (!currentUser()) {
       <app-brand size="lg" [name]="'common.appName' | translate" />

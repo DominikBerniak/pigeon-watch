@@ -140,6 +140,8 @@
               </h2>
               @if (sighting.removedAt) {
                 <app-removed-badge class="nearby-selected__removed" />
+              } @else if (sighting.isReporterBanned) {
+                <app-removed-badge class="nearby-selected__removed" reason="hidden" />
               }
             </header>
             <dl app-detail-list layout="inline">

@@ -7,6 +7,7 @@ import { Observable, Subject, of, throwError } from 'rxjs';
 import { Sighting, SightingCriticality, SightingList, SightingStatus } from '../sighting.types';
 import { SightingsApi } from '../sightings-api';
 import { MySightings } from './my-sightings';
+import { dateTimeFormat } from '../../../shared/ui/date-time/date-time.pipe';
 
 const named: Sighting = {
   id: 'sighting-1',
@@ -20,7 +21,9 @@ const named: Sighting = {
   reporterDisplayName: 'Jan K',
   createdAt: '2026-10-11T12:00:00Z',
   hasPhoto: false,
+  reporterId: null,
   removedAt: null,
+  isReporterBanned: false,
   isMine: false,
   editPermissions: null,
 };
@@ -33,7 +36,9 @@ const unnamed: Sighting = {
   criticality: SightingCriticality.monitor,
   createdAt: '2026-10-10T08:30:00Z',
   hasPhoto: false,
+  reporterId: null,
   removedAt: null,
+  isReporterBanned: false,
   isMine: false,
   editPermissions: null,
 };
@@ -135,7 +140,7 @@ describe('MySightings', () => {
       document.getElementById(items[0].querySelector('time')?.getAttribute('aria-describedby') ?? '')
         ?.textContent,
     ).toBe(
-      formatDate(named.createdAt, 'medium', 'en-US'),
+      formatDate(named.createdAt, dateTimeFormat, 'en-US'),
     );
   });
 });

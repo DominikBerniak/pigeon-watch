@@ -122,7 +122,7 @@ public class SightingCommentService(
 
     private async Task<SightingAccess?> GetVisibleAccessAsync(Guid sightingId, Guid userId, bool isAdmin, CancellationToken cancellationToken = default)
     {
-        SightingAccess? access = await sightingCommentRepository.GetSightingAccessAsync(sightingId, cancellationToken);
+        SightingAccess? access = await sightingCommentRepository.GetSightingAccessAsync(sightingId, timeProvider.GetUtcNow().UtcDateTime, cancellationToken);
 
         if (access is null || !sightingVisibilityProvider.CanView(access, userId, isAdmin))
             return null;

@@ -102,11 +102,12 @@ public class SightingCommentRepository(PigeonWatchDbContext db, ISightingComment
         return DateTime.SpecifyKind(latest, DateTimeKind.Utc);
     }
 
-    public async Task<SightingAccess?> GetSightingAccessAsync(Guid sightingId, CancellationToken cancellationToken = default)
+    public async Task<SightingAccess?> GetSightingAccessAsync(Guid sightingId, DateTime now, CancellationToken cancellationToken = default)
     {
+        IQueryable<UserBanEntity> activeBans = db.ActiveUserBans(now);
         SightingAccess? access = await db.Sightings
             .Where(e => e.Id == sightingId)
-            .Select(e => new SightingAccess(e.ReporterId, e.RemovedAt))
+            .Select(e => new SightingAccess(e.ReporterId, e.RemovedAt, activeBans.Any(ban => ban.UserId == e.ReporterId)))
             .FirstOrDefaultAsync(cancellationToken);
 
         return access;

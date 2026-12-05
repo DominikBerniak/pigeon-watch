@@ -27,6 +27,7 @@ import {
   FormActions,
   FormSubmitState,
   PageCard,
+  SelectPanelPlacement,
   SubmitButton,
   provideFormFieldDefaults,
 } from '../../../shared/ui';
@@ -86,6 +87,7 @@ const emptyReport: ReportModel = {
     MatFormFieldModule,
     MatInputModule,
     MatSelectModule,
+    SelectPanelPlacement,
     TranslatePipe,
     Alert,
     ErrorReference,

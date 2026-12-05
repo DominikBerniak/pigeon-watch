@@ -21,16 +21,47 @@ public class SightingVisibilityProviderTests
     [InlineData(true, true, true, true)]
     public void A_removed_sighting_is_visible_only_to_its_reporter_and_an_admin(bool removed, bool viewerIsReporter, bool viewerIsAdmin, bool expected)
     {
-        SightingAccess access = new(reporterId, removed ? removedAt : null);
+        SightingAccess access = new(reporterId, removed ? removedAt : null, false);
         Guid viewerId = viewerIsReporter ? reporterId : Guid.NewGuid();
 
         Assert.Equal(expected, provider.CanView(access, viewerId, viewerIsAdmin));
     }
 
-    [Fact]
-    public void A_sighting_is_removed_only_while_it_has_a_removal_time()
+    [Theory]
+    [InlineData(false, false, false)]
+    [InlineData(false, true, true)]
+    [InlineData(true, false, true)]
+    [InlineData(true, true, true)]
+    public void A_sighting_of_a_banned_reporter_is_visible_only_to_its_reporter_and_an_admin(bool viewerIsReporter, bool viewerIsAdmin, bool expected)
     {
-        Assert.True(provider.IsRemoved(new SightingAccess(reporterId, removedAt)));
-        Assert.False(provider.IsRemoved(new SightingAccess(reporterId, null)));
+        SightingAccess access = new(reporterId, null, true);
+        Guid viewerId = viewerIsReporter ? reporterId : Guid.NewGuid();
+
+        Assert.Equal(expected, provider.CanView(access, viewerId, viewerIsAdmin));
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public void A_removed_sighting_of_a_banned_reporter_is_visible_only_to_its_reporter_and_an_admin(bool viewerIsReporter, bool viewerIsAdmin)
+    {
+        SightingAccess access = new(reporterId, removedAt, true);
+        Guid viewerId = viewerIsReporter ? reporterId : Guid.NewGuid();
+
+        Assert.Equal(viewerIsReporter || viewerIsAdmin, provider.CanView(access, viewerId, viewerIsAdmin));
+    }
+
+    [Theory]
+    [InlineData(false, false, false)]
+    [InlineData(true, false, true)]
+    [InlineData(false, true, true)]
+    [InlineData(true, true, true)]
+    public void A_sighting_is_removed_while_it_has_a_removal_time_or_its_reporter_is_banned(bool removed, bool reporterBanned, bool expected)
+    {
+        SightingAccess access = new(reporterId, removed ? removedAt : null, reporterBanned);
+
+        Assert.Equal(expected, provider.IsRemoved(access));
     }
 }

@@ -69,6 +69,21 @@
   scrollbar-gutter: stable;
 }
 
+.app-warning {
+  width: 100%;
+  max-width: var(--pw-content-max-width);
+  margin: var(--pw-space-4) auto 0;
+  padding-inline: var(--pw-space-4);
+
+  @include bp.from(md) {
+    max-width: var(--pw-content-wide-max-width);
+  }
+
+  @include bp.from(xl) {
+    max-width: var(--pw-content-wide-xl-max-width);
+  }
+}
+
 .app-main {
   width: 100%;
   max-width: var(--pw-content-max-width);
@@ -97,6 +112,15 @@
   flex: 1 0 var(--pw-fill-min-height);
   flex-direction: column;
   min-height: 0;
+}
+
+.app-main--fill-xl {
+  @include bp.from(xl) {
+    display: flex;
+    flex: 1 0 var(--pw-fill-min-height);
+    flex-direction: column;
+    min-height: 0;
+  }
 }
 
 .app-main--guest {

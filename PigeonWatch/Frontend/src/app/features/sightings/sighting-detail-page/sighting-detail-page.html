@@ -84,6 +84,11 @@
             'sighting.removed.notice' | translate
           }}</app-alert>
         }
+        @if (sighting.isReporterBanned) {
+          <app-alert kind="info" class="sighting-detail__hidden">{{
+            'sighting.hiddenByBan.notice' | translate
+          }}</app-alert>
+        }
         @if (photo().kind === 'error') {
           <app-alert kind="info">{{ 'sighting.detail.photoError' | translate }}</app-alert>
         }
@@ -133,7 +138,7 @@
                     >
                       <app-icon name="mail" />
                     </a>
-                  } @else if (!sighting.removedAt) {
+                  } @else if (!hidden()) {
                     <button
                       mat-icon-button
                       type="button"
@@ -146,11 +151,22 @@
                     </button>
                   }
                 }
+                @if (moderatorId(); as ownId) {
+                  @if (sighting.reporterId && sighting.reporterId !== ownId) {
+                    <a
+                      mat-button
+                      class="sighting-detail__moderate"
+                      [routerLink]="['/admin/users', sighting.reporterId]"
+                      [attr.aria-label]="'sighting.detail.moderateUser' | translate: sighting.reporterDisplayName"
+                      >{{ 'sighting.detail.moderate' | translate }}</a
+                    >
+                  }
+                }
               </span>
             </div>
             <div app-detail-item [label]="'sighting.detail.reportedAt' | translate">
               <time [attr.datetime]="sighting.createdAt">{{
-                sighting.createdAt | date: 'medium'
+                sighting.createdAt | dateTime
               }}</time>
             </div>
           </dl>
@@ -166,7 +182,11 @@
             {{ coordinatesText() }}
           </div>
         </dl>
-        <app-sighting-comments [sightingId]="sighting.id" [readOnly]="!!sighting.removedAt" />
+        <app-sighting-comments
+          [sightingId]="sighting.id"
+          [readOnly]="hidden()"
+          [moderatorId]="moderatorId()"
+        />
       </div>
       <div class="sighting-detail__map">
         <div id="sighting-detail-map">

@@ -10,7 +10,11 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
 import { TranslatePipe } from '../../../../core/resources/translate.pipe';
-import { CriticalityBadge, provideFormFieldDefaults } from '../../../../shared/ui';
+import {
+  CriticalityBadge,
+  SelectPanelPlacement,
+  provideFormFieldDefaults,
+} from '../../../../shared/ui';
 import {
   SightingCriticality,
   SightingFilters,
@@ -25,7 +29,14 @@ const noFilters: SightingFilters = { statuses: [], criticalities: [] };
 
 @Component({
   selector: 'app-sighting-filters',
-  imports: [MatButtonModule, MatFormFieldModule, MatSelectModule, TranslatePipe, CriticalityBadge],
+  imports: [
+    MatButtonModule,
+    MatFormFieldModule,
+    MatSelectModule,
+    SelectPanelPlacement,
+    TranslatePipe,
+    CriticalityBadge,
+  ],
   providers: [provideFormFieldDefaults()],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './sighting-filters.html',

@@ -5,4 +5,6 @@ public sealed record FixtureContext(
     IReadOnlyList<string> RegisteredDisplayNames,
     Guid SightingId,
     Guid CommentId,
-    Guid ThreadId);
+    Guid ThreadId,
+    Guid UserId,
+    Guid AdminMessageId);

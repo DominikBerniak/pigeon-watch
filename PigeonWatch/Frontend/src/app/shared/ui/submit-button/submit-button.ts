@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 
-export type SubmitButtonTone = 'primary' | 'success';
+export type SubmitButtonTone = 'primary' | 'success' | 'danger';
 
 @Component({
   selector: 'app-submit-button',

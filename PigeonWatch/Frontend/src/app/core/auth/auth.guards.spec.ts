@@ -11,19 +11,23 @@ import {
   provideRouter,
 } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { Observable, firstValueFrom, isObservable, of } from 'rxjs';
+import { Observable, Subject, firstValueFrom, isObservable, of } from 'rxjs';
 import { routes } from '../../app.routes';
 import { NearbyMapPage } from '../../features/sightings/nearby-map-page/nearby-map-page';
 import { MapView } from '../../shared/map/map-view/map-view';
 import { MapViewStub } from '../../shared/map/testing/map-view-stub';
-import { authGuard, guestGuard } from './auth.guards';
+import { adminGuard, authGuard, guestGuard } from './auth.guards';
 import { SessionService } from './session.service';
 
 describe('auth guards', () => {
   const authenticated = signal(false);
+  const admin = signal(false);
+  let ready: () => Observable<void>;
 
   beforeEach(() => {
     authenticated.set(false);
+    admin.set(false);
+    ready = () => of(undefined);
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(),
@@ -32,8 +36,9 @@ describe('auth guards', () => {
         {
           provide: SessionService,
           useValue: {
-            whenReady: () => of(undefined),
+            whenReady: () => ready(),
             isAuthenticated: authenticated.asReadonly(),
+            isAdmin: admin.asReadonly(),
           },
         },
       ],
@@ -144,4 +149,63 @@ describe('auth guards', () => {
       expect(serialize(result)).toBe('/');
     },
   );
+
+  it('lets an admin through the admin guard', async () => {
+    authenticated.set(true);
+    admin.set(true);
+
+    const result = await runGuard(() =>
+      adminGuard({} as ActivatedRouteSnapshot, { url: '/admin/users' } as RouterStateSnapshot),
+    );
+
+    expect(result).toBe(true);
+  });
+
+  it('sends a member from the admin guard to the home page', async () => {
+    authenticated.set(true);
+
+    const result = await runGuard(() =>
+      adminGuard({} as ActivatedRouteSnapshot, { url: '/admin/users' } as RouterStateSnapshot),
+    );
+
+    expect(serialize(result)).toBe('/');
+  });
+
+  it('waits for the session to be ready before the admin guard decides', () => {
+    const readiness = new Subject<void>();
+    let decided: unknown = undefined;
+
+    ready = () => readiness.asObservable();
+    authenticated.set(true);
+    const result = TestBed.runInInjectionContext(() =>
+      adminGuard({} as ActivatedRouteSnapshot, { url: '/admin/users' } as RouterStateSnapshot),
+    ) as Observable<unknown>;
+
+    result.subscribe((value) => (decided = value));
+    admin.set(true);
+
+    expect(decided).toBeUndefined();
+
+    readiness.next();
+    readiness.complete();
+
+    expect(decided).toBe(true);
+  });
+
+  it('lands a member who types an admin URL on the home page', async () => {
+    authenticated.set(true);
+    const harness = await RouterTestingHarness.create();
+
+    await harness.navigateByUrl('/admin/users');
+
+    expect(TestBed.inject(Router).url).toBe('/');
+  });
+
+  it('routes a logged-out visit to an admin page to login', async () => {
+    const harness = await RouterTestingHarness.create();
+
+    await harness.navigateByUrl('/admin/users/user-1');
+
+    expect(TestBed.inject(Router).url).toBe('/login?returnUrl=%2Fadmin%2Fusers%2Fuser-1');
+  });
 });

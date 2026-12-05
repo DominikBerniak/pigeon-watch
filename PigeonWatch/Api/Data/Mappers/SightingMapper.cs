@@ -21,7 +21,7 @@ public class SightingMapper : ISightingMapper
         };
     }
 
-    Sighting ISightingMapper.ToSighting(SightingEntity entity)
+    Sighting ISightingMapper.ToSighting(SightingEntity entity, bool reporterBanned)
     {
         return new Sighting(
             entity.Id,
@@ -36,6 +36,7 @@ public class SightingMapper : ISightingMapper
             entity.Reporter.DisplayName,
             DateTime.SpecifyKind(entity.CreateDate, DateTimeKind.Utc),
             entity.PhotoBlobName is not null,
-            entity.RemovedAt is null ? null : DateTime.SpecifyKind(entity.RemovedAt.Value, DateTimeKind.Utc));
+            entity.RemovedAt is null ? null : DateTime.SpecifyKind(entity.RemovedAt.Value, DateTimeKind.Utc),
+            reporterBanned);
     }
 }

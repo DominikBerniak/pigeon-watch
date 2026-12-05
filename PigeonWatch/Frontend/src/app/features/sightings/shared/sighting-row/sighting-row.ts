@@ -1,4 +1,3 @@
-import { DatePipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -15,7 +14,7 @@ import { RouterLink } from '@angular/router';
 import { Observable, catchError, map, of, startWith, switchMap } from 'rxjs';
 import { ErrorReportingService } from '../../../../core/error-reporting/error-reporting.service';
 import { TranslatePipe } from '../../../../core/resources/translate.pipe';
-import { CriticalityBadge, Tooltip } from '../../../../shared/ui';
+import { CriticalityBadge, DateTimePipe, Tooltip } from '../../../../shared/ui';
 import { PhotoEncoder } from '../photo-encoder';
 import { RemovedBadge } from '../removed-badge/removed-badge';
 import {
@@ -38,7 +37,7 @@ const visibilityMargin = '200px';
 
 @Component({
   selector: 'li[app-sighting-row]',
-  imports: [DatePipe, RouterLink, TranslatePipe, CriticalityBadge, Tooltip, RemovedBadge],
+  imports: [DateTimePipe, RouterLink, TranslatePipe, CriticalityBadge, Tooltip, RemovedBadge],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './sighting-row.html',
   styleUrl: './sighting-row.scss',

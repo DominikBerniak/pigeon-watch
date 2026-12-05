@@ -15,7 +15,7 @@ public class SightingThreadMapper : ISightingThreadMapper
         };
     }
 
-    SightingThread ISightingThreadMapper.ToThread(SightingThreadEntity entity, bool hasUnread)
+    SightingThread ISightingThreadMapper.ToThread(SightingThreadEntity entity, bool hasUnread, bool reporterBanned)
     {
         return new SightingThread(
             entity.Id,
@@ -27,7 +27,7 @@ public class SightingThreadMapper : ISightingThreadMapper
             entity.Participant.DisplayName,
             DateTime.SpecifyKind(entity.LastMessageAt, DateTimeKind.Utc),
             hasUnread,
-            entity.Sighting.RemovedAt is not null);
+            entity.Sighting.RemovedAt is not null || reporterBanned);
     }
 
     SightingMessage ISightingThreadMapper.ToMessage(SightingMessageEntity entity)

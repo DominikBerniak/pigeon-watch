@@ -1,0 +1,31 @@
+@if (warning(); as pending) {
+  <section class="warning-banner" aria-labelledby="warning-banner-title">
+    <app-alert kind="warning">
+      <form class="warning-banner__body" (submit)="acknowledge($event)">
+        <div class="warning-banner__heading">
+          <p id="warning-banner-title" class="warning-banner__title">
+            {{ 'moderation.warning.title' | translate }}
+          </p>
+          <time class="pw-text-small" [attr.datetime]="pending.createdAt">{{
+            pending.createdAt | dateTime
+          }}</time>
+        </div>
+        <p class="warning-banner__text">{{ pending.text }}</p>
+        <div class="pw-cluster warning-banner__actions">
+          <a mat-button class="warning-banner__open" routerLink="/messages/admin">{{
+            'moderation.warning.openConversation' | translate
+          }}</a>
+          <app-submit-button [busy]="busy()">{{
+            'moderation.warning.acknowledge' | translate
+          }}</app-submit-button>
+        </div>
+      </form>
+    </app-alert>
+    @if (failure(); as failed) {
+      <app-alert kind="error">
+        {{ 'moderation.warning.error' | translate }}
+        <app-error-reference [traceId]="failed.traceId" />
+      </app-alert>
+    }
+  </section>
+}

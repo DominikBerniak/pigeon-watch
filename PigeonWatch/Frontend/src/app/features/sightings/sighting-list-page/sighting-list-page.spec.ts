@@ -42,7 +42,9 @@ const urgent: Sighting = {
   reporterDisplayName: 'Jan K',
   createdAt: '2026-10-11T12:00:00Z',
   hasPhoto: false,
+  reporterId: null,
   removedAt: null,
+  isReporterBanned: false,
   isMine: false,
   editPermissions: null,
 };
@@ -55,7 +57,9 @@ const monitor: Sighting = {
   criticality: SightingCriticality.monitor,
   createdAt: '2026-10-11T11:00:00Z',
   hasPhoto: false,
+  reporterId: null,
   removedAt: null,
+  isReporterBanned: false,
   isMine: false,
   editPermissions: null,
 };
@@ -352,7 +356,7 @@ describe('SightingListPage', () => {
         [...root().querySelectorAll('li[app-sighting-row] time')].map((time) =>
           time.textContent?.trim(),
         ),
-      ).toEqual(['30 min ago', '1 h ago']);
+      ).toEqual(['30 min ago', '2 h ago']);
       expect(root().querySelectorAll('li[app-sighting-row] app-criticality-badge')).toHaveLength(2);
     } finally {
       vi.useRealTimers();

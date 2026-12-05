@@ -257,7 +257,7 @@ public class SightingServicePhotoTests
     public async Task Open_photo_and_thumbnail_of_a_removed_sighting_are_null_for_a_member_without_touching_photo_storage()
     {
         Guid sightingId = Guid.NewGuid();
-        StubPhotoAccess(sightingId, new SightingAccess(Guid.NewGuid(), now.UtcDateTime), $"{Guid.NewGuid():D}.jpg");
+        StubPhotoAccess(sightingId, new SightingAccess(Guid.NewGuid(), now.UtcDateTime, false), $"{Guid.NewGuid():D}.jpg");
 
         Stream? photo = await CreateService().OpenPhotoAsync(sightingId, Guid.NewGuid(), false, cancellationToken);
         Stream? thumbnail = await CreateService().OpenPhotoThumbnailAsync(sightingId, Guid.NewGuid(), false, cancellationToken);
@@ -271,7 +271,7 @@ public class SightingServicePhotoTests
     public async Task Open_photo_and_thumbnail_of_an_unknown_sighting_are_null_without_touching_photo_storage()
     {
         Guid sightingId = Guid.NewGuid();
-        sightingRepository.GetPhotoAccessAsync(sightingId, Arg.Any<CancellationToken>()).Returns((SightingPhotoAccess?)null);
+        sightingRepository.GetPhotoAccessAsync(sightingId, Arg.Any<DateTime>(), Arg.Any<CancellationToken>()).Returns((SightingPhotoAccess?)null);
 
         Stream? photo = await CreateService().OpenPhotoAsync(sightingId, Guid.NewGuid(), true, cancellationToken);
         Stream? thumbnail = await CreateService().OpenPhotoThumbnailAsync(sightingId, Guid.NewGuid(), true, cancellationToken);
@@ -292,7 +292,7 @@ public class SightingServicePhotoTests
         string blobName = $"{Guid.NewGuid():D}.jpg";
         using MemoryStream storedPhoto = new(normalizedJpeg);
         using MemoryStream storedThumbnail = new(thumbnailJpeg);
-        StubPhotoAccess(sightingId, new SightingAccess(reporterId, now.UtcDateTime), blobName);
+        StubPhotoAccess(sightingId, new SightingAccess(reporterId, now.UtcDateTime, false), blobName);
         sightingPhotoStore.OpenReadAsync(blobName, Arg.Any<CancellationToken>()).Returns(storedPhoto);
         sightingPhotoStore.OpenReadAsync(ThumbnailNameOf(blobName), Arg.Any<CancellationToken>()).Returns(storedThumbnail);
 
@@ -500,7 +500,7 @@ public class SightingServicePhotoTests
             SightingPhotoChange.Replace,
             newBlobName,
             Arg.Any<CancellationToken>());
-        await sightingRepository.DidNotReceive().GetPhotoAccessAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+        await sightingRepository.DidNotReceive().GetPhotoAccessAsync(Arg.Any<Guid>(), Arg.Any<DateTime>(), Arg.Any<CancellationToken>());
         await sightingPhotoStore.Received(1).DeleteAsync(oldBlobName, Arg.Any<CancellationToken>());
         await sightingPhotoStore.Received(1).DeleteAsync(ThumbnailNameOf(oldBlobName), Arg.Any<CancellationToken>());
         await sightingPhotoStore.DidNotReceive().DeleteAsync(newBlobName, Arg.Any<CancellationToken>());
@@ -544,7 +544,7 @@ public class SightingServicePhotoTests
             SightingPhotoChange.Keep,
             null,
             Arg.Any<CancellationToken>());
-        await sightingRepository.DidNotReceive().GetPhotoAccessAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+        await sightingRepository.DidNotReceive().GetPhotoAccessAsync(Arg.Any<Guid>(), Arg.Any<DateTime>(), Arg.Any<CancellationToken>());
         await AssertNoNormalizationAsync();
         AssertNoStoreCalls();
     }
@@ -578,7 +578,7 @@ public class SightingServicePhotoTests
         string staleBlobName = $"{Guid.NewGuid():D}.jpg";
         string savedRowBlobName = $"{Guid.NewGuid():D}.jpg";
         Sighting stored = StoredSighting(savedRowBlobName);
-        StubPhotoAccess(stored.Id, new SightingAccess(stored.ReporterId, null), staleBlobName);
+        StubPhotoAccess(stored.Id, new SightingAccess(stored.ReporterId, null, false), staleBlobName);
 
         SightingUpdateResult result = await CreateService().UpdateAsync(UpdateOf(stored) with { RemovePhoto = true }, false, cancellationToken);
 
@@ -595,7 +595,7 @@ public class SightingServicePhotoTests
         string staleBlobName = $"{Guid.NewGuid():D}.jpg";
         string savedRowBlobName = $"{Guid.NewGuid():D}.jpg";
         Sighting stored = StoredSighting(savedRowBlobName);
-        StubPhotoAccess(stored.Id, new SightingAccess(stored.ReporterId, null), staleBlobName);
+        StubPhotoAccess(stored.Id, new SightingAccess(stored.ReporterId, null, false), staleBlobName);
 
         SightingUpdateResult result = await CreateService().UpdateAsync(UpdateOf(stored) with { Photo = Photo() }, false, cancellationToken);
 
@@ -611,7 +611,7 @@ public class SightingServicePhotoTests
     public async Task Update_without_a_photo_deletes_nothing_even_when_the_photo_was_replaced_after_the_read()
     {
         Sighting stored = StoredSighting($"{Guid.NewGuid():D}.jpg");
-        StubPhotoAccess(stored.Id, new SightingAccess(stored.ReporterId, null), $"{Guid.NewGuid():D}.jpg");
+        StubPhotoAccess(stored.Id, new SightingAccess(stored.ReporterId, null, false), $"{Guid.NewGuid():D}.jpg");
 
         SightingUpdateResult result = await CreateService().UpdateAsync(UpdateOf(stored) with { Name = "Renamed" }, false, cancellationToken);
 
@@ -788,8 +788,8 @@ public class SightingServicePhotoTests
             "Pidgey",
             now.UtcDateTime,
             photoBlobName is not null);
-        sightingRepository.GetByIdAsync(stored.Id, Arg.Any<CancellationToken>()).Returns(stored);
-        StubPhotoAccess(stored.Id, new SightingAccess(stored.ReporterId, null), photoBlobName);
+        sightingRepository.GetByIdAsync(stored.Id, Arg.Any<DateTime>(), Arg.Any<CancellationToken>()).Returns(stored);
+        StubPhotoAccess(stored.Id, new SightingAccess(stored.ReporterId, null, false), photoBlobName);
         sightingRepository
             .UpdateAsync(stored.Id, stored.ReporterId, Arg.Any<SightingUpdate>(), Arg.Any<SightingPhotoChange>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())
             .Returns(call => Updated(stored, photoBlobName, call.ArgAt<SightingUpdate>(2), call.ArgAt<SightingPhotoChange>(3)));
@@ -799,13 +799,13 @@ public class SightingServicePhotoTests
 
     private void StubPhotoAccess(Guid sightingId, string? photoBlobName)
     {
-        StubPhotoAccess(sightingId, new SightingAccess(Guid.NewGuid(), null), photoBlobName);
+        StubPhotoAccess(sightingId, new SightingAccess(Guid.NewGuid(), null, false), photoBlobName);
     }
 
     private void StubPhotoAccess(Guid sightingId, SightingAccess access, string? photoBlobName)
     {
         sightingRepository
-            .GetPhotoAccessAsync(sightingId, Arg.Any<CancellationToken>())
+            .GetPhotoAccessAsync(sightingId, Arg.Any<DateTime>(), Arg.Any<CancellationToken>())
             .Returns(new SightingPhotoAccess(access, photoBlobName));
     }
 

@@ -219,7 +219,7 @@ public class SightingServiceTests
     public async Task Get_returns_null_for_an_unknown_id()
     {
         Guid unknownId = Guid.NewGuid();
-        sightingRepository.GetByIdAsync(unknownId, Arg.Any<CancellationToken>()).Returns((Sighting?)null);
+        sightingRepository.GetByIdAsync(unknownId, Arg.Any<DateTime>(), Arg.Any<CancellationToken>()).Returns((Sighting?)null);
 
         Sighting? sighting = await CreateService().GetAsync(unknownId, Guid.NewGuid(), false, cancellationToken);
 
@@ -230,7 +230,7 @@ public class SightingServiceTests
     public async Task Get_returns_the_stored_sighting()
     {
         Sighting stored = SightingAt(centreLatitude, centreLongitude, now.UtcDateTime);
-        sightingRepository.GetByIdAsync(stored.Id, Arg.Any<CancellationToken>()).Returns(stored);
+        sightingRepository.GetByIdAsync(stored.Id, Arg.Any<DateTime>(), Arg.Any<CancellationToken>()).Returns(stored);
 
         Sighting? sighting = await CreateService().GetAsync(stored.Id, Guid.NewGuid(), false, cancellationToken);
 
@@ -279,7 +279,7 @@ public class SightingServiceTests
             Arg.Any<IReadOnlyCollection<SightingCriticality>>(),
             Arg.Any<int>(),
             isAdmin,
-            Arg.Any<CancellationToken>());
+            Arg.Any<DateTime>(), Arg.Any<CancellationToken>());
     }
 
     [Theory]
@@ -299,7 +299,7 @@ public class SightingServiceTests
             Arg.Any<int>(),
             Arg.Any<int>(),
             isAdmin,
-            Arg.Any<CancellationToken>());
+            Arg.Any<DateTime>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -321,7 +321,7 @@ public class SightingServiceTests
             Arg.Is<IReadOnlyCollection<SightingCriticality>>(criticalities => criticalities.Count == 0),
             SightingRules.NearbyBoxMaxRows,
             false,
-            Arg.Any<CancellationToken>());
+            Arg.Any<DateTime>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -407,7 +407,7 @@ public class SightingServiceTests
             Arg.Is<IReadOnlyCollection<SightingCriticality>>(criticalities => criticalities.Count == 0),
             SightingRules.NearbyBoxMaxRows,
             false,
-            Arg.Any<CancellationToken>());
+            Arg.Any<DateTime>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -435,7 +435,7 @@ public class SightingServiceTests
             Arg.Is<IReadOnlyCollection<SightingCriticality>>(criticalities => criticalities.SequenceEqual(new[] { SightingCriticality.Urgent })),
             SightingRules.NearbyBoxMaxRows,
             false,
-            Arg.Any<CancellationToken>());
+            Arg.Any<DateTime>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -462,7 +462,7 @@ public class SightingServiceTests
                 criticalities.Order().SequenceEqual(new[] { SightingCriticality.Monitor, SightingCriticality.NeedsHelpSoon })),
             SightingRules.NearbyBoxMaxRows,
             false,
-            Arg.Any<CancellationToken>());
+            Arg.Any<DateTime>(), Arg.Any<CancellationToken>());
     }
 
     [Theory]
@@ -546,7 +546,7 @@ public class SightingServiceTests
             0,
             SightingRules.ListDefaultPageSize,
             false,
-            Arg.Any<CancellationToken>());
+            Arg.Any<DateTime>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -567,7 +567,7 @@ public class SightingServiceTests
             Arg.Any<int>(),
             Arg.Any<int>(),
             false,
-            Arg.Any<CancellationToken>());
+            Arg.Any<DateTime>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -594,7 +594,7 @@ public class SightingServiceTests
             Arg.Any<int>(),
             Arg.Any<int>(),
             false,
-            Arg.Any<CancellationToken>());
+            Arg.Any<DateTime>(), Arg.Any<CancellationToken>());
     }
 
     [Theory]
@@ -618,7 +618,7 @@ public class SightingServiceTests
             expectedSkip,
             pageSize,
             false,
-            Arg.Any<CancellationToken>());
+            Arg.Any<DateTime>(), Arg.Any<CancellationToken>());
     }
 
     [Theory]
@@ -731,12 +731,12 @@ public class SightingServiceTests
     {
         Guid reporterId = Guid.NewGuid();
         List<Sighting> stored = [SightingAt(centreLatitude, centreLongitude, now.UtcDateTime)];
-        sightingRepository.ListByReporterAsync(reporterId, SightingRules.MineMaxResults, Arg.Any<CancellationToken>()).Returns(stored);
+        sightingRepository.ListByReporterAsync(reporterId, SightingRules.MineMaxResults, Arg.Any<DateTime>(), Arg.Any<CancellationToken>()).Returns(stored);
 
         IReadOnlyList<Sighting> mine = await CreateService().GetMineAsync(reporterId, cancellationToken);
 
         Assert.Equal(stored, mine);
-        await sightingRepository.Received(1).ListByReporterAsync(reporterId, 50, Arg.Any<CancellationToken>());
+        await sightingRepository.Received(1).ListByReporterAsync(reporterId, 50, Arg.Any<DateTime>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -809,7 +809,7 @@ public class SightingServiceTests
 
         Assert.False(result.Succeeded);
         Assert.Equal([SightingErrorCodes.InvalidStatus], result.Errors.Select(error => error.Code));
-        await sightingRepository.DidNotReceive().GetByIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+        await sightingRepository.DidNotReceive().GetByIdAsync(Arg.Any<Guid>(), Arg.Any<DateTime>(), Arg.Any<CancellationToken>());
         await AssertNoUpdateAsync();
     }
 
@@ -849,7 +849,7 @@ public class SightingServiceTests
             cancellationToken);
 
         Assert.Equal([SightingErrorCodes.PhotoConflict], result.Errors.Select(error => error.Code));
-        await sightingRepository.DidNotReceive().GetByIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+        await sightingRepository.DidNotReceive().GetByIdAsync(Arg.Any<Guid>(), Arg.Any<DateTime>(), Arg.Any<CancellationToken>());
         await AssertNoUpdateAsync();
     }
 
@@ -857,7 +857,7 @@ public class SightingServiceTests
     public async Task Update_returns_sighting_not_found_for_an_unknown_id()
     {
         Guid unknownId = Guid.NewGuid();
-        sightingRepository.GetByIdAsync(unknownId, Arg.Any<CancellationToken>()).Returns((Sighting?)null);
+        sightingRepository.GetByIdAsync(unknownId, Arg.Any<DateTime>(), Arg.Any<CancellationToken>()).Returns((Sighting?)null);
 
         SightingUpdateResult result = await CreateService().UpdateAsync(
             new SightingUpdate(unknownId, Guid.NewGuid(), null, "Limping", "Cannot fly", SightingStatus.Spotted, SightingCriticality.Monitor),
@@ -1142,7 +1142,7 @@ public class SightingServiceTests
         SightingUpdateResult result = await CreateService().UpdateAsync(UpdateOf(removed) with { Description = "   " }, false, cancellationToken);
 
         Assert.Equal([SightingErrorCodes.DescriptionRequired], result.Errors.Select(error => error.Code));
-        await sightingRepository.DidNotReceive().GetByIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+        await sightingRepository.DidNotReceive().GetByIdAsync(Arg.Any<Guid>(), Arg.Any<DateTime>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -1197,7 +1197,7 @@ public class SightingServiceTests
     public async Task Restore_by_an_admin_of_an_unknown_sighting_is_sighting_not_found()
     {
         Guid unknownId = Guid.NewGuid();
-        sightingRepository.RestoreAsync(unknownId, Arg.Any<CancellationToken>()).Returns((Sighting?)null);
+        sightingRepository.RestoreAsync(unknownId, Arg.Any<DateTime>(), Arg.Any<CancellationToken>()).Returns((Sighting?)null);
 
         SightingRemovalResult result = await CreateService().RestoreAsync(unknownId, true, cancellationToken);
 
@@ -1209,7 +1209,7 @@ public class SightingServiceTests
     public async Task Restore_by_an_admin_returns_the_restored_sighting()
     {
         Sighting restored = SightingAt(centreLatitude, centreLongitude, now.UtcDateTime);
-        sightingRepository.RestoreAsync(restored.Id, Arg.Any<CancellationToken>()).Returns(restored);
+        sightingRepository.RestoreAsync(restored.Id, Arg.Any<DateTime>(), Arg.Any<CancellationToken>()).Returns(restored);
 
         SightingRemovalResult result = await CreateService().RestoreAsync(restored.Id, true, cancellationToken);
 
@@ -1247,7 +1247,7 @@ public class SightingServiceTests
             Guid.NewGuid(),
             "Pidgey",
             now.UtcDateTime);
-        sightingRepository.GetByIdAsync(stored.Id, Arg.Any<CancellationToken>()).Returns(stored);
+        sightingRepository.GetByIdAsync(stored.Id, Arg.Any<DateTime>(), Arg.Any<CancellationToken>()).Returns(stored);
         sightingRepository
             .UpdateAsync(stored.Id, stored.ReporterId, Arg.Any<SightingUpdate>(), Arg.Any<SightingPhotoChange>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())
             .Returns(call => Updated(stored, call.ArgAt<SightingUpdate>(2), call.ArgAt<SightingPhotoChange>(3)));
@@ -1259,7 +1259,7 @@ public class SightingServiceTests
     {
         Sighting stored = StoredSighting();
         Sighting removed = stored with { RemovedAt = now.UtcDateTime.AddMinutes(-5) };
-        sightingRepository.GetByIdAsync(removed.Id, Arg.Any<CancellationToken>()).Returns(removed);
+        sightingRepository.GetByIdAsync(removed.Id, Arg.Any<DateTime>(), Arg.Any<CancellationToken>()).Returns(removed);
 
         return removed;
     }
@@ -1313,7 +1313,7 @@ public class SightingServiceTests
             Arg.Any<IReadOnlyCollection<SightingCriticality>>(),
             Arg.Any<int>(),
             Arg.Any<bool>(),
-            Arg.Any<CancellationToken>());
+            Arg.Any<DateTime>(), Arg.Any<CancellationToken>());
     }
 
     private async Task AssertNoPageQueryAsync()
@@ -1325,7 +1325,7 @@ public class SightingServiceTests
             Arg.Any<int>(),
             Arg.Any<int>(),
             Arg.Any<bool>(),
-            Arg.Any<CancellationToken>());
+            Arg.Any<DateTime>(), Arg.Any<CancellationToken>());
     }
 
     private void PageInRadius(SightingPage page)
@@ -1338,7 +1338,7 @@ public class SightingServiceTests
                 Arg.Any<int>(),
                 Arg.Any<int>(),
                 Arg.Any<bool>(),
-                Arg.Any<CancellationToken>())
+                Arg.Any<DateTime>(), Arg.Any<CancellationToken>())
             .Returns(page);
     }
 
@@ -1359,7 +1359,7 @@ public class SightingServiceTests
                 Arg.Any<IReadOnlyCollection<SightingCriticality>>(),
                 Arg.Any<int>(),
                 Arg.Any<bool>(),
-                Arg.Any<CancellationToken>())
+                Arg.Any<DateTime>(), Arg.Any<CancellationToken>())
             .Returns(candidates);
     }
 

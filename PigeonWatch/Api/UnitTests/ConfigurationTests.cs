@@ -15,6 +15,7 @@ namespace PigeonWatch.UnitTests;
 public class ConfigurationTests
 {
     private readonly IAccountRepository accountRepository = Substitute.For<IAccountRepository>();
+    private readonly IAdminThreadService adminThreadService = Substitute.For<IAdminThreadService>();
 
     [Fact]
     public async Task Client_configuration_matches_account_rules()
@@ -126,7 +127,26 @@ public class ConfigurationTests
         Assert.Equal("user@example.com", model.CurrentUser.Email);
         Assert.Equal("Pidgey", model.CurrentUser.DisplayName);
         Assert.Empty(model.CurrentUser.Roles);
+        Assert.Null(model.PendingWarning);
         Assert.Equal("private, no-store", controller.Response.Headers.CacheControl.ToString());
+    }
+
+    [Fact]
+    public async Task General_endpoint_carries_the_oldest_pending_warning()
+    {
+        CurrentUser user = new(Guid.NewGuid(), "user@example.com", "Pidgey");
+        PendingWarning warning = new(Guid.NewGuid(), "Please keep reports factual", new DateTime(2026, 12, 2, 12, 0, 0, DateTimeKind.Utc));
+        accountRepository.GetCurrentUserAsync(user.Id, Arg.Any<CancellationToken>()).Returns(user);
+        adminThreadService.GetPendingWarningAsync(user.Id, Arg.Any<CancellationToken>()).Returns(warning);
+        ConfigurationController controller = CreateController(Authenticated(user.Id));
+
+        ActionResult<GeneralConfigurationModel> result = await controller.GetGeneral(TestContext.Current.CancellationToken);
+
+        GeneralConfigurationModel model = Assert.IsType<GeneralConfigurationModel>(Assert.IsType<OkObjectResult>(result.Result).Value);
+        Assert.NotNull(model.PendingWarning);
+        Assert.Equal(warning.Id, model.PendingWarning.Id);
+        Assert.Equal(warning.Text, model.PendingWarning.Text);
+        Assert.Equal(warning.CreatedAt, model.PendingWarning.CreatedAt);
     }
 
     [Fact]
@@ -146,6 +166,7 @@ public class ConfigurationTests
         return new(
             new ClientConfigurationService(),
             new GeneralConfigurationService(accountRepository),
+            adminThreadService,
             new ClientConfigurationViewModelCreator(),
             new GeneralConfigurationViewModelCreator(),
             NullLogger<ConfigurationController>.Instance)

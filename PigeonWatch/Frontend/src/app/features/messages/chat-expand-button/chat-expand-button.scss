@@ -1,0 +1,10 @@
+:host {
+  display: block;
+  flex: none;
+}
+
+.message-thread__expand-icon {
+  display: block;
+  width: var(--pw-header-icon-size);
+  height: var(--pw-header-icon-size);
+}

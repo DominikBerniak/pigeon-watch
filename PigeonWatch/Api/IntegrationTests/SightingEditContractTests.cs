@@ -486,7 +486,6 @@ public sealed class SightingEditContractTests : IDisposable
     {
         string[] forbidden =
         [
-            "reporterId",
             "createUser",
             "updateUser",
             "createDate",

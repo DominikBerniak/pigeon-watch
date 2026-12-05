@@ -19,7 +19,10 @@ import {
   sinkCommentTotal,
   sinkContactThread,
   sinkEditableSighting,
+  sinkAdminMessages,
+  sinkAdminWarningMessages,
   sinkInboxPageSize,
+  sinkPendingWarning,
   sinkListSightings,
   sinkLockedSighting,
   sinkLongNameSighting,
@@ -32,6 +35,11 @@ import {
   sinkSightings,
   sinkStartThreadTraceId,
   sinkThreads,
+  sinkAdminThreadItems,
+  sinkAdminUserItems,
+  sinkBanReason,
+  sinkModeratedUserId,
+  sinkModerationThreadTotal,
 } from './cell-stubs';
 import { KitchenSink } from './kitchen-sink';
 
@@ -167,6 +175,9 @@ describe('KitchenSink', { timeout: sinkTestTimeout }, () => {
       sightingList: 'app-sighting-list-page',
       messages: 'app-messages-page',
       header: 'app-messages-link',
+      warningBanner: 'app-warning-banner',
+      adminUsers: 'app-admin-users-page',
+      adminUser: 'app-admin-user-page',
     };
 
     expect(root.querySelectorAll('app-state-cell').length).toBe(definitions.length);
@@ -178,7 +189,7 @@ describe('KitchenSink', { timeout: sinkTestTimeout }, () => {
       expect(textOf(element.querySelector('h3'))).toBe(definition.label);
       expect(
         element.querySelectorAll(
-          'app-profile-page, app-nearby-map-page, app-sighting-detail-page, app-edit-sighting-page, app-sighting-list-page, app-messages-page, app-messages-link',
+          'app-profile-page, app-nearby-map-page, app-sighting-detail-page, app-edit-sighting-page, app-sighting-list-page, app-messages-page, app-messages-link, app-warning-banner, app-admin-users-page, app-admin-user-page',
         ),
       ).toHaveLength(1);
       expect(element.querySelector(pageOf[definition.group])).not.toBeNull();
@@ -1432,6 +1443,224 @@ describe('KitchenSink', { timeout: sinkTestTimeout }, () => {
     });
   });
 
+  function adminRowOf(id: string): HTMLAnchorElement | null {
+    return cell(id).querySelector<HTMLAnchorElement>('a.messages__thread--admin');
+  }
+
+  function adminBubblesOf(id: string): HTMLElement[] {
+    return [...cell(id).querySelectorAll<HTMLElement>('app-admin-thread li.message-thread__item')];
+  }
+
+  it('shows the pending warning banner with its text and both actions', async () => {
+    const id = 'header-warning-banner';
+
+    await eventually(() => {
+      const banner = cell(id).querySelector('app-warning-banner app-alert');
+
+      expect(banner?.classList).toContain('alert--warning');
+      expect(textOf(banner?.querySelector('.warning-banner__title'))).toBe(
+        label('moderation.warning.title'),
+      );
+      expect(textOf(banner?.querySelector('.warning-banner__text'))).toBe(sinkPendingWarning.text);
+      expect(textOf(banner?.querySelector('a.warning-banner__open'))).toBe(
+        label('moderation.warning.openConversation'),
+      );
+      expect(textOf(banner?.querySelector('app-submit-button button'))).toBe(
+        label('moderation.warning.acknowledge'),
+      );
+    });
+  });
+
+  it('pins the admin conversation above the threads with its unread mark', async () => {
+    const id = 'messages-admin-row';
+
+    await eventually(() => {
+      const row = adminRowOf(id);
+
+      expect(textOf(row?.querySelector('.messages__counterpart'))).toBe(
+        label('messages.admin.name'),
+      );
+      expect(row?.classList).toContain('messages__thread--unread');
+      expect(row?.getAttribute('aria-current')).toBeNull();
+      expect(threadRowsOf(id)).toHaveLength(sinkInboxPageSize + 1);
+      expect(threadRowsOf(id)[0]).toBe(row);
+      expect(adminRowOf('messages-list')).toBeNull();
+    });
+  });
+
+  it('shows the admin conversation with labelled admin messages, own replies and an acknowledged warning', async () => {
+    const id = 'messages-admin-thread';
+
+    await eventually(() => {
+      const bubbles = adminBubblesOf(id);
+      const admin = bubbles.filter(
+        (bubble) => !bubble.classList.contains('message-thread__item--mine'),
+      );
+
+      expect(bubbles).toHaveLength(sinkAdminMessages.length);
+      expect(admin.length).toBeGreaterThan(0);
+      expect(admin.length).toBeLessThan(bubbles.length);
+      expect(textOf(admin[0].querySelector('.message-thread__sender'))).toBe(
+        label('messages.admin.name'),
+      );
+      expect(textOf(cell(id).querySelector('.admin-thread__acknowledged'))).toBe(
+        label('messages.admin.acknowledged'),
+      );
+      expect(buttonOf(id, 'moderation.warning.acknowledge')).toBeNull();
+      expect(textOf(cell(id).querySelector('app-admin-thread h2'))).toBe(
+        label('messages.admin.threadTitle'),
+      );
+      expect(adminRowOf(id)?.getAttribute('aria-current')).toBe('page');
+      expect(cell(id).querySelector('form.message-thread__reply textarea')).not.toBeNull();
+    });
+  });
+
+  it('shows an unacknowledged warning in the admin conversation with I understand', async () => {
+    const id = 'messages-admin-thread-warning';
+
+    await eventually(() => {
+      const warning = cell(id).querySelector('li.admin-thread__item--warning');
+
+      expect(adminBubblesOf(id)).toHaveLength(sinkAdminWarningMessages.length);
+      expect(textOf(warning?.querySelector('.admin-thread__warning-label'))).toBe(
+        label('messages.admin.warning'),
+      );
+      expect(textOf(warning?.querySelector('button'))).toBe(
+        label('moderation.warning.acknowledge'),
+      );
+    });
+  });
+
+  it('shows the admin conversation error with Try again in the pane', async () => {
+    const id = 'messages-admin-thread-error';
+
+    await eventually(() => {
+      expect(textOf(cell(id).querySelector('app-admin-thread app-error-retry app-alert'))).toBe(
+        label('messages.admin.errors.load'),
+      );
+      expect(adminBubblesOf(id)).toHaveLength(0);
+      expect(threadRowsOf(id)).toHaveLength(sinkInboxPageSize + 1);
+    });
+  });
+
+  it('opens the admin conversation in the full screen popup from the cell header', async () => {
+    const id = 'messages-admin-thread-fullscreen';
+
+    await eventually(() => expect(adminBubblesOf(id)).toHaveLength(sinkAdminMessages.length));
+    cell(id).querySelector<HTMLButtonElement>('header button')?.click();
+    await eventually(() => {
+      const popup = document.querySelector('app-admin-thread-dialog');
+
+      expect(popup?.querySelectorAll('li.message-thread__item')).toHaveLength(
+        sinkAdminMessages.length,
+      );
+      expect(textOf(popup?.querySelector('h2'))).toBe(label('messages.admin.threadTitle'));
+      expect(popup?.querySelector('button.message-thread__expand')?.getAttribute('aria-label')).toBe(
+        label('messages.chat.close'),
+      );
+    });
+  });
+
+  function moderationRowsOf(id: string): HTMLAnchorElement[] {
+    return [...cell(id).querySelectorAll<HTMLAnchorElement>('a.messages__thread--moderation')];
+  }
+
+  it('pins the moderation conversations above the threads with their unread mark', async () => {
+    const id = 'messages-moderation-list';
+
+    await eventually(() => {
+      const rows = moderationRowsOf(id);
+
+      expect(textOf(cell(id).querySelector('.messages__moderation h2'))).toBe(
+        label('messages.moderation.title'),
+      );
+      expect(rows.map((row) => textOf(row.querySelector('.messages__counterpart')))).toEqual(
+        sinkAdminThreadItems.map((thread) => thread.displayName),
+      );
+      expect(rows.map((row) => row.classList.contains('messages__thread--unread'))).toEqual(
+        sinkAdminThreadItems.map((thread) => thread.hasUnread),
+      );
+      expect(threadRowsOf(id)).toHaveLength(sinkAdminThreadItems.length + sinkInboxPageSize);
+      expect(threadRowsOf(id)[0]).toBe(rows[0]);
+      expect(cell(id).querySelector('a.messages__see-all')).toBeNull();
+      expect(moderationRowsOf('messages-list')).toHaveLength(0);
+    });
+  });
+
+  it('links to all moderation conversations when there are more', async () => {
+    const id = 'messages-moderation-more';
+
+    await eventually(() => {
+      expect(moderationRowsOf(id).length).toBeLessThan(sinkModerationThreadTotal);
+      expect(textOf(cell(id).querySelector('a.messages__see-all'))).toBe(
+        label('messages.moderation.seeAll'),
+      );
+    });
+  });
+
+  it('shows the chosen moderation conversation with the member name and a moderation page link', async () => {
+    const id = 'messages-moderation-thread';
+
+    await eventually(() => {
+      const selected = moderationRowsOf(id).find((row) => row.getAttribute('aria-current'));
+      const moderated = sinkAdminThreadItems.find(
+        (thread) => thread.userId === sinkModeratedUserId,
+      );
+
+      expect(textOf(selected?.querySelector('.messages__counterpart'))).toBe(
+        moderated?.displayName,
+      );
+      expect(textOf(cell(id).querySelector('h2.messages__moderation-name'))).toBe(
+        moderated?.displayName,
+      );
+      expect(textOf(cell(id).querySelector('a.messages__moderation-open'))).toBe(
+        label('messages.moderation.openPage'),
+      );
+      expect(
+        cell(id).querySelectorAll('app-admin-conversation li.message-thread__item'),
+      ).toHaveLength(sinkAdminMessages.length);
+      expect(cell(id).querySelector('button.admin-conversation__warn')).not.toBeNull();
+    });
+  });
+
+  it('opens the moderation conversation in the full screen popup from the cell header', async () => {
+    const id = 'messages-moderation-fullscreen';
+    const moderated = sinkAdminThreadItems.find((thread) => thread.userId === sinkModeratedUserId);
+
+    await eventually(() =>
+      expect(
+        cell(id).querySelectorAll('app-admin-conversation li.message-thread__item'),
+      ).toHaveLength(sinkAdminMessages.length),
+    );
+    cell(id).querySelector<HTMLButtonElement>('header button')?.click();
+    await eventually(() => {
+      const popup = document.querySelector('app-admin-conversation-dialog');
+
+      expect(popup?.querySelectorAll('li.message-thread__item')).toHaveLength(
+        sinkAdminMessages.length,
+      );
+      expect(textOf(popup?.querySelector('h2'))).toBe(
+        label('sighting.messages.thread.title', moderated?.displayName),
+      );
+      expect(popup?.querySelector('button.message-thread__expand')?.getAttribute('aria-label')).toBe(
+        label('messages.chat.close'),
+      );
+      expect(popup?.querySelector('button.admin-conversation__warn')).not.toBeNull();
+    });
+  });
+
+  it('shows the moderation error with Try again and keeps the threads', async () => {
+    const id = 'messages-moderation-error';
+
+    await eventually(() => {
+      expect(
+        textOf(cell(id).querySelector('.messages__moderation app-error-retry app-alert')),
+      ).toBe(label('messages.moderation.error'));
+      expect(moderationRowsOf(id)).toHaveLength(0);
+      expect(threadRowsOf(id)).toHaveLength(sinkInboxPageSize);
+    });
+  });
+
   it('takes no focus on load in any messages cell', async () => {
     await eventually(() => expect(bubblesOf('messages-thread')).not.toHaveLength(0));
 
@@ -1441,7 +1670,7 @@ describe('KitchenSink', { timeout: sinkTestTimeout }, () => {
   });
 
   function headerButtonsOf(id: string): string[] {
-    return [...cell(id).querySelectorAll('app-page-card header button')].map(textOf);
+    return [...cell(id).querySelectorAll('app-page-card header.page-card__header button')].map(textOf);
   }
 
   function removedNoticeOf(id: string): Element | null {
@@ -1574,6 +1803,179 @@ describe('KitchenSink', { timeout: sinkTestTimeout }, () => {
       );
       expect(cell(id).querySelector('form.message-thread__reply')).toBeNull();
       expect(cell('messages-thread').querySelector('form.message-thread__reply')).not.toBeNull();
+    });
+  });
+
+  it('offers the admin Moderate links beside the reporter and other comment authors only', async () => {
+    const id = 'detail-admin-moderate';
+
+    await eventually(() => {
+      const reporterLink = cell(id).querySelector('a.sighting-detail__moderate');
+      const commentLinks = [...commentsOf(id).querySelectorAll('a.sighting-comments__moderate')];
+      const ownItem = commentItemsOf(id).find((item) =>
+        [...item.querySelectorAll('button')].some(
+          (button) => textOf(button) === label('sighting.comments.edit'),
+        ),
+      );
+
+      expect(textOf(reporterLink)).toBe(label('sighting.detail.moderate'));
+      expect(reporterLink?.getAttribute('href')).toBe(`/admin/users/${sinkModeratedUserId}`);
+      expect(commentLinks.length).toBeGreaterThan(0);
+      expect(ownItem).toBeDefined();
+      expect(ownItem?.querySelector('a.sighting-comments__moderate')).toBeNull();
+      expect(cell('detail-admin').querySelector('a.sighting-detail__moderate')).toBeNull();
+      expect(cell('detail-comments-list').querySelector('a.sighting-comments__moderate')).toBeNull();
+    });
+  });
+
+  it('shows the admin the hidden-by-ban notice with no contact button and read-only comments', async () => {
+    const id = 'detail-admin-hidden-by-ban';
+
+    await eventually(() => {
+      expect(textOf(cell(id).querySelector('app-alert.sighting-detail__hidden'))).toBe(
+        label('sighting.hiddenByBan.notice'),
+      );
+      expect(contactButtonOf(id)).toBeNull();
+      expect(commentsOf(id).querySelector('form')).toBeNull();
+      expect(cell('detail-admin-moderate').querySelector('app-alert.sighting-detail__hidden')).toBeNull();
+    });
+  });
+
+  function adminRowsOf(id: string, list: 'threads' | 'users'): HTMLAnchorElement[] {
+    return [...cell(id).querySelectorAll<HTMLAnchorElement>(`.admin-users__${list} a.admin-users__row`)];
+  }
+
+  it('shows the moderation lists loading', async () => {
+    const id = 'admin-users-loading';
+
+    await eventually(() => {
+      expect(headingOf(id)).toBe(label('admin.users.title'));
+      expect(cell(id).querySelectorAll('app-loading-indicator')).toHaveLength(2);
+    });
+  });
+
+  it('shows the conversations unread first and the users with their badges', async () => {
+    const id = 'admin-users-list';
+
+    await eventually(() => {
+      const threads = adminRowsOf(id, 'threads');
+      const users = adminRowsOf(id, 'users');
+
+      expect(threads).toHaveLength(sinkAdminThreadItems.length);
+      expect(threads[0].classList).toContain('admin-users__row--unread');
+      expect(users).toHaveLength(sinkAdminUserItems.length);
+      expect(cell(id).querySelector('.user-badges__badge--admin')).not.toBeNull();
+      expect(cell(id).querySelectorAll('.user-badges__badge--banned')).toHaveLength(2);
+      expect(textOf(cell(id).querySelector('#admin-users-page-size-label'))).toBe(
+        label('admin.users.perPage'),
+      );
+      expect(textOf(cell(id).querySelector('.admin-users__page-number'))).toBe(
+        label('list.paginator.range', 1, 1),
+      );
+      expect(cell(id).querySelector('.admin-users__pager mat-paginator')).not.toBeNull();
+    });
+  });
+
+  it('shows the empty moderation lists', async () => {
+    const id = 'admin-users-empty';
+
+    await eventually(() => {
+      expect([...cell(id).querySelectorAll('app-alert')].map(textOf)).toEqual([
+        label('admin.users.noConversations'),
+        label('admin.users.empty'),
+      ]);
+      expect(cell(id).querySelector('.admin-users__pager')).toBeNull();
+    });
+  });
+
+  it('shows Try again for each failed moderation list', async () => {
+    const id = 'admin-users-error';
+
+    await eventually(() => expect(cell(id).querySelectorAll('app-error-retry')).toHaveLength(2));
+  });
+
+  it('shows a member without a ban with Ban, the counts, the history and Send as warning', async () => {
+    const id = 'admin-user-active';
+
+    await eventually(() => {
+      expect(headingOf(id)).toBe('Ola N');
+      expect(headerButtonsOf(id)).toEqual([
+        label('messages.inbox.refresh'),
+        label('admin.user.ban'),
+      ]);
+      expect(textOf(cell(id).querySelector('.admin-user__warnings'))).toBe(
+        label('admin.user.warningCounts', 2, 1),
+      );
+      expect(cell(id).querySelectorAll('li.admin-user__ban-item')).toHaveLength(1);
+      expect(cell(id).querySelector('button.admin-conversation__warn')).not.toBeNull();
+      expect(cell(id).querySelectorAll('li.message-thread__item').length).toBeGreaterThan(0);
+    });
+  });
+
+  it('shows a banned member with the active ban and Unban', async () => {
+    const id = 'admin-user-banned';
+
+    await eventually(() => {
+      expect(headerButtonsOf(id)).toEqual([
+        label('messages.inbox.refresh'),
+        label('admin.user.changeBan'),
+        label('admin.user.unban'),
+      ]);
+      expect(textOf(cell(id).querySelector('.admin-user__ban-reason'))).toBe(
+        label('admin.user.reason', sinkBanReason),
+      );
+      expect(textOf(cell(id).querySelector('.admin-user__ban-state'))).toMatch(/^Banned until /);
+      expect(cell(id).querySelector('.admin-user__ban')?.classList).toContain('alert--danger');
+      expect(cell(id).querySelector('.user-badges__badge--banned')).toBeNull();
+    });
+  });
+
+  it('shows a permanently banned member', async () => {
+    const id = 'admin-user-banned-permanent';
+
+    await eventually(() =>
+      expect(textOf(cell(id).querySelector('.admin-user__ban-state'))).toBe(
+        label('admin.badge.bannedPermanently'),
+      ),
+    );
+  });
+
+  it('shows an admin account without Ban or the conversation', async () => {
+    const id = 'admin-user-admin-target';
+
+    await eventually(() => {
+      expect(headerButtonsOf(id)).toEqual([label('messages.inbox.refresh')]);
+      expect(textOf(cell(id).querySelector('.admin-user__admin-target'))).toBe(
+        label('admin.errors.cannotModerateAdmin'),
+      );
+      expect(cell(id).querySelector('app-admin-conversation')).toBeNull();
+    });
+  });
+
+  it('opens the ban dialog from the cell header', async () => {
+    const id = 'admin-ban-dialog';
+
+    await eventually(() =>
+      expect(headerButtonsOf(id)).toEqual([
+        label('messages.inbox.refresh'),
+        label('admin.user.ban'),
+      ]),
+    );
+    cell(id).querySelector<HTMLButtonElement>('button.admin-user__ban-button')?.click();
+
+    await eventually(() => {
+      const opened = document.querySelector('app-ban-dialog');
+
+      expect(textOf(opened?.querySelector('[mat-dialog-title]'))).toBe(
+        label('admin.ban.title', 'Ola N'),
+      );
+      expect(opened?.querySelector('input.mat-datepicker-input')).not.toBeNull();
+      expect(opened?.querySelector('mat-datepicker-toggle button')).not.toBeNull();
+      expect(opened?.querySelector('mat-checkbox')).not.toBeNull();
+      expect([...(opened?.querySelectorAll('mat-dialog-actions button') ?? [])].map(textOf)).toEqual([
+        label('admin.ban.cancel'),
+        label('admin.ban.submit'),
+      ]);
     });
   });
 });

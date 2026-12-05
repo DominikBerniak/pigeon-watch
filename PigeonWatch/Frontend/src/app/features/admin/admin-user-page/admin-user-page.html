@@ -1,0 +1,147 @@
+<app-page-card
+  width="wide"
+  fillHeight="xl"
+  [title]="title()"
+  [subtitle]="user() ? ('admin.user.joined' | translate: (user()?.createdAt | date: 'mediumDate')) : undefined"
+>
+  <a actions mat-button routerLink="/admin/users">{{ 'admin.user.back' | translate }}</a>
+  @if (user()) {
+    <button
+      headerActions
+      mat-stroked-button
+      type="button"
+      class="admin-user__refresh-button"
+      (click)="refresh()"
+    >
+      {{ 'messages.inbox.refresh' | translate }}
+    </button>
+  }
+  @if (canModerate()) {
+    <button
+      headerActions
+      mat-stroked-button
+      type="button"
+      class="admin-user__ban-button"
+      disabledInteractive
+      [disabled]="acting()"
+      (click)="openBan()"
+    >
+      {{ (activeBan() ? 'admin.user.changeBan' : 'admin.user.ban') | translate }}
+    </button>
+  }
+  @if (canUnban()) {
+    <button
+      headerActions
+      mat-stroked-button
+      type="button"
+      class="admin-user__unban-button"
+      disabledInteractive
+      [disabled]="acting()"
+      [attr.aria-busy]="acting()"
+      (click)="unban()"
+    >
+      {{ 'admin.user.unban' | translate }}
+    </button>
+  }
+  @switch (state().kind) {
+    @case ('loading') {
+      <app-loading-indicator [label]="'common.loading' | translate" />
+    }
+    @case ('notFound') {
+      <app-alert kind="info">{{ 'admin.errors.notFound' | translate }}</app-alert>
+    }
+    @case ('error') {
+      <app-error-retry [retryLabel]="'admin.retry' | translate" (retry)="retry()">
+        {{ 'admin.user.loadError' | translate }}
+        <app-error-reference [traceId]="errorTraceId()" />
+      </app-error-retry>
+    }
+  }
+  @if (user(); as user) {
+    <div class="admin-user" [class.admin-user--state-only]="isSelf() || user.isAdmin">
+      <div class="admin-user__state">
+        @if (actionErrorText(); as text) {
+          <app-alert kind="error">
+            {{ text }}
+            <app-error-reference [traceId]="actionErrorTraceId()" />
+          </app-alert>
+        }
+        @if (isSelf()) {
+          <app-alert kind="info" class="admin-user__self">{{
+            'admin.errors.cannotModerateSelf' | translate
+          }}</app-alert>
+        } @else if (user.isAdmin) {
+          <app-alert kind="info" class="admin-user__admin-target">{{
+            'admin.errors.cannotModerateAdmin' | translate
+          }}</app-alert>
+        }
+        <app-user-badges [isAdmin]="user.isAdmin" />
+        @if (activeBan(); as ban) {
+          <app-alert kind="danger" class="admin-user__ban">
+            <span class="admin-user__ban-state">
+              @if (ban.endsAt) {
+                {{ 'admin.badge.bannedUntil' | translate: (ban.endsAt | dateTime) }}
+              } @else {
+                {{ 'admin.badge.bannedPermanently' | translate }}
+              }
+            </span>
+            <span class="admin-user__ban-reason">{{
+              'admin.user.reason' | translate: ban.reason
+            }}</span>
+          </app-alert>
+        }
+        <p class="admin-user__warnings">
+          {{ 'admin.user.warningCounts' | translate: user.warningCount : user.unacknowledgedWarningCount }}
+        </p>
+        <section class="admin-user__history" aria-labelledby="admin-user-history-title">
+          <h2 id="admin-user-history-title" class="pw-subtitle">
+            {{ 'admin.user.history' | translate }}
+          </h2>
+          @if (user.bans.length === 0) {
+            <p class="pw-text-muted">{{ 'admin.user.historyEmpty' | translate }}</p>
+          } @else {
+            <ul
+              class="admin-user__bans"
+              role="region"
+              tabindex="0"
+              aria-labelledby="admin-user-history-title"
+            >
+              @for (ban of user.bans; track ban.id) {
+                <li class="admin-user__ban-item">
+                  <span class="admin-user__ban-period">
+                    @if (ban.endsAt) {
+                      {{
+                        'admin.user.historyUntil'
+                          | translate: (ban.bannedAt | dateTime) : (ban.endsAt | dateTime)
+                      }}
+                    } @else {
+                      {{ 'admin.user.historyPermanent' | translate: (ban.bannedAt | dateTime) }}
+                    }
+                  </span>
+                  <span class="admin-user__ban-item-reason">{{
+                    'admin.user.reason' | translate: ban.reason
+                  }}</span>
+                  @if (ban.liftedAt) {
+                    <span class="pw-text-muted pw-text-small">{{
+                      'admin.user.historyLifted' | translate: (ban.liftedAt | dateTime)
+                    }}</span>
+                  }
+                </li>
+              }
+            </ul>
+          }
+        </section>
+      </div>
+      @if (!isSelf() && !user.isAdmin) {
+        <app-admin-conversation
+          class="admin-user__conversation"
+          [userId]="user.id"
+          [displayName]="user.displayName"
+          [canWarn]="true"
+          (expandToggle)="openConversation(user)"
+          (warned)="refreshCounts()"
+        />
+      }
+    </div>
+  }
+</app-page-card>

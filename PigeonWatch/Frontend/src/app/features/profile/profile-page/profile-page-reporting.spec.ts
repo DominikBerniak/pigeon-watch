@@ -37,7 +37,7 @@ describe('ProfilePage failure reporting', () => {
     report = vi.fn();
     changePassword = vi.fn(() => of(undefined));
     updateDisplayName = vi.fn((displayName: string) => of({ email: user.email, displayName }));
-    loadGeneral = vi.fn(() => of({ currentUser: user }));
+    loadGeneral = vi.fn(() => of({ currentUser: user, pendingWarning: null }));
     mine = vi.fn(() => of({ items: [] }));
     TestBed.configureTestingModule({
       providers: [

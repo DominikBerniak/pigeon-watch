@@ -45,7 +45,9 @@ const named: Sighting = {
   reporterDisplayName: 'Jan K',
   createdAt: '2026-10-11T12:00:00Z',
   hasPhoto: false,
+  reporterId: null,
   removedAt: null,
+  isReporterBanned: false,
   isMine: false,
   editPermissions: null,
 };
@@ -250,6 +252,40 @@ describe('NearbyMapPage', () => {
     await settle();
 
     expect(root().querySelector('mat-card app-removed-badge')).toBeNull();
+  });
+
+  it('marks a sighting hidden by a ban of its reporter as a muted marker with the hidden label', async () => {
+    const hidden: Sighting = { ...named, isReporterBanned: true };
+
+    await render({ status: 'ok', ...warsaw }, of({ items: [hidden, unnamed] }));
+
+    expect(map().markers()[0]).toEqual({
+      id: 'sighting-1',
+      latitude: 52.23,
+      longitude: 21.01,
+      kind: 'urgent',
+      removed: true,
+      label: 'Limpy, Urgent, hidden',
+    });
+    expect(map().markers()[1].removed).toBeUndefined();
+  });
+
+  it('keeps the removed label when the reporter of a removed sighting is also banned', async () => {
+    const both: Sighting = { ...named, removedAt: '2026-10-12T08:00:00Z', isReporterBanned: true };
+
+    await render({ status: 'ok', ...warsaw }, of({ items: [both] }));
+
+    expect(map().markers()[0].label).toBe('Limpy, Urgent, removed');
+  });
+
+  it('shows the Hidden badge on the card of a selected sighting hidden by a ban', async () => {
+    const hidden: Sighting = { ...named, isReporterBanned: true };
+
+    await render({ status: 'ok', ...warsaw }, of({ items: [hidden, unnamed] }));
+    map().markerSelect.emit('sighting-1');
+    await settle();
+
+    expect(text('mat-card app-removed-badge')).toBe('Hidden');
   });
 
   it('passes the selected sighting to the map and clears it on Close', async () => {

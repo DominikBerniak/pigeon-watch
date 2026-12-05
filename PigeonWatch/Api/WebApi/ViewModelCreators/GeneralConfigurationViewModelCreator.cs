@@ -5,7 +5,7 @@ namespace PigeonWatch.WebApi.ViewModelCreators;
 
 public class GeneralConfigurationViewModelCreator : IGeneralConfigurationViewModelCreator
 {
-    public GeneralConfigurationModel Create(CurrentUser currentUser, IReadOnlyList<string> roles)
+    public GeneralConfigurationModel Create(CurrentUser currentUser, IReadOnlyList<string> roles, PendingWarning? pendingWarning)
     {
         return new()
         {
@@ -15,7 +15,15 @@ public class GeneralConfigurationViewModelCreator : IGeneralConfigurationViewMod
                 Email = currentUser.Email,
                 DisplayName = currentUser.DisplayName,
                 Roles = roles
-            }
+            },
+            PendingWarning = pendingWarning is null
+                ? null
+                : new PendingWarningModel
+                {
+                    Id = pendingWarning.Id,
+                    Text = pendingWarning.Text,
+                    CreatedAt = pendingWarning.CreatedAt
+                }
         };
     }
 }

@@ -16,7 +16,7 @@ public class SightingThreadService(
         if (invalidText is not null)
             return SightingThreadResult.Failure([invalidText]);
 
-        SightingAccess? access = await sightingThreadRepository.GetSightingAccessAsync(sightingId, cancellationToken);
+        SightingAccess? access = await sightingThreadRepository.GetSightingAccessAsync(sightingId, timeProvider.GetUtcNow().UtcDateTime, cancellationToken);
 
         if (access is null || !sightingVisibilityProvider.CanView(access, userId, isAdmin))
             return SightingThreadResult.Failure([SightingNotFound()]);
@@ -48,12 +48,12 @@ public class SightingThreadService(
         if (invalidText is not null)
             return SightingThreadResult.Failure([invalidText]);
 
-        SightingAccess? access = await sightingThreadRepository.GetSightingAccessAsync(sightingId, cancellationToken);
+        SightingAccess? access = await sightingThreadRepository.GetSightingAccessAsync(sightingId, timeProvider.GetUtcNow().UtcDateTime, cancellationToken);
 
         if (access is null)
             return SightingThreadResult.Failure([SightingNotFound()]);
 
-        SightingThread? thread = await sightingThreadRepository.GetThreadForUserAsync(sightingId, threadId, userId, cancellationToken);
+        SightingThread? thread = await sightingThreadRepository.GetThreadForUserAsync(sightingId, threadId, userId, timeProvider.GetUtcNow().UtcDateTime, cancellationToken);
 
         if (thread is null)
             return SightingThreadResult.Failure([ThreadNotFound()]);
@@ -77,12 +77,12 @@ public class SightingThreadService(
         if (invalidPage is not null)
             return SightingThreadPageResult.Failure([invalidPage]);
 
-        SightingAccess? access = await sightingThreadRepository.GetSightingAccessAsync(sightingId, cancellationToken);
+        SightingAccess? access = await sightingThreadRepository.GetSightingAccessAsync(sightingId, timeProvider.GetUtcNow().UtcDateTime, cancellationToken);
 
         if (access is null)
             return SightingThreadPageResult.Failure([SightingNotFound()]);
 
-        SightingThreadPage threads = await sightingThreadRepository.ListThreadsForSightingAsync(sightingId, userId, page, SightingMessageRules.PageSize, cancellationToken);
+        SightingThreadPage threads = await sightingThreadRepository.ListThreadsForSightingAsync(sightingId, userId, page, SightingMessageRules.PageSize, timeProvider.GetUtcNow().UtcDateTime, cancellationToken);
 
         if (threads.TotalCount == 0 && !sightingVisibilityProvider.CanView(access, userId, isAdmin))
             return SightingThreadPageResult.Failure([SightingNotFound()]);
@@ -97,7 +97,7 @@ public class SightingThreadService(
         if (invalidPage is not null)
             return SightingThreadPageResult.Failure([invalidPage]);
 
-        SightingThreadPage threads = await sightingThreadRepository.ListThreadsForUserAsync(userId, page, SightingMessageRules.PageSize, cancellationToken);
+        SightingThreadPage threads = await sightingThreadRepository.ListThreadsForUserAsync(userId, page, SightingMessageRules.PageSize, timeProvider.GetUtcNow().UtcDateTime, cancellationToken);
 
         return SightingThreadPageResult.Success(threads);
     }

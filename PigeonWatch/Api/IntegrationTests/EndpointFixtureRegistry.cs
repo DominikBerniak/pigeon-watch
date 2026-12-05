@@ -58,6 +58,19 @@ public sealed class EndpointFixtureRegistry
         new(["PUT sightings/{sightingId:guid}/threads/{threadId:guid}/read"], BuildMarkThreadRead),
         new(["GET threads"], BuildListThreads),
         new(["GET threads/unread-count"], BuildUnreadMessageCount),
+        new(["GET admin/users"], BuildSearchUsers),
+        new(["GET admin/users/{userId:guid}"], BuildGetUser),
+        new(["GET admin/threads"], BuildListAdminThreads),
+        new(["POST admin/users/{userId:guid}/ban"], BuildBanUser),
+        new(["POST admin/users/{userId:guid}/unban"], BuildUnbanUser),
+        new(["GET admin/users/{userId:guid}/messages"], BuildAdminListMessages),
+        new(["POST admin/users/{userId:guid}/messages"], BuildAdminPostMessage),
+        new(["PUT admin/users/{userId:guid}/read"], BuildAdminMarkRead),
+        new(["GET admin-thread"], BuildGetAdminThread),
+        new(["GET admin-thread/messages"], BuildListAdminThreadMessages),
+        new(["POST admin-thread/messages"], BuildReplyInAdminThread),
+        new(["PUT admin-thread/read"], BuildMarkAdminThreadRead),
+        new(["POST admin-thread/messages/{messageId:guid}/acknowledge"], BuildAcknowledgeWarning),
         new(["POST auth/login"], BuildLogin),
         new(["POST auth/refresh"], BuildRefresh),
         new([.. NotFoundStubKeys, .. ManageStubKeys], BuildStubs)
@@ -494,6 +507,198 @@ public sealed class EndpointFixtureRegistry
             Make(key, "page 0", new HttpRequestMessage(HttpMethod.Get, "/threads?page=0")),
             Make(key, "page int.MaxValue", new HttpRequestMessage(HttpMethod.Get, $"/threads?page={int.MaxValue}")),
             Make(key, "non numeric page", new HttpRequestMessage(HttpMethod.Get, "/threads?page=abc"))
+        ];
+    }
+
+    private static IReadOnlyList<FixtureRequest> BuildSearchUsers(FixtureContext context)
+    {
+        const string key = "GET admin/users";
+        string partialName = context.RegisteredDisplayNames[1][..3];
+
+        return
+        [
+            Make(key, "no query", new HttpRequestMessage(HttpMethod.Get, "/admin/users")),
+            Make(key, "registered display name", new HttpRequestMessage(HttpMethod.Get, $"/admin/users?query={Uri.EscapeDataString(context.RegisteredDisplayNames[1])}&page=1")),
+            Make(key, "lower-cased part of a display name", new HttpRequestMessage(HttpMethod.Get, $"/admin/users?query={Uri.EscapeDataString(partialName.ToLowerInvariant())}")),
+            Make(key, "registered email", new HttpRequestMessage(HttpMethod.Get, $"/admin/users?query={Uri.EscapeDataString(context.RegisteredEmails[0])}")),
+            Make(key, "page 2", new HttpRequestMessage(HttpMethod.Get, "/admin/users?page=2")),
+            Make(key, "page 0", new HttpRequestMessage(HttpMethod.Get, "/admin/users?page=0")),
+            Make(key, "page int.MaxValue", new HttpRequestMessage(HttpMethod.Get, $"/admin/users?page={int.MaxValue}")),
+            Make(key, "non numeric page", new HttpRequestMessage(HttpMethod.Get, "/admin/users?page=abc")),
+            Make(key, "page size 30", new HttpRequestMessage(HttpMethod.Get, "/admin/users?page=1&pageSize=30")),
+            Make(key, "page size 15", new HttpRequestMessage(HttpMethod.Get, "/admin/users?page=1&pageSize=15")),
+            Make(key, "non numeric page size", new HttpRequestMessage(HttpMethod.Get, "/admin/users?pageSize=abc"))
+        ];
+    }
+
+    private static IReadOnlyList<FixtureRequest> BuildGetUser(FixtureContext context)
+    {
+        const string key = "GET admin/users/{userId:guid}";
+
+        return
+        [
+            Make(key, "seeded user", new HttpRequestMessage(HttpMethod.Get, $"/admin/users/{context.UserId}")),
+            Make(key, "unknown user", new HttpRequestMessage(HttpMethod.Get, $"/admin/users/{Guid.NewGuid()}"))
+        ];
+    }
+
+    private static IReadOnlyList<FixtureRequest> BuildListAdminThreads(FixtureContext context)
+    {
+        const string key = "GET admin/threads";
+
+        return
+        [
+            Make(key, "first page", new HttpRequestMessage(HttpMethod.Get, "/admin/threads")),
+            Make(key, "page 2", new HttpRequestMessage(HttpMethod.Get, "/admin/threads?page=2")),
+            Make(key, "page 0", new HttpRequestMessage(HttpMethod.Get, "/admin/threads?page=0")),
+            Make(key, "page int.MaxValue", new HttpRequestMessage(HttpMethod.Get, $"/admin/threads?page={int.MaxValue}")),
+            Make(key, "non numeric page", new HttpRequestMessage(HttpMethod.Get, "/admin/threads?page=abc"))
+        ];
+    }
+
+    private static IReadOnlyList<FixtureRequest> BuildBanUser(FixtureContext context)
+    {
+        const string key = "POST admin/users/{userId:guid}/ban";
+        string uri = $"/admin/users/{context.UserId}/ban";
+        List<FixtureRequest> requests =
+        [
+            Make(key, "seeded user with an end", JsonOf(HttpMethod.Post, uri, new { endsAt = DateTimeOffset.UtcNow.AddDays(7), reason = "Sweep ban" })),
+            Make(key, "seeded user permanently", JsonOf(HttpMethod.Post, uri, new { reason = "Sweep ban" })),
+            Make(key, "whitespace only reason", JsonOf(HttpMethod.Post, uri, new { reason = "   " })),
+            Make(key, "reason over the limit", JsonOf(HttpMethod.Post, uri, new { reason = new string('x', 501) })),
+            Make(key, "end in the past", JsonOf(HttpMethod.Post, uri, new { endsAt = DateTimeOffset.UtcNow.AddDays(-1), reason = "Sweep ban" })),
+            Make(key, "unknown user", JsonOf(HttpMethod.Post, $"/admin/users/{Guid.NewGuid()}/ban", new { reason = "Sweep ban" }))
+        ];
+
+        AddMalformed(requests, key, HttpMethod.Post, uri);
+
+        return requests;
+    }
+
+    private static IReadOnlyList<FixtureRequest> BuildUnbanUser(FixtureContext context)
+    {
+        const string key = "POST admin/users/{userId:guid}/unban";
+
+        return
+        [
+            Make(key, "seeded user", new HttpRequestMessage(HttpMethod.Post, $"/admin/users/{context.UserId}/unban")),
+            Make(key, "unknown user", new HttpRequestMessage(HttpMethod.Post, $"/admin/users/{Guid.NewGuid()}/unban"))
+        ];
+    }
+
+    private static IReadOnlyList<FixtureRequest> BuildAdminListMessages(FixtureContext context)
+    {
+        const string key = "GET admin/users/{userId:guid}/messages";
+        string uri = $"/admin/users/{context.UserId}/messages";
+
+        return
+        [
+            Make(key, "first page", new HttpRequestMessage(HttpMethod.Get, uri)),
+            Make(key, "page 2", new HttpRequestMessage(HttpMethod.Get, $"{uri}?page=2")),
+            Make(key, "page 0", new HttpRequestMessage(HttpMethod.Get, $"{uri}?page=0")),
+            Make(key, "page int.MaxValue", new HttpRequestMessage(HttpMethod.Get, $"{uri}?page={int.MaxValue}")),
+            Make(key, "non numeric page", new HttpRequestMessage(HttpMethod.Get, $"{uri}?page=abc")),
+            Make(key, "unknown user", new HttpRequestMessage(HttpMethod.Get, $"/admin/users/{Guid.NewGuid()}/messages"))
+        ];
+    }
+
+    private static IReadOnlyList<FixtureRequest> BuildAdminPostMessage(FixtureContext context)
+    {
+        const string key = "POST admin/users/{userId:guid}/messages";
+        string uri = $"/admin/users/{context.UserId}/messages";
+        List<FixtureRequest> requests =
+        [
+            Make(key, "plain message to the seeded user", JsonOf(HttpMethod.Post, uri, new { text = "Sweep admin message" })),
+            Make(key, "warning to the seeded user", JsonOf(HttpMethod.Post, uri, new { text = "Sweep admin warning", isWarning = true })),
+            Make(key, "whitespace only text", JsonOf(HttpMethod.Post, uri, new { text = "   " })),
+            Make(key, "text over the limit", JsonOf(HttpMethod.Post, uri, new { text = new string('x', 1001) })),
+            Make(key, "unknown user", JsonOf(HttpMethod.Post, $"/admin/users/{Guid.NewGuid()}/messages", new { text = "Sweep admin message" }))
+        ];
+
+        AddMalformed(requests, key, HttpMethod.Post, uri);
+
+        return requests;
+    }
+
+    private static IReadOnlyList<FixtureRequest> BuildAdminMarkRead(FixtureContext context)
+    {
+        const string key = "PUT admin/users/{userId:guid}/read";
+        string uri = $"/admin/users/{context.UserId}/read";
+        object body = new { seenAt = DateTimeOffset.UtcNow };
+        List<FixtureRequest> requests =
+        [
+            Make(key, "seeded user", JsonOf(HttpMethod.Put, uri, body)),
+            Make(key, "missing seen time", JsonOf(HttpMethod.Put, uri, new { })),
+            Make(key, "unknown user", JsonOf(HttpMethod.Put, $"/admin/users/{Guid.NewGuid()}/read", body))
+        ];
+
+        AddMalformed(requests, key, HttpMethod.Put, uri);
+
+        return requests;
+    }
+
+    private static IReadOnlyList<FixtureRequest> BuildGetAdminThread(FixtureContext context)
+    {
+        return [Make("GET admin-thread", "own admin conversation", new HttpRequestMessage(HttpMethod.Get, "/admin-thread"))];
+    }
+
+    private static IReadOnlyList<FixtureRequest> BuildListAdminThreadMessages(FixtureContext context)
+    {
+        const string key = "GET admin-thread/messages";
+
+        return
+        [
+            Make(key, "first page", new HttpRequestMessage(HttpMethod.Get, "/admin-thread/messages")),
+            Make(key, "page 2", new HttpRequestMessage(HttpMethod.Get, "/admin-thread/messages?page=2")),
+            Make(key, "page 0", new HttpRequestMessage(HttpMethod.Get, "/admin-thread/messages?page=0")),
+            Make(key, "page int.MaxValue", new HttpRequestMessage(HttpMethod.Get, $"/admin-thread/messages?page={int.MaxValue}")),
+            Make(key, "non numeric page", new HttpRequestMessage(HttpMethod.Get, "/admin-thread/messages?page=abc"))
+        ];
+    }
+
+    private static IReadOnlyList<FixtureRequest> BuildReplyInAdminThread(FixtureContext context)
+    {
+        const string key = "POST admin-thread/messages";
+        const string uri = "/admin-thread/messages";
+        List<FixtureRequest> requests =
+        [
+            Make(key, "valid reply", JsonOf(HttpMethod.Post, uri, new { text = "Sweep admin reply" })),
+            Make(key, "reply with a forged warning flag", JsonOf(HttpMethod.Post, uri, new { text = "Sweep forged warning", isWarning = true })),
+            Make(key, "whitespace only text", JsonOf(HttpMethod.Post, uri, new { text = "   " })),
+            Make(key, "text over the limit", JsonOf(HttpMethod.Post, uri, new { text = new string('x', 1001) }))
+        ];
+
+        AddMalformed(requests, key, HttpMethod.Post, uri);
+
+        return requests;
+    }
+
+    private static IReadOnlyList<FixtureRequest> BuildMarkAdminThreadRead(FixtureContext context)
+    {
+        const string key = "PUT admin-thread/read";
+        const string uri = "/admin-thread/read";
+        object body = new { seenAt = DateTimeOffset.UtcNow };
+        List<FixtureRequest> requests =
+        [
+            Make(key, "own admin conversation", JsonOf(HttpMethod.Put, uri, body)),
+            Make(key, "own admin conversation again", JsonOf(HttpMethod.Put, uri, body)),
+            Make(key, "missing seen time", JsonOf(HttpMethod.Put, uri, new { }))
+        ];
+
+        AddMalformed(requests, key, HttpMethod.Put, uri);
+
+        return requests;
+    }
+
+    private static IReadOnlyList<FixtureRequest> BuildAcknowledgeWarning(FixtureContext context)
+    {
+        const string key = "POST admin-thread/messages/{messageId:guid}/acknowledge";
+
+        return
+        [
+            Make(key, "seeded warning", new HttpRequestMessage(HttpMethod.Post, $"/admin-thread/messages/{context.AdminMessageId}/acknowledge")),
+            Make(key, "seeded warning again", new HttpRequestMessage(HttpMethod.Post, $"/admin-thread/messages/{context.AdminMessageId}/acknowledge")),
+            Make(key, "unknown message", new HttpRequestMessage(HttpMethod.Post, $"/admin-thread/messages/{Guid.NewGuid()}/acknowledge"))
         ];
     }
 

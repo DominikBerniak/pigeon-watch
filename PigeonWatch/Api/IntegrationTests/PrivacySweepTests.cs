@@ -9,6 +9,8 @@ public sealed class PrivacySweepTests : IDisposable
     private const string aliceDisplayName = "AliceTester";
     private const string bobEmail = "bob.tester@example.net";
     private const string bobDisplayName = "BobTester";
+    private const string adminEmail = "sweep.admin@example.org";
+    private const string adminDisplayName = "SweepAdmin";
     private const string password = "Passw0rd!sweep1";
     private const string newPassword = "Passw0rd!sweep2";
     private const string systemUser = "SYSTEM";
@@ -22,7 +24,7 @@ public sealed class PrivacySweepTests : IDisposable
 
     public PrivacySweepTests()
     {
-        factory = new PigeonWatchApiFactory(clock);
+        factory = new PigeonWatchApiFactory(clock, adminEmails: [adminEmail]);
     }
 
     [Fact]
@@ -49,7 +51,8 @@ public sealed class PrivacySweepTests : IDisposable
         IReadOnlyList<string> failures = await CreateSweep().RunAsync(
             "anonymous",
             null,
-            [aliceEmail, bobEmail],
+            [aliceEmail, bobEmail, adminEmail],
+            [world.Alice.Id, world.Bob.Id, world.Admin.Id],
             world.Context,
             cancellationToken);
 
@@ -64,7 +67,8 @@ public sealed class PrivacySweepTests : IDisposable
         IReadOnlyList<string> failures = await CreateSweep().RunAsync(
             "bob",
             world.Bob.AccessToken,
-            [aliceEmail],
+            [aliceEmail, adminEmail],
+            [world.Alice.Id, world.Admin.Id],
             world.Context,
             cancellationToken);
 
@@ -80,10 +84,33 @@ public sealed class PrivacySweepTests : IDisposable
         IReadOnlyList<string> failures = await CreateSweep().RunAsync(
             "alice",
             world.Alice.AccessToken,
-            [bobEmail],
+            [bobEmail, adminEmail],
+            [world.Bob.Id, world.Admin.Id],
             world.Context,
             cancellationToken);
 
+        Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
+    }
+
+    [Fact]
+    public async Task Sweep_as_admin_finds_no_other_users_email_in_any_response_while_admin_responses_name_user_ids()
+    {
+        SweepWorld world = await SeedWorldAsync();
+        clock.Advance(TimeSpan.FromMinutes(2));
+        using HttpRequestMessage sightingRequest = new(HttpMethod.Get, $"/sightings/{world.Context.SightingId}");
+        using HttpResponseMessage sighting = await factory.SendFromFreshAddressAsync(sightingRequest, world.Admin.AccessToken, cancellationToken);
+        IReadOnlyList<LeakHit> reporterIdHits = await scanner.ScanAsync(sighting, ResponseLeakScanner.NeedlesForUserId(world.Alice.Id), cancellationToken);
+
+        IReadOnlyList<string> failures = await CreateSweep().RunAsync(
+            "admin",
+            world.Admin.AccessToken,
+            [aliceEmail, bobEmail],
+            [],
+            world.Context,
+            cancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, sighting.StatusCode);
+        Assert.NotEmpty(reporterIdHits);
         Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
     }
 
@@ -244,10 +271,14 @@ public sealed class PrivacySweepTests : IDisposable
         Guid commentId = await alice.CreateCommentAsync(sightingId, "Seen near the fountain", cancellationToken);
         Guid threadId = await bob.StartThreadAsync(sightingId, "I can help catch it", cancellationToken);
         await alice.ReplyAsync(sightingId, threadId, "Thank you, it is still there", cancellationToken);
-        FixtureContext context = new([alice.Email, bob.Email], [alice.DisplayName, bob.DisplayName], sightingId, commentId, threadId);
+        TestUser admin = await factory.CreateAdminAsync(adminEmail, password, adminDisplayName, cancellationToken);
+        users.Add(admin);
+        await admin.PostAdminMessageAsync(bob.Id, "Please keep reports factual", false, cancellationToken);
+        Guid warningId = await admin.PostAdminMessageAsync(bob.Id, "Last friendly warning", true, cancellationToken);
+        FixtureContext context = new([alice.Email, bob.Email], [alice.DisplayName, bob.DisplayName], sightingId, commentId, threadId, bob.Id, warningId);
 
-        return new SweepWorld(alice, bob, context);
+        return new SweepWorld(alice, bob, admin, context);
     }
 
-    private sealed record SweepWorld(TestUser Alice, TestUser Bob, FixtureContext Context);
+    private sealed record SweepWorld(TestUser Alice, TestUser Bob, TestUser Admin, FixtureContext Context);
 }

@@ -49,6 +49,7 @@ import {
   FormSubmitState,
   LoadingIndicator,
   PageCard,
+  SelectPanelPlacement,
   SubmitButton,
   provideFormFieldDefaults,
 } from '../../../shared/ui';
@@ -144,6 +145,7 @@ const emptyModel: EditModel = {
     MatFormFieldModule,
     MatInputModule,
     MatSelectModule,
+    SelectPanelPlacement,
     RouterLink,
     TranslatePipe,
     Alert,

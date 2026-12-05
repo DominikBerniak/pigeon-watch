@@ -1,0 +1,149 @@
+<section class="message-thread" [attr.aria-labelledby]="titleId">
+  <header class="message-thread__header">
+    <div class="message-thread__heading">
+      <h2 class="message-thread__title" [id]="titleId">
+        {{
+          expanded()
+            ? ('sighting.messages.thread.title' | translate: displayName())
+            : ('admin.user.conversation' | translate)
+        }}
+      </h2>
+    </div>
+    <app-chat-expand-button [expanded]="expanded()" (pressed)="expandToggle.emit()" />
+  </header>
+  @switch (state().kind) {
+    @case ('loading') {
+      <app-loading-indicator [label]="'sighting.messages.thread.loading' | translate" />
+    }
+    @case ('error') {
+      <app-error-retry [retryLabel]="'admin.retry' | translate" (retry)="retry()">
+        {{ 'admin.users.loadError' | translate }}
+        <app-error-reference [traceId]="loadErrorTraceId()" />
+      </app-error-retry>
+    }
+    @case ('loaded') {
+      @if (items().length === 0) {
+        <p class="pw-text-muted">{{ 'admin.user.noMessages' | translate }}</p>
+      } @else {
+        <div
+          #list
+          class="message-thread__list"
+          role="region"
+          tabindex="0"
+          [attr.aria-label]="'sighting.messages.thread.listLabel' | translate"
+        >
+          @if (hasOlder()) {
+            <div class="message-thread__older pw-cluster">
+              @switch (older().kind) {
+                @case ('loading') {
+                  <app-loading-indicator
+                    layout="inline"
+                    [label]="'sighting.messages.thread.loadingOlder' | translate"
+                  />
+                }
+                @case ('error') {
+                  <app-error-retry [retryLabel]="'admin.retry' | translate" (retry)="showOlder()">
+                    {{ 'sighting.messages.thread.olderError' | translate }}
+                    <app-error-reference [traceId]="olderErrorTraceId()" />
+                  </app-error-retry>
+                }
+                @default {
+                  <button mat-stroked-button type="button" (click)="showOlder()">
+                    {{ 'sighting.messages.thread.showOlder' | translate }}
+                  </button>
+                }
+              }
+            </div>
+          }
+          <ul class="message-thread__items">
+            @for (entry of entries(); track entry.message.id) {
+              @let message = entry.message;
+              <li
+                class="message-thread__item"
+                [class.message-thread__item--mine]="message.isFromAdmin"
+                [class.admin-thread__item--warning]="message.isWarning"
+                [attr.data-message-id]="message.id"
+              >
+                <div class="message-thread__bubble">
+                  <p class="message-thread__meta pw-text-small">
+                    <span class="message-thread__sender">{{
+                      message.isFromAdmin ? ('messages.admin.name' | translate) : displayName()
+                    }}</span>
+                    @if (message.isWarning) {
+                      <span class="admin-thread__warning-label">{{
+                        'messages.admin.warning' | translate
+                      }}</span>
+                    }
+                    <time
+                      class="pw-text-muted"
+                      [attr.datetime]="message.createdAt"
+                      [appTooltip]="message.createdAt | dateTime"
+                      >{{ entry.age.key | translate: entry.age.value }}</time
+                    >
+                  </p>
+                  <p class="message-thread__text">{{ message.text }}</p>
+                  @if (message.isWarning && message.acknowledgedAt) {
+                    <p class="admin-thread__acknowledged pw-text-small">
+                      {{ 'messages.admin.acknowledged' | translate }}
+                    </p>
+                  }
+                </div>
+              </li>
+            }
+          </ul>
+        </div>
+      }
+      <form class="message-thread__reply" [formRoot]="composeForm" (submit)="send(false)">
+        <mat-form-field class="message-thread__field">
+          <mat-label>{{ 'admin.user.messageLabel' | translate: displayName() }}</mat-label>
+          <textarea
+            matInput
+            cdkTextareaAutosize
+            cdkAutosizeMinRows="2"
+            cdkAutosizeMaxRows="6"
+            [formField]="composeForm.text"
+            [aria-describedby]="hintId"
+            (keydown.enter)="sendOnEnter($event)"
+          ></textarea>
+          <mat-error>
+            <app-field-errors [field]="composeForm.text" [messages]="textMessages()" />
+          </mat-error>
+        </mat-form-field>
+        <p [id]="hintId" class="message-thread__hint pw-text-small pw-text-muted">
+          {{ 'sighting.messages.hint' | translate: maxLength }}
+        </p>
+        @if (sendErrorText(); as text) {
+          <app-alert kind="error">
+            {{ text }}
+            <app-error-reference [traceId]="sendErrorTraceId()" />
+          </app-alert>
+        }
+        <div class="admin-conversation__actions pw-cluster">
+          @if (canWarn()) {
+            <button
+              matButton="tonal"
+              type="button"
+              class="admin-conversation__warn"
+              disabledInteractive
+              [disabled]="sending() || blank()"
+              [attr.aria-busy]="sending()"
+              (click)="send(true)"
+            >
+              {{ 'admin.user.sendWarning' | translate }}
+            </button>
+          }
+          <button
+            mat-flat-button
+            type="submit"
+            class="admin-conversation__send"
+            disabledInteractive
+            [disabled]="sending() || blank()"
+            [attr.aria-busy]="sending()"
+          >
+            {{ 'sighting.messages.thread.send' | translate }}
+          </button>
+        </div>
+      </form>
+    }
+  }
+</section>

@@ -8,9 +8,21 @@ import {
   ClientConfiguration,
   CurrentUser,
   GeneralConfiguration,
+  PendingWarning,
 } from '../../core/configuration/configuration.service';
 import { GeoPoint } from '../../core/geolocation/geo-point';
 import { GeolocationOutcome } from '../../core/geolocation/geolocation.service';
+import { AdminMessage, AdminMessagePage, AdminThread } from '../../core/moderation/moderation-api';
+import {
+  AdminThreadListItem,
+  AdminThreadPage,
+  AdminUser,
+  AdminUserListItem,
+  AdminUserPage,
+  BanRequest,
+  UserBanHistoryItem,
+  UserBanState,
+} from '../../features/admin/admin.types';
 import { UpdatedProfile } from '../../features/profile/profile-api';
 import {
   Sighting,
@@ -53,6 +65,8 @@ export type DetailMode =
   | 'loadedOwn'
   | 'loadedRemoved'
   | 'loadedOwnRemoved'
+  | 'loadedModerate'
+  | 'loadedHiddenByBan'
   | 'notFound'
   | 'failure'
   | 'pending'
@@ -65,6 +79,10 @@ export type StartThreadMode = 'success' | 'failure' | 'pending';
 export type OwnThreadMode = 'none' | 'existing';
 export type InboxMode = 'items' | 'empty' | 'failure' | 'pending';
 export type ThreadMessagesMode = 'items' | 'failure' | 'pending';
+export type AdminThreadMode = 'none' | 'items' | 'warning' | 'failure';
+export type ModerationThreadsMode = 'items' | 'more' | 'failure';
+export type AdminUsersMode = 'loading' | 'list' | 'empty' | 'error';
+export type AdminUserMode = 'active' | 'banned' | 'bannedPermanent' | 'adminTarget';
 
 export interface ProfileModes {
   readonly group: 'profile';
@@ -111,11 +129,29 @@ export interface MessagesModes {
   readonly selected?: boolean;
   readonly thread?: ThreadMessagesMode;
   readonly removedSighting?: boolean;
+  readonly admin?: AdminThreadMode;
+  readonly adminSelected?: boolean;
+  readonly moderation?: ModerationThreadsMode;
+  readonly moderationSelected?: boolean;
 }
 
 export interface HeaderModes {
   readonly group: 'header';
   readonly unreadCount: number;
+}
+
+export interface WarningBannerModes {
+  readonly group: 'warningBanner';
+}
+
+export interface AdminUsersModes {
+  readonly group: 'adminUsers';
+  readonly adminUsers: AdminUsersMode;
+}
+
+export interface AdminUserModes {
+  readonly group: 'adminUser';
+  readonly adminUser: AdminUserMode;
 }
 
 export type StubModes =
@@ -125,7 +161,10 @@ export type StubModes =
   | SightingEditModes
   | SightingListModes
   | MessagesModes
-  | HeaderModes;
+  | HeaderModes
+  | WarningBannerModes
+  | AdminUsersModes
+  | AdminUserModes;
 
 type LeafletModule = typeof Leaflet;
 
@@ -137,6 +176,8 @@ export const sinkUser: CurrentUser = {
   displayName: 'Jan K',
   roles: [],
 };
+
+export const sinkModeratedUserId = 'sink-member';
 
 export const sinkPosition: GeoPoint = { latitude: 52.2297, longitude: 21.0122 };
 
@@ -163,7 +204,9 @@ function sinkSighting(
     reporterDisplayName: sinkUser.displayName,
     createdAt: new Date(sinkLoadedAt - ageMinutes * minuteMilliseconds).toISOString(),
     hasPhoto,
+    reporterId: null,
     removedAt: null,
+    isReporterBanned: false,
     isMine: false,
     editPermissions: null,
   };
@@ -276,6 +319,7 @@ function sinkComment(index: number, overrides: Partial<SightingComment> = {}): S
     id: `sink-comment-${index}`,
     text: `Still by the bus stop, update ${index}.`,
     authorDisplayName: 'Ola N',
+    authorId: sinkModeratedUserId,
     createdAt: new Date(sinkLoadedAt - (index * 37 + 2) * minuteMilliseconds).toISOString(),
     editedAt: null,
     isDeleted: false,
@@ -295,6 +339,7 @@ export const sinkComments: readonly SightingComment[] = Array.from(
         return sinkComment(index, {
           text: 'Caught it with a towel.\nTaking it to the vet now.',
           authorDisplayName: sinkUser.displayName,
+          authorId: sinkUser.id,
           isMine: true,
         });
       case 1:
@@ -332,6 +377,19 @@ export const sinkRemovedSighting: Sighting = {
   ...sinkSightings[0],
   id: 'sink-removed',
   removedAt: sinkRemovedAt,
+};
+
+export const sinkModerateSighting: Sighting = {
+  ...sinkSightings[0],
+  id: 'sink-moderate',
+  reporterDisplayName: 'Ola N',
+  reporterId: sinkModeratedUserId,
+};
+
+export const sinkHiddenByBanSighting: Sighting = {
+  ...sinkModerateSighting,
+  id: 'sink-hidden-by-ban',
+  isReporterBanned: true,
 };
 
 export const sinkOwnRemovedSighting: Sighting = {
@@ -397,6 +455,60 @@ export const sinkThreads: readonly SightingThread[] = Array.from(
   }),
 );
 
+export const sinkPendingWarning: PendingWarning = {
+  id: 'sink-admin-warning',
+  text: 'Please keep your comments about other members civil.\nThis is your first warning.',
+  createdAt: new Date(sinkLoadedAt - 40 * minuteMilliseconds).toISOString(),
+};
+
+function sinkAdminMessage(
+  id: string,
+  text: string,
+  ageMinutes: number,
+  overrides: Partial<AdminMessage> = {},
+): AdminMessage {
+  return {
+    id,
+    text,
+    createdAt: new Date(sinkLoadedAt - ageMinutes * minuteMilliseconds).toISOString(),
+    isFromAdmin: true,
+    isWarning: false,
+    acknowledgedAt: null,
+    ...overrides,
+  };
+}
+
+export const sinkAdminMessages: readonly AdminMessage[] = [
+  sinkAdminMessage('sink-admin-reply', 'Understood, it will not happen again.', 10, {
+    isFromAdmin: false,
+  }),
+  sinkAdminMessage('sink-admin-acknowledged', sinkPendingWarning.text, 40, {
+    isWarning: true,
+    acknowledgedAt: new Date(sinkLoadedAt - 12 * minuteMilliseconds).toISOString(),
+  }),
+  sinkAdminMessage(
+    'sink-admin-hello',
+    'Hello from the PigeonWatch admin. A member reported one of your comments.',
+    60,
+  ),
+];
+
+export const sinkAdminWarningMessages: readonly AdminMessage[] = [
+  sinkAdminMessage(sinkPendingWarning.id, sinkPendingWarning.text, 40, { isWarning: true }),
+  sinkAdminMessage(
+    'sink-admin-hello',
+    'Hello from the PigeonWatch admin. A member reported one of your comments.',
+    60,
+  ),
+];
+
+export const sinkAdminThread: AdminThread = {
+  id: 'sink-admin-thread',
+  lastMessageAt: sinkAdminMessages[0].createdAt,
+  hasUnread: true,
+  unacknowledgedWarningCount: 0,
+};
+
 export const sinkMessagePageSize = 20;
 export const sinkMessageTotal = 25;
 
@@ -419,6 +531,116 @@ export const sinkMessages: readonly SightingMessage[] = Array.from(
 );
 
 const busyHoldMilliseconds = 30000;
+
+const dayMilliseconds = 24 * 60 * minuteMilliseconds;
+
+function sinkAdminUserItem(
+  id: string,
+  displayName: string,
+  overrides: Partial<AdminUserListItem> = {},
+): AdminUserListItem {
+  return {
+    id,
+    displayName,
+    isAdmin: false,
+    isBanned: false,
+    banEndsAt: null,
+    warningCount: 0,
+    ...overrides,
+  };
+}
+
+export const sinkAdminUserItems: readonly AdminUserListItem[] = [
+  sinkAdminUserItem('sink-admin', 'Ada Admin', { isAdmin: true }),
+  sinkAdminUserItem(sinkModeratedUserId, 'Ola N', { warningCount: 2 }),
+  sinkAdminUserItem('sink-banned', 'Piotr W', {
+    isBanned: true,
+    banEndsAt: new Date(sinkLoadedAt + 7 * dayMilliseconds).toISOString(),
+    warningCount: 3,
+  }),
+  sinkAdminUserItem('sink-banned-permanent', 'Marek Z', { isBanned: true, warningCount: 5 }),
+  sinkAdminUserItem('sink-quiet', 'Ewa B'),
+];
+
+function sinkAdminThreadItem(
+  userId: string,
+  displayName: string,
+  ageMinutes: number,
+  hasUnread: boolean,
+): AdminThreadListItem {
+  return {
+    userId,
+    displayName,
+    lastMessageAt: new Date(sinkLoadedAt - ageMinutes * minuteMilliseconds).toISOString(),
+    hasUnread,
+  };
+}
+
+export const sinkAdminThreadItems: readonly AdminThreadListItem[] = [
+  sinkAdminThreadItem(sinkModeratedUserId, 'Ola N', 10, false),
+  sinkAdminThreadItem('sink-banned', 'Piotr W', 90, true),
+  sinkAdminThreadItem('sink-quiet', 'Ewa B', 3 * 24 * 60, false),
+];
+
+export const sinkModerationThreadTotal = 25;
+
+export const sinkBanReason = 'Repeated offensive comments on sightings.';
+
+const sinkBannedAt = new Date(sinkLoadedAt - dayMilliseconds).toISOString();
+const sinkBanEndsAt = new Date(sinkLoadedAt + 7 * dayMilliseconds).toISOString();
+
+const sinkLiftedBan: UserBanHistoryItem = {
+  id: 'sink-ban-lifted',
+  bannedAt: new Date(sinkLoadedAt - 40 * dayMilliseconds).toISOString(),
+  endsAt: new Date(sinkLoadedAt - 33 * dayMilliseconds).toISOString(),
+  reason: 'Spam in comments.',
+  liftedAt: new Date(sinkLoadedAt - 35 * dayMilliseconds).toISOString(),
+};
+
+export const sinkModeratedUser: AdminUser = {
+  id: sinkModeratedUserId,
+  displayName: 'Ola N',
+  createdAt: new Date(sinkLoadedAt - 90 * dayMilliseconds).toISOString(),
+  isAdmin: false,
+  activeBan: null,
+  bans: [sinkLiftedBan],
+  warningCount: 2,
+  unacknowledgedWarningCount: 1,
+};
+
+function bannedUser(endsAt: string | null): AdminUser {
+  return {
+    ...sinkModeratedUser,
+    activeBan: { isBanned: true, endsAt, reason: sinkBanReason, bannedAt: sinkBannedAt },
+    bans: [
+      { id: 'sink-ban-active', bannedAt: sinkBannedAt, endsAt, reason: sinkBanReason, liftedAt: null },
+      sinkLiftedBan,
+    ],
+  };
+}
+
+export const sinkAdminTargetUser: AdminUser = {
+  ...sinkModeratedUser,
+  id: 'sink-admin',
+  displayName: 'Ada Admin',
+  isAdmin: true,
+  bans: [],
+  warningCount: 0,
+  unacknowledgedWarningCount: 0,
+};
+
+function moderatedUser(mode: AdminUserMode): AdminUser {
+  switch (mode) {
+    case 'banned':
+      return bannedUser(sinkBanEndsAt);
+    case 'bannedPermanent':
+      return bannedUser(null);
+    case 'adminTarget':
+      return sinkAdminTargetUser;
+    default:
+      return sinkModeratedUser;
+  }
+}
 
 function editedSighting(mode: EditMode): Sighting {
   switch (mode) {
@@ -496,13 +718,30 @@ export class CellStubs {
     isAdmin: computed(() => {
       const modes = this.modes();
 
-      return modes.group === 'sightingDetail' && modes.admin === true;
+      return (
+        (modes.group === 'sightingDetail' && modes.admin === true) ||
+        (modes.group === 'messages' && modes.moderation !== undefined) ||
+        modes.group === 'adminUsers' ||
+        modes.group === 'adminUser'
+      );
     }),
     changePassword: (): Observable<void> => this.passwordResult(),
   };
+  private readonly warningAcknowledged = signal(false);
   readonly configuration = {
     clientConfig: signal<ClientConfiguration | null>(null),
-    loadGeneral: (): Observable<GeneralConfiguration> => of({ currentUser: sinkUser }),
+    generalConfig: computed<GeneralConfiguration | null>(() => ({
+      currentUser: sinkUser,
+      pendingWarning:
+        this.modes().group === 'warningBanner' && !this.warningAcknowledged()
+          ? sinkPendingWarning
+          : null,
+    })),
+    loadGeneral: (): Observable<GeneralConfiguration> => {
+      this.warningAcknowledged.set(true);
+
+      return of({ currentUser: sinkUser, pendingWarning: null });
+    },
   };
   readonly profileApi = {
     updateDisplayName: (displayName: string): Observable<UpdatedProfile> =>
@@ -552,6 +791,50 @@ export class CellStubs {
       of(this.newMessage(text)),
     markThreadRead: (): Observable<void> => of(undefined),
   };
+  readonly moderationApi = {
+    thread: (): Observable<AdminThread> => this.adminThreadResult(),
+    messages: (page: number): Observable<AdminMessagePage> => this.adminMessagesResult(page),
+    reply: (text: string): Observable<AdminMessage> =>
+      of(
+        sinkAdminMessage(`sink-admin-new-${Date.now()}`, text, 0, {
+          isFromAdmin: false,
+          createdAt: new Date().toISOString(),
+        }),
+      ),
+    markRead: (): Observable<void> => of(undefined),
+    acknowledge: (messageId: string): Observable<AdminMessage> =>
+      of({
+        ...(sinkAdminWarningMessages.find((message) => message.id === messageId) ??
+          sinkAdminWarningMessages[0]),
+        id: messageId,
+        acknowledgedAt: new Date().toISOString(),
+      }),
+  };
+  readonly adminApi = {
+    searchUsers: (query: string, page: number, pageSize: number): Observable<AdminUserPage> =>
+      this.adminUsersResult(query, page, pageSize),
+    threads: (): Observable<AdminThreadPage> => this.adminThreadsResult(),
+    user: (): Observable<AdminUser> => this.adminUserResult(),
+    ban: (_userId: string, request: BanRequest): Observable<UserBanState> =>
+      of({
+        isBanned: true,
+        endsAt: request.endsAt ?? null,
+        reason: request.reason,
+        bannedAt: new Date().toISOString(),
+      }),
+    unban: (): Observable<UserBanState> =>
+      of({ isBanned: false, endsAt: null, reason: null, bannedAt: null }),
+    messages: (_userId: string, page: number): Observable<AdminMessagePage> =>
+      of(adminPage(sinkAdminMessages, page)),
+    postMessage: (_userId: string, text: string, isWarning: boolean): Observable<AdminMessage> =>
+      of(
+        sinkAdminMessage(`sink-admin-sent-${Date.now()}`, text, 0, {
+          isWarning,
+          createdAt: new Date().toISOString(),
+        }),
+      ),
+    markRead: (): Observable<void> => of(undefined),
+  };
   readonly unreadCount = {
     count: signal(0).asReadonly(),
     refresh: (): void => undefined,
@@ -579,12 +862,26 @@ export class CellStubs {
   route(parent: ActivatedRoute): ActivatedRoute {
     const modes = this.modes();
 
-    if (modes.group !== 'messages' || !modes.selected) return parent;
+    if (modes.group === 'adminUser') {
+      const params = convertToParamMap({ id: moderatedUser(modes.adminUser).id });
 
-    const params = convertToParamMap({
-      sightingId: sinkThreads[0].sightingId,
-      threadId: sinkThreads[0].id,
-    });
+      return Object.create(parent, { paramMap: { value: of(params) } }) as ActivatedRoute;
+    }
+
+    if (
+      modes.group !== 'messages' ||
+      (!modes.selected && !modes.adminSelected && !modes.moderationSelected)
+    ) {
+      return parent;
+    }
+
+    const params = convertToParamMap(
+      modes.moderationSelected
+        ? { adminUserId: sinkModeratedUserId }
+        : modes.adminSelected
+          ? { admin: 'admin' }
+          : { sightingId: sinkThreads[0].sightingId, threadId: sinkThreads[0].id },
+    );
 
     return Object.create(parent, { paramMap: { value: of(params) } }) as ActivatedRoute;
   }
@@ -711,6 +1008,10 @@ export class CellStubs {
         return of(sinkRemovedSighting);
       case 'loadedOwnRemoved':
         return of(sinkOwnRemovedSighting);
+      case 'loadedModerate':
+        return of(sinkModerateSighting);
+      case 'loadedHiddenByBan':
+        return of(sinkHiddenByBanSighting);
       case 'notFound':
         return throwError(() => new HttpErrorResponse({ status: 404 }));
       case 'failure':
@@ -871,6 +1172,30 @@ export class CellStubs {
     }
   }
 
+  private adminThreadResult(): Observable<AdminThread> {
+    const modes = this.modes();
+    const mode = modes.group === 'messages' ? (modes.admin ?? 'none') : 'none';
+
+    if (mode === 'none') return throwError(() => new HttpErrorResponse({ status: 404 }));
+
+    return of(sinkAdminThread);
+  }
+
+  private adminMessagesResult(page: number): Observable<AdminMessagePage> {
+    const modes = this.modes();
+
+    switch (modes.group === 'messages' ? (modes.admin ?? 'none') : 'none') {
+      case 'items':
+        return of(adminPage(sinkAdminMessages, page));
+      case 'warning':
+        return of(adminPage(sinkAdminWarningMessages, page));
+      case 'failure':
+        return throwError(() => new HttpErrorResponse({ status: 500 }));
+      default:
+        return throwError(() => new HttpErrorResponse({ status: 404 }));
+    }
+  }
+
   private newMessage(text: string): SightingMessage {
     return {
       id: `sink-message-new-${Date.now()}`,
@@ -879,6 +1204,74 @@ export class CellStubs {
       createdAt: new Date().toISOString(),
       isMine: true,
     };
+  }
+
+  private adminUsersResult(
+    query: string,
+    page: number,
+    pageSize: number,
+  ): Observable<AdminUserPage> {
+    const modes = this.modes();
+
+    switch (modes.group === 'adminUsers' ? modes.adminUsers : 'empty') {
+      case 'loading':
+        return NEVER;
+      case 'error':
+        return throwError(() => new HttpErrorResponse({ status: 500 }));
+      case 'list': {
+        const needle = query.toLowerCase();
+        const matching = sinkAdminUserItems.filter((user) =>
+          user.displayName.toLowerCase().includes(needle),
+        );
+
+        const start = (page - 1) * pageSize;
+
+        return of({
+          items: matching.slice(start, start + pageSize),
+          totalCount: matching.length,
+        });
+      }
+      default:
+        return of({ items: [], totalCount: 0 });
+    }
+  }
+
+  private adminThreadsResult(): Observable<AdminThreadPage> {
+    const modes = this.modes();
+
+    if (modes.group === 'messages') return this.moderationThreadsResult(modes.moderation);
+
+    switch (modes.group === 'adminUsers' ? modes.adminUsers : 'empty') {
+      case 'loading':
+        return NEVER;
+      case 'error':
+        return throwError(() => new HttpErrorResponse({ status: 500 }));
+      case 'list':
+        return of({ items: [...sinkAdminThreadItems], totalCount: sinkAdminThreadItems.length });
+      default:
+        return of({ items: [], totalCount: 0 });
+    }
+  }
+
+  private moderationThreadsResult(
+    mode: ModerationThreadsMode | undefined,
+  ): Observable<AdminThreadPage> {
+    switch (mode) {
+      case 'items':
+        return of({ items: [...sinkAdminThreadItems], totalCount: sinkAdminThreadItems.length });
+      case 'more':
+        return of({ items: [...sinkAdminThreadItems], totalCount: sinkModerationThreadTotal });
+      case 'failure':
+        return throwError(() => new HttpErrorResponse({ status: 500 }));
+      default:
+        return of({ items: [], totalCount: 0 });
+    }
+  }
+
+  private adminUserResult(): Observable<AdminUser> {
+    const modes = this.modes();
+
+    return of(moderatedUser(modes.group === 'adminUser' ? modes.adminUser : 'active'));
   }
 
   private thumbnailResult(): Observable<Blob> {
@@ -905,4 +1298,8 @@ export class CellStubs {
 
     return outcomeOf(firstRequest ? 'timeout' : this.nextLocation());
   }
+}
+
+function adminPage(messages: readonly AdminMessage[], page: number): AdminMessagePage {
+  return { items: page === 1 ? [...messages] : [], totalCount: messages.length };
 }

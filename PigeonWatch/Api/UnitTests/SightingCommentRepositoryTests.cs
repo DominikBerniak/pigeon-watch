@@ -369,8 +369,8 @@ public sealed class SightingCommentRepositoryTests : IDisposable
         await using PigeonWatchDbContext db = CreateContext();
         ISightingCommentRepository repository = CreateRepository(db);
 
-        Assert.Equal(new SightingAccess(authorId, null), await repository.GetSightingAccessAsync(sightingId, cancellationToken));
-        Assert.Null(await repository.GetSightingAccessAsync(Guid.NewGuid(), cancellationToken));
+        Assert.Equal(new SightingAccess(authorId, null, false), await repository.GetSightingAccessAsync(sightingId, timeProvider.UtcNow.UtcDateTime, cancellationToken));
+        Assert.Null(await repository.GetSightingAccessAsync(Guid.NewGuid(), timeProvider.UtcNow.UtcDateTime, cancellationToken));
     }
 
     [Fact]
@@ -384,7 +384,7 @@ public sealed class SightingCommentRepositoryTests : IDisposable
             await new SightingRepository(writer, new SightingMapper()).RemoveAsync(sightingId, authorId, removedAt, cancellationToken);
 
         await using PigeonWatchDbContext db = CreateContext();
-        SightingAccess? access = await CreateRepository(db).GetSightingAccessAsync(sightingId, cancellationToken);
+        SightingAccess? access = await CreateRepository(db).GetSightingAccessAsync(sightingId, timeProvider.UtcNow.UtcDateTime, cancellationToken);
 
         Assert.NotNull(access);
         Assert.Equal(removedAt, access.RemovedAt);

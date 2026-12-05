@@ -64,6 +64,12 @@ public static class DataServiceCollectionExtensions
         services.AddScoped<ISightingCommentRepository, SightingCommentRepository>();
         services.AddScoped<ISightingThreadMapper, SightingThreadMapper>();
         services.AddScoped<ISightingThreadRepository, SightingThreadRepository>();
+        services.AddScoped<IUserBanMapper, UserBanMapper>();
+        services.AddScoped<IUserBanRepository, UserBanRepository>();
+        services.AddScoped<IAdminUserMapper, AdminUserMapper>();
+        services.AddScoped<IUserModerationRepository, UserModerationRepository>();
+        services.AddScoped<IAdminThreadMapper, AdminThreadMapper>();
+        services.AddScoped<IAdminThreadRepository, AdminThreadRepository>();
 
         return services;
     }

@@ -87,7 +87,7 @@ public class SightingService(
         if (errors.Count > 0)
             return SightingUpdateResult.Failure(errors);
 
-        Sighting? current = await sightingRepository.GetByIdAsync(trimmed.SightingId, cancellationToken);
+        Sighting? current = await sightingRepository.GetByIdAsync(trimmed.SightingId, timeProvider.GetUtcNow().UtcDateTime, cancellationToken);
 
         if (current is null || !sightingVisibilityProvider.CanView(ToAccess(current), trimmed.UserId, isAdmin))
             return SightingUpdateResult.Failure([SightingNotFoundError()]);
@@ -175,7 +175,7 @@ public class SightingService(
         if (!isAdmin)
             return SightingRemovalResult.Failure([NotAdminError()]);
 
-        Sighting? restored = await sightingRepository.RestoreAsync(sightingId, cancellationToken);
+        Sighting? restored = await sightingRepository.RestoreAsync(sightingId, timeProvider.GetUtcNow().UtcDateTime, cancellationToken);
 
         if (restored is null)
             return SightingRemovalResult.Failure([SightingNotFoundError()]);
@@ -185,7 +185,7 @@ public class SightingService(
 
     public async Task<Stream?> OpenPhotoAsync(Guid sightingId, Guid userId, bool isAdmin, CancellationToken cancellationToken = default)
     {
-        SightingPhotoAccess? photoAccess = await sightingRepository.GetPhotoAccessAsync(sightingId, cancellationToken);
+        SightingPhotoAccess? photoAccess = await sightingRepository.GetPhotoAccessAsync(sightingId, timeProvider.GetUtcNow().UtcDateTime, cancellationToken);
 
         if (photoAccess is null || !sightingVisibilityProvider.CanView(photoAccess.Access, userId, isAdmin))
             return null;
@@ -205,7 +205,7 @@ public class SightingService(
 
     public async Task<Stream?> OpenPhotoThumbnailAsync(Guid sightingId, Guid userId, bool isAdmin, CancellationToken cancellationToken = default)
     {
-        SightingPhotoAccess? photoAccess = await sightingRepository.GetPhotoAccessAsync(sightingId, cancellationToken);
+        SightingPhotoAccess? photoAccess = await sightingRepository.GetPhotoAccessAsync(sightingId, timeProvider.GetUtcNow().UtcDateTime, cancellationToken);
 
         if (photoAccess is null || !sightingVisibilityProvider.CanView(photoAccess.Access, userId, isAdmin))
             return null;
@@ -238,7 +238,7 @@ public class SightingService(
 
     public async Task<Sighting?> GetAsync(Guid id, Guid userId, bool isAdmin, CancellationToken cancellationToken = default)
     {
-        Sighting? sighting = await sightingRepository.GetByIdAsync(id, cancellationToken);
+        Sighting? sighting = await sightingRepository.GetByIdAsync(id, timeProvider.GetUtcNow().UtcDateTime, cancellationToken);
 
         if (sighting is null || !sightingVisibilityProvider.CanView(ToAccess(sighting), userId, isAdmin))
             return null;
@@ -285,6 +285,7 @@ public class SightingService(
             requestedCriticalities,
             SightingRules.NearbyBoxMaxRows,
             isAdmin,
+            timeProvider.GetUtcNow().UtcDateTime,
             cancellationToken);
 
         List<Sighting> nearby = candidates
@@ -317,6 +318,7 @@ public class SightingService(
             skip,
             query.PageSize,
             isAdmin,
+            timeProvider.GetUtcNow().UtcDateTime,
             cancellationToken);
 
         return SightingListResult.Success(page);
@@ -324,7 +326,7 @@ public class SightingService(
 
     public async Task<IReadOnlyList<Sighting>> GetMineAsync(Guid reporterId, CancellationToken cancellationToken = default)
     {
-        return await sightingRepository.ListByReporterAsync(reporterId, SightingRules.MineMaxResults, cancellationToken);
+        return await sightingRepository.ListByReporterAsync(reporterId, SightingRules.MineMaxResults, timeProvider.GetUtcNow().UtcDateTime, cancellationToken);
     }
 
     private async Task<SightingCreateResult> InsertAsync(NewSighting sighting, CancellationToken cancellationToken = default)
@@ -429,7 +431,7 @@ public class SightingService(
 
     private static SightingAccess ToAccess(Sighting sighting)
     {
-        return new SightingAccess(sighting.ReporterId, sighting.RemovedAt);
+        return new SightingAccess(sighting.ReporterId, sighting.RemovedAt, sighting.ReporterBanned);
     }
 
     private static SightingError NotAdminError()

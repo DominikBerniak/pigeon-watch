@@ -12,6 +12,8 @@ import {
   waitForText,
 } from './cell-driver';
 import {
+  AdminUserModes,
+  AdminUsersModes,
   HeaderModes,
   MessagesModes,
   NearbyMapModes,
@@ -20,6 +22,7 @@ import {
   SightingEditModes,
   SightingListModes,
   StubModes,
+  WarningBannerModes,
 } from './cell-stubs';
 
 export interface CellScenario {
@@ -43,6 +46,9 @@ export type SightingEditCell = CellBase & SightingEditModes;
 export type SightingListCell = CellBase & SightingListModes;
 export type MessagesCell = CellBase & MessagesModes;
 export type HeaderCell = CellBase & HeaderModes;
+export type WarningBannerCell = CellBase & WarningBannerModes;
+export type AdminUsersCell = CellBase & AdminUsersModes;
+export type AdminUserCell = CellBase & AdminUserModes;
 export type CellDefinition = CellBase & StubModes;
 
 export interface CellGroup {
@@ -703,6 +709,26 @@ const detailCells: readonly SightingDetailCell[] = [
     leaflet: 'tileless',
     steps: [press('sighting.comments.expand')],
   },
+  {
+    id: 'detail-admin-moderate',
+    label: 'Admin, Moderate links beside the reporter and the comment authors (not the admin own comment)',
+    group: 'sightingDetail',
+    detail: 'loadedModerate',
+    admin: true,
+    comments: 'items',
+    leaflet: 'tileless',
+    steps: [press('sighting.comments.expand')],
+  },
+  {
+    id: 'detail-admin-hidden-by-ban',
+    label: 'Admin, sighting hidden by its reporter ban (notice, no contact button, read-only comments)',
+    group: 'sightingDetail',
+    detail: 'loadedHiddenByBan',
+    admin: true,
+    comments: 'items',
+    leaflet: 'tileless',
+    steps: [press('sighting.comments.expand')],
+  },
 ];
 
 const editCells: readonly SightingEditCell[] = [
@@ -906,6 +932,107 @@ const messagesCells: readonly MessagesCell[] = [
     removedSighting: true,
     steps: [],
   },
+  {
+    id: 'messages-admin-row',
+    label: 'Admin conversation pinned above the threads (unread, none chosen)',
+    group: 'messages',
+    inbox: 'items',
+    admin: 'items',
+    steps: [],
+  },
+  {
+    id: 'messages-admin-thread',
+    label:
+      'Admin conversation chosen (admin messages on the left, own reply on the right, an acknowledged warning)',
+    group: 'messages',
+    inbox: 'items',
+    admin: 'items',
+    adminSelected: true,
+    steps: [],
+  },
+  {
+    id: 'messages-admin-thread-warning',
+    label: 'Admin conversation with an unacknowledged warning ("I understand" on the warning)',
+    group: 'messages',
+    inbox: 'items',
+    admin: 'warning',
+    adminSelected: true,
+    steps: [],
+  },
+  {
+    id: 'messages-admin-thread-error',
+    label: 'Admin conversation chosen, messages failed to load (500, Try again)',
+    group: 'messages',
+    inbox: 'items',
+    admin: 'failure',
+    adminSelected: true,
+    steps: [],
+  },
+  {
+    id: 'messages-admin-thread-fullscreen',
+    label:
+      'Admin conversation in the full screen popup (opened from the header, focus moves to the popup)',
+    group: 'messages',
+    inbox: 'items',
+    admin: 'items',
+    adminSelected: true,
+    steps: [],
+    dialog: {
+      action: 'Open full screen',
+      trigger: click('app-admin-thread button.message-thread__expand'),
+      steps: [waitFor('li.message-thread__item')],
+    },
+  },
+  {
+    id: 'messages-moderation-list',
+    label:
+      'Admin, moderation conversations pinned above the threads (one unread, none chosen)',
+    group: 'messages',
+    inbox: 'items',
+    moderation: 'items',
+    steps: [],
+  },
+  {
+    id: 'messages-moderation-more',
+    label: 'Admin, more moderation conversations than the first page ("See all" link)',
+    group: 'messages',
+    inbox: 'items',
+    moderation: 'more',
+    steps: [],
+  },
+  {
+    id: 'messages-moderation-thread',
+    label:
+      'Admin, moderation conversation chosen (member name, moderation page link, Send as warning)',
+    group: 'messages',
+    inbox: 'items',
+    moderation: 'items',
+    moderationSelected: true,
+    steps: [],
+  },
+  {
+    id: 'messages-moderation-fullscreen',
+    label:
+      'Admin, moderation conversation in the full screen popup (member name in the heading, Send as warning)',
+    group: 'messages',
+    inbox: 'items',
+    moderation: 'items',
+    moderationSelected: true,
+    steps: [],
+    dialog: {
+      action: 'Open full screen',
+      trigger: click('app-admin-conversation button.message-thread__expand'),
+      steps: [waitFor('li.message-thread__item')],
+    },
+  },
+  {
+    id: 'messages-moderation-error',
+    label: 'Admin, moderation conversations failed to load (500, Try again, threads still shown)',
+    group: 'messages',
+    inbox: 'items',
+    moderation: 'failure',
+    steps: [],
+  },
 ];
 
 const messagesPhoneCells: readonly MessagesCell[] = [
@@ -950,6 +1077,89 @@ const headerCells: readonly HeaderCell[] = [
   },
 ];
 
+const warningBannerCells: readonly WarningBannerCell[] = [
+  {
+    id: 'header-warning-banner',
+    label: 'Pending warning banner above the page ("Open conversation" and "I understand")',
+    group: 'warningBanner',
+    steps: [],
+  },
+];
+
+const adminUsersCells: readonly AdminUsersCell[] = [
+  {
+    id: 'admin-users-loading',
+    label: 'Loading (conversations and users never answer)',
+    group: 'adminUsers',
+    adminUsers: 'loading',
+    steps: [],
+  },
+  {
+    id: 'admin-users-list',
+    label: 'Conversations (unread first) and users with Admin, Banned and warning counts',
+    group: 'adminUsers',
+    adminUsers: 'list',
+    steps: [],
+  },
+  {
+    id: 'admin-users-empty',
+    label: 'No conversations and no users found',
+    group: 'adminUsers',
+    adminUsers: 'empty',
+    steps: [],
+  },
+  {
+    id: 'admin-users-error',
+    label: 'Both lists failed to load (500, Try again)',
+    group: 'adminUsers',
+    adminUsers: 'error',
+    steps: [],
+  },
+];
+
+const adminUserCells: readonly AdminUserCell[] = [
+  {
+    id: 'admin-user-active',
+    label: 'Member without a ban (Ban, warning counts, history, conversation with Send as warning)',
+    group: 'adminUser',
+    adminUser: 'active',
+    steps: [],
+  },
+  {
+    id: 'admin-user-banned',
+    label: 'Banned member (active ban with its end and reason, Unban)',
+    group: 'adminUser',
+    adminUser: 'banned',
+    steps: [],
+  },
+  {
+    id: 'admin-user-banned-permanent',
+    label: 'Permanently banned member',
+    group: 'adminUser',
+    adminUser: 'bannedPermanent',
+    steps: [],
+  },
+  {
+    id: 'admin-user-admin-target',
+    label: 'Admin account (no Ban, no Send as warning)',
+    group: 'adminUser',
+    adminUser: 'adminTarget',
+    steps: [],
+  },
+  {
+    id: 'admin-ban-dialog',
+    label: 'Ban dialog (last day, Permanently, reason)',
+    group: 'adminUser',
+    adminUser: 'active',
+    steps: [],
+    dialog: {
+      action: 'Open dialog',
+      trigger: click('button.admin-user__ban-button'),
+      steps: [waitFor('mat-dialog-actions')],
+    },
+  },
+];
+
 export const cellGroups: readonly CellGroup[] = [
   { title: 'Profile', wide: false, cells: [...profileCells, ...dialogCells] },
   { title: 'Nearby map', wide: true, cells: nearbyMapCells },
@@ -958,5 +1168,6 @@ export const cellGroups: readonly CellGroup[] = [
   { title: 'Sighting list', wide: false, cells: listCells },
   { title: 'Messages', wide: true, cells: messagesCells },
   { title: 'Messages, narrow', wide: false, cells: messagesPhoneCells },
-  { title: 'Header', wide: false, cells: headerCells },
+  { title: 'Header', wide: false, cells: [...headerCells, ...warningBannerCells] },
+  { title: 'Moderation', wide: true, cells: [...adminUsersCells, ...adminUserCells] },
 ];

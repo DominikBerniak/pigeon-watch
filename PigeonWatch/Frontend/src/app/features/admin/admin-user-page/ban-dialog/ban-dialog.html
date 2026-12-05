@@ -1,0 +1,60 @@
+<h2 mat-dialog-title>{{ 'admin.ban.title' | translate: data.displayName }}</h2>
+<form [formRoot]="banForm" (submit)="submit()">
+  <mat-dialog-content>
+    <div class="pw-stack">
+      @if (errorText(); as text) {
+        <app-alert kind="error">
+          {{ text }}
+          <app-error-reference [traceId]="errorTraceId()" />
+        </app-alert>
+      }
+      <mat-form-field class="pw-full-width">
+        <mat-label>{{ 'admin.ban.lastDay' | translate }}</mat-label>
+        <input
+          matInput
+          inputmode="none"
+          class="ban-dialog__date"
+          [matDatepicker]="endPicker"
+          [min]="minDate"
+          [formField]="banForm.endDate"
+          (beforeinput)="$event.preventDefault()"
+          (click)="openCalendar(endPicker)"
+          (keydown.enter)="openCalendar(endPicker, $event)"
+          (keydown.space)="openCalendar(endPicker, $event)"
+        />
+        <mat-datepicker-toggle matIconSuffix [for]="endPicker" />
+        <mat-datepicker #endPicker />
+        <mat-error>
+          <app-field-errors [field]="banForm.endDate" [messages]="dateMessages()" />
+        </mat-error>
+      </mat-form-field>
+      <mat-checkbox [formField]="banForm.permanent">{{
+        'admin.ban.permanent' | translate
+      }}</mat-checkbox>
+      <mat-form-field class="pw-full-width">
+        <mat-label>{{ 'admin.ban.reasonLabel' | translate }}</mat-label>
+        <textarea matInput rows="3" [formField]="banForm.reason"></textarea>
+        <mat-hint>{{ 'sighting.messages.hint' | translate: reasonMaxLength }}</mat-hint>
+        <mat-error>
+          <app-field-errors [field]="banForm.reason" [messages]="reasonMessages()" />
+        </mat-error>
+      </mat-form-field>
+    </div>
+  </mat-dialog-content>
+  <mat-dialog-actions>
+    <app-form-actions>
+      <button
+        mat-stroked-button
+        type="button"
+        class="pw-full-width"
+        [disabled]="busy()"
+        (click)="cancel()"
+      >
+        {{ 'admin.ban.cancel' | translate }}
+      </button>
+      <app-submit-button tone="danger" [busy]="busy()">{{
+        'admin.ban.submit' | translate
+      }}</app-submit-button>
+    </app-form-actions>
+  </mat-dialog-actions>
+</form>

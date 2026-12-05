@@ -46,5 +46,14 @@
     @case ('header') {
       <app-messages-link [unreadCount]="headerUnreadCount()" />
     }
+    @case ('warningBanner') {
+      <app-warning-banner />
+    }
+    @case ('adminUsers') {
+      <app-admin-users-page />
+    }
+    @case ('adminUser') {
+      <app-admin-user-page />
+    }
   }
 </section>

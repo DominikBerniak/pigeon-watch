@@ -3,7 +3,7 @@ project: PigeonWatch
 version: 1
 status: draft
 created: 2026-10-03
-updated: 2026-11-30
+updated: 2026-12-01
 prd_version: 2
 main_goal: speed
 top_blocker: decisions
@@ -52,7 +52,7 @@ Active members of the city pigeon/bird rescue community coordinate sightings of 
 | S-08 | sighting-message-threads    | contact a sighting's owner and continue the conversation in a per-sighting thread | S-03    | FR-012, FR-013                 | done        |
 | S-09 | edit-own-sighting-with-lock | edit their own sighting, with a fixed location and the description locked once others engage | S-07, S-08 | FR-006                    | done |
 | S-10 | admin-remove-sightings      | (as admin) remove sightings                                                 | S-03          | FR-017                         | done        |
-| S-11 | admin-moderate-users        | (as admin) message, warn or ban users                                       | S-08, S-10    | FR-018                         | proposed |
+| S-11 | admin-moderate-users        | (as admin) message, warn or ban users                                       | S-08, S-10    | FR-018                         | in-progress |
 | S-12 | switch-ui-language          | switch the UI language between English and Polish, remembered in the browser | S-01         | FR-021                         | proposed |
 
 ## Streams
@@ -231,7 +231,7 @@ Foundations below assume these are present and do NOT re-scaffold them.
 - **Unknowns:**
   - What do a warning and a ban do to the affected user, and how do they see it? — Owner: user. Block: no.
 - **Risk:** Admin messaging is the one permitted exception to the "contact only through a sighting" rule in `S-08`. From `S-10`: the Admin role is a token claim, so a ban or demotion that must act at once needs a per-request check; `SIGHTING.REMOVED_BY` is a restrict FK, so an admin who removed a sighting cannot be hard-deleted; the bootstrap never revokes the role.
-- **Status:** proposed
+- **Status:** in-progress
 
 ### S-12: Switch UI language
 

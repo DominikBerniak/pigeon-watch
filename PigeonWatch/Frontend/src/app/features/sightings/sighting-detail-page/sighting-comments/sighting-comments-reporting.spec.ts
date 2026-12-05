@@ -13,6 +13,7 @@ const mine: SightingComment = {
   id: 'mine',
   text: 'My note',
   authorDisplayName: 'Jan K',
+  authorId: null,
   createdAt: '2026-11-07T12:00:00Z',
   editedAt: null,
   isDeleted: false,

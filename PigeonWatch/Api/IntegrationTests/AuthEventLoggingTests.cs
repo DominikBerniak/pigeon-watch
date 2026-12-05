@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Testing;
@@ -11,8 +12,9 @@ public sealed class AuthEventLoggingTests : IDisposable
     private const string password = "Passw0rd!events1";
     private const string wrongPassword = "Passw0rd!wrong1";
     private const string displayName = "AuthEvents";
+    private const string adminEmail = "auth.events.admin@example.com";
 
-    private readonly PigeonWatchApiFactory factory = new();
+    private readonly PigeonWatchApiFactory factory = new(adminEmails: [adminEmail]);
     private readonly CancellationToken cancellationToken = TestContext.Current.CancellationToken;
 
     [Fact]
@@ -75,6 +77,27 @@ public sealed class AuthEventLoggingTests : IDisposable
         Assert.Equal(LogLevel.Warning, record.Level);
         Assert.Equal("LockedOut", State(record, "Outcome"));
         AssertNoSecrets();
+    }
+
+    [Fact]
+    public async Task Correct_password_of_a_banned_user_logs_banned_at_warning_without_secrets()
+    {
+        const string banReason = "Repeated spam";
+        using TestUser admin = await factory.CreateAdminAsync(adminEmail, password, "AuthEventsAdmin", cancellationToken);
+        using TestUser member = await factory.CreateUserAsync(email, password, displayName, cancellationToken);
+        using HttpResponseMessage ban = await admin.Client.PostAsJsonAsync($"/admin/users/{member.Id}/ban", new { reason = banReason }, cancellationToken);
+        factory.ClearLogs();
+
+        using HttpResponseMessage login = await LoginAsync(password);
+        List<FakeLogRecord> events = AuthEvents();
+
+        Assert.Equal(HttpStatusCode.OK, ban.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, login.StatusCode);
+        FakeLogRecord record = Assert.Single(events);
+        Assert.Equal(LogLevel.Warning, record.Level);
+        Assert.Equal("Banned", State(record, "Outcome"));
+        Assert.Equal("auth/login", State(record, "Route"));
+        AssertNoSecrets(banReason);
     }
 
     [Fact]

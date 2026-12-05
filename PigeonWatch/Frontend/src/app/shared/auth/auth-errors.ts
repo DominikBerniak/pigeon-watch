@@ -4,6 +4,7 @@ import {
   isExpectedClientStatus,
   problemDetail,
   problemErrorCodes,
+  problemExtension,
   unexpectedTraceId,
 } from '../http/problem-details';
 
@@ -16,11 +17,19 @@ export type AuthFormError =
   | 'registrationUnconfirmed'
   | 'unexpected';
 
+export type LoginFormError = AuthFormError | 'banned';
+
 export type RegisterField = 'email' | 'displayName' | 'password';
 
+export interface AccountBan {
+  bannedUntil: string | null;
+  reason: string;
+}
+
 export interface LoginFailure {
-  formError: AuthFormError;
+  formError: LoginFormError;
   traceId?: string;
+  ban?: AccountBan;
 }
 
 export interface RegisterFailure {
@@ -45,21 +54,29 @@ export interface PasswordChangeFailure {
   fieldErrors: Partial<Record<PasswordChangeField, string>>;
 }
 
-export function loginFailure(error: unknown): AuthFormError {
+export function loginFailure(error: unknown): LoginFormError {
   if (!(error instanceof HttpErrorResponse)) return 'unexpected';
 
   if (error.status !== 401) return transportFailure(error);
 
-  return problemDetail(error) === 'LockedOut' ? 'lockedOut' : 'invalidCredentials';
+  const detail = problemDetail(error);
+
+  if (detail === 'Banned') return 'banned';
+
+  return detail === 'LockedOut' ? 'lockedOut' : 'invalidCredentials';
 }
 
 export function loginFailureResult(error: unknown): LoginFailure {
   const formError = loginFailure(error);
 
+  if (formError === 'banned' && error instanceof HttpErrorResponse) {
+    return { formError, ban: accountBanOf(error) };
+  }
+
   return { formError, ...traceOf(error, formError) };
 }
 
-export function isReportableAuthFailure(error: unknown, formError: AuthFormError | null): boolean {
+export function isReportableAuthFailure(error: unknown, formError: LoginFormError | null): boolean {
   return formError === 'unexpected' && !isExpectedClientStatus(error);
 }
 
@@ -135,7 +152,17 @@ export function authErrorMessage(resources: ResourceService, error: AuthFormErro
   return resources.translate('common.unexpectedError');
 }
 
-function traceOf(error: unknown, formError: AuthFormError | null): { traceId?: string } {
+function accountBanOf(error: HttpErrorResponse): AccountBan {
+  const bannedUntil = problemExtension(error, 'bannedUntil');
+  const reason = problemExtension(error, 'reason');
+
+  return {
+    bannedUntil: typeof bannedUntil === 'string' ? bannedUntil : null,
+    reason: typeof reason === 'string' ? reason : '',
+  };
+}
+
+function traceOf(error: unknown, formError: LoginFormError | null): { traceId?: string } {
   if (formError !== 'unexpected') return {};
 
   const traceId = unexpectedTraceId(error);

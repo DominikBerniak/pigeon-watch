@@ -10,6 +10,7 @@ import { PhotoEncoder } from '../photo-encoder';
 import { Sighting, SightingCriticality, SightingStatus } from '../../sighting.types';
 import { SightingsApi } from '../../sightings-api';
 import { SightingRow } from './sighting-row';
+import { dateTimeFormat } from '../../../../shared/ui/date-time/date-time.pipe';
 
 const now = new Date('2026-10-11T12:00:00Z');
 
@@ -25,7 +26,9 @@ const named: Sighting = {
   reporterDisplayName: 'Jan K',
   createdAt: '2026-10-11T11:55:00Z',
   hasPhoto: false,
+  reporterId: null,
   removedAt: null,
+  isReporterBanned: false,
   isMine: false,
   editPermissions: null,
 };
@@ -154,7 +157,7 @@ describe('SightingRow', () => {
     expect(time.textContent?.trim()).toBe('5 min ago');
     expect(time.getAttribute('datetime')).toBe(named.createdAt);
     expect(document.getElementById(time.getAttribute('aria-describedby') ?? '')?.textContent).toBe(
-      formatDate(named.createdAt, 'medium', 'en-US'),
+      formatDate(named.createdAt, dateTimeFormat, 'en-US'),
     );
   });
 
@@ -322,5 +325,20 @@ describe('SightingRow', () => {
     expect(badge?.textContent?.trim()).toBe('Removed');
     expect(meta?.lastElementChild).toBe(badge);
     expect(badge?.closest('a')).toBe(row.querySelector('a'));
+  });
+
+  it('shows a Hidden badge when the reporter is banned', async () => {
+    const row = await render({ ...named, isReporterBanned: true });
+    const badges = row.querySelectorAll('.sighting-row__meta app-removed-badge');
+
+    expect(badges).toHaveLength(1);
+    expect(badges[0].textContent?.trim()).toBe('Hidden');
+  });
+
+  it('shows both badges for a removed sighting whose reporter is banned', async () => {
+    const row = await render({ ...named, removedAt: '2026-10-11T11:58:00Z', isReporterBanned: true });
+    const badges = Array.from(row.querySelectorAll('.sighting-row__meta app-removed-badge'));
+
+    expect(badges.map((badge) => badge.textContent?.trim())).toEqual(['Removed', 'Hidden']);
   });
 });

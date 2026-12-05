@@ -36,12 +36,16 @@
         criticalityLabel(sighting().criticality) | translate
       }}</app-criticality-badge>
       ·
-      <time [attr.datetime]="sighting().createdAt" [appTooltip]="sighting().createdAt | date: 'medium'">{{
+      <time [attr.datetime]="sighting().createdAt" [appTooltip]="sighting().createdAt | dateTime">{{
         age().key | translate: age().value
       }}</time>
       @if (sighting().removedAt) {
         ·
         <app-removed-badge />
+      }
+      @if (sighting().isReporterBanned) {
+        ·
+        <app-removed-badge reason="hidden" />
       }
     </span>
   </span>

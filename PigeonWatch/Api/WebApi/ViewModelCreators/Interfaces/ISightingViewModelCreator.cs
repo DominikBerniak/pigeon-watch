@@ -5,7 +5,7 @@ namespace PigeonWatch.WebApi.ViewModelCreators;
 
 public interface ISightingViewModelCreator
 {
-    SightingModel Create(Sighting sighting, Guid currentUserId, SightingEditPermissions? permissions);
-    SightingListModel CreateList(IReadOnlyList<Sighting> sightings, Guid currentUserId);
-    SightingPageModel CreatePage(SightingPage page, Guid currentUserId);
+    SightingModel Create(Sighting sighting, Guid currentUserId, bool currentUserIsAdmin, SightingEditPermissions? permissions);
+    SightingListModel CreateList(IReadOnlyList<Sighting> sightings, Guid currentUserId, bool currentUserIsAdmin);
+    SightingPageModel CreatePage(SightingPage page, Guid currentUserId, bool currentUserIsAdmin);
 }

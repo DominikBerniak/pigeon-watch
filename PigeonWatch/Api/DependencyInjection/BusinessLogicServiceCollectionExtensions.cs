@@ -8,6 +8,7 @@ public static class BusinessLogicServiceCollectionExtensions
     public static IServiceCollection AddBusinessLogic(this IServiceCollection services)
     {
         services.AddScoped<IAccountService, AccountService>();
+        services.AddScoped<IAdminThreadService, AdminThreadService>();
         services.AddScoped<IClientConfigurationService, ClientConfigurationService>();
         services.AddScoped<IGeoDistanceCalculator, GeoDistanceCalculator>();
         services.AddScoped<IGeneralConfigurationService, GeneralConfigurationService>();
@@ -20,6 +21,7 @@ public static class BusinessLogicServiceCollectionExtensions
         services.AddScoped<ISightingVisibilityProvider, SightingVisibilityProvider>();
         services.AddScoped<ISubmissionCooldownProvider, SubmissionCooldownProvider>();
         services.AddScoped<IUiResourceService, UiResourceService>();
+        services.AddScoped<IUserModerationService, UserModerationService>();
 
         return services;
     }

@@ -1,4 +1,5 @@
 using System.Reflection;
+using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 
 namespace PigeonWatch.ArchitectureTests;
@@ -10,7 +11,8 @@ public class CancellationTokenTests
 
     private static readonly IReadOnlyList<MethodInfo> exemptFrameworkInterfaceMethods =
     [
-        typeof(IValueProviderFactory).GetMethod(nameof(IValueProviderFactory.CreateValueProviderAsync))!
+        typeof(IValueProviderFactory).GetMethod(nameof(IValueProviderFactory.CreateValueProviderAsync))!,
+        typeof(IAsyncAuthorizationFilter).GetMethod(nameof(IAsyncAuthorizationFilter.OnAuthorizationAsync))!
     ];
 
     [Fact]
@@ -51,11 +53,16 @@ public class CancellationTokenTests
     }
 
     [Fact]
-    public void Exempt_framework_interface_methods_are_exactly_the_value_provider_factory_entry_point()
+    public void Exempt_framework_interface_methods_are_exactly_the_value_provider_factory_and_authorization_filter_entry_points()
     {
         List<string> exempt = exemptFrameworkInterfaceMethods.Select(Describe).ToList();
 
-        Assert.Equal(["Microsoft.AspNetCore.Mvc.ModelBinding.IValueProviderFactory.CreateValueProviderAsync"], exempt);
+        Assert.Equal(
+            [
+                "Microsoft.AspNetCore.Mvc.ModelBinding.IValueProviderFactory.CreateValueProviderAsync",
+                "Microsoft.AspNetCore.Mvc.Filters.IAsyncAuthorizationFilter.OnAuthorizationAsync"
+            ],
+            exempt);
     }
 
     private static bool ImplementsExemptFrameworkInterfaceMethod(Type type, MethodInfo method)

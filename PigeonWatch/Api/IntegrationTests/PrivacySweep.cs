@@ -9,10 +9,12 @@ public sealed class PrivacySweep(
         string caller,
         string? accessToken,
         IReadOnlyList<string> foreignEmails,
+        IReadOnlyList<Guid> foreignUserIds,
         FixtureContext context,
         CancellationToken cancellationToken = default)
     {
-        List<string> needles = foreignEmails.SelectMany(email => ResponseLeakScanner.NeedlesFor(email)).ToList();
+        List<string> emailNeedles = foreignEmails.SelectMany(email => ResponseLeakScanner.NeedlesFor(email)).ToList();
+        List<string> userIdNeedles = foreignUserIds.SelectMany(userId => ResponseLeakScanner.NeedlesForUserId(userId)).ToList();
         List<string> failures = [];
         HashSet<string> requestedKeys = [];
         IReadOnlyList<RoutedEndpoint> endpoints = new EndpointCatalog(factory.Services).GetEndpoints();
@@ -40,10 +42,14 @@ public sealed class PrivacySweep(
                 if (accessToken is not null && status == 401 && protectedKeys.Contains(request.Key))
                     failures.Add($"{label} answered 401 to a signed-in caller, so the check would be vacuous");
 
-                IReadOnlyList<LeakHit> hits = await scanner.ScanAsync(response, needles, cancellationToken);
+                IReadOnlyList<LeakHit> emailHits = await scanner.ScanAsync(response, emailNeedles, cancellationToken);
+                IReadOnlyList<LeakHit> userIdHits = await scanner.ScanAsync(response, userIdNeedles, cancellationToken);
 
-                foreach (LeakHit hit in hits)
+                foreach (LeakHit hit in emailHits)
                     failures.Add($"{label} leaked a foreign email in {hit.Location}");
+
+                foreach (LeakHit hit in userIdHits)
+                    failures.Add($"{label} leaked another user's id in {hit.Location}");
 
                 request.Message.Dispose();
             }
