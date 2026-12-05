@@ -379,10 +379,10 @@ No data migration. Users with nothing stored keep English. Ship the API and SPA 
 
 #### Automated
 
-- [x] 4.1 The new spec passes against the local API and SPA
-- [x] 4.2 The full E2E suite still passes in English
-- [x] 4.3 SPA tests pass
+- [x] 4.1 The new spec passes against the local API and SPA — c087119
+- [x] 4.2 The full E2E suite still passes in English — c087119
+- [x] 4.3 SPA tests pass — c087119
 
 #### Manual
 
-- [x] 4.4 The trace of the new spec shows the reload after each switch and no console errors
+- [x] 4.4 The trace of the new spec shows the reload after each switch and no console errors — c087119

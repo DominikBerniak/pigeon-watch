@@ -1,9 +1,9 @@
 ---
 change_id: switch-ui-language
 title: Switch ui language
-status: implementing
+status: implemented
 created: 2026-12-05
-updated: 2026-12-05
+updated: 2026-12-06
 archived_at: null
 ---
 
