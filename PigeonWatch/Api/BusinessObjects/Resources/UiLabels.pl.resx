@@ -1,0 +1,1203 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="common.appName" xml:space="preserve">
+    <value>PigeonWatch</value>
+  </data>
+  <data name="common.errorReference" xml:space="preserve">
+    <value>Numer referencyjny: {0}</value>
+  </data>
+  <data name="common.loading" xml:space="preserve">
+    <value>Ładowanie…</value>
+  </data>
+  <data name="common.unexpectedError" xml:space="preserve">
+    <value>Coś poszło nie tak. Spróbuj ponownie.</value>
+  </data>
+  <data name="nav.home" xml:space="preserve">
+    <value>Strona główna</value>
+  </data>
+  <data name="nav.login" xml:space="preserve">
+    <value>Zaloguj się</value>
+  </data>
+  <data name="nav.register" xml:space="preserve">
+    <value>Załóż konto</value>
+  </data>
+  <data name="nav.mainNavigation" xml:space="preserve">
+    <value>Nawigacja główna</value>
+  </data>
+  <data name="nav.reportSighting" xml:space="preserve">
+    <value>Dodaj zgłoszenie</value>
+  </data>
+  <data name="header.accountMenu" xml:space="preserve">
+    <value>Menu konta: {0}</value>
+  </data>
+  <data name="header.logout" xml:space="preserve">
+    <value>Wyloguj się</value>
+  </data>
+  <data name="header.messages" xml:space="preserve">
+    <value>Wiadomości</value>
+  </data>
+  <data name="header.messagesUnread" xml:space="preserve">
+    <value>Wiadomości, nieprzeczytane: {0}</value>
+  </data>
+  <data name="header.moderation" xml:space="preserve">
+    <value>Moderacja</value>
+  </data>
+  <data name="header.profile" xml:space="preserve">
+    <value>Profil</value>
+  </data>
+  <data name="profile.title" xml:space="preserve">
+    <value>Profil</value>
+  </data>
+  <data name="profile.email.label" xml:space="preserve">
+    <value>E-mail</value>
+  </data>
+  <data name="profile.edit" xml:space="preserve">
+    <value>Edytuj</value>
+  </data>
+  <data name="profile.cancel" xml:space="preserve">
+    <value>Anuluj</value>
+  </data>
+  <data name="profile.submit" xml:space="preserve">
+    <value>Zapisz</value>
+  </data>
+  <data name="profile.notices.saved" xml:space="preserve">
+    <value>Twoja nazwa została zaktualizowana.</value>
+  </data>
+  <data name="profile.password.title" xml:space="preserve">
+    <value>Zmień hasło</value>
+  </data>
+  <data name="profile.password.currentLabel" xml:space="preserve">
+    <value>Obecne hasło</value>
+  </data>
+  <data name="profile.password.newLabel" xml:space="preserve">
+    <value>Nowe hasło</value>
+  </data>
+  <data name="profile.password.submit" xml:space="preserve">
+    <value>Zmień hasło</value>
+  </data>
+  <data name="profile.password.notices.changed" xml:space="preserve">
+    <value>Twoje hasło zostało zmienione.</value>
+  </data>
+  <data name="profile.password.notices.reloginRequired" xml:space="preserve">
+    <value>Hasło zostało zmienione, ale nie udało się cię zalogować. Zaloguj się ponownie.</value>
+  </data>
+  <data name="profile.password.errors.wrongCurrent" xml:space="preserve">
+    <value>Obecne hasło jest nieprawidłowe.</value>
+  </data>
+  <data name="auth.fields.email" xml:space="preserve">
+    <value>E-mail</value>
+  </data>
+  <data name="auth.fields.password" xml:space="preserve">
+    <value>Hasło</value>
+  </data>
+  <data name="auth.fields.confirmPassword" xml:space="preserve">
+    <value>Potwierdź hasło</value>
+  </data>
+  <data name="auth.fields.displayName" xml:space="preserve">
+    <value>Nazwa wyświetlana</value>
+  </data>
+  <data name="auth.login.title" xml:space="preserve">
+    <value>Logowanie</value>
+  </data>
+  <data name="auth.login.subtitle" xml:space="preserve">
+    <value>Witaj w gronie ratowników. Zaloguj się, by wypatrywać ptaków w potrzebie.</value>
+  </data>
+  <data name="auth.login.submit" xml:space="preserve">
+    <value>Zaloguj się</value>
+  </data>
+  <data name="auth.login.noAccount" xml:space="preserve">
+    <value>Pierwszy raz w PigeonWatch?</value>
+  </data>
+  <data name="auth.login.createAccount" xml:space="preserve">
+    <value>Załóż konto</value>
+  </data>
+  <data name="auth.register.title" xml:space="preserve">
+    <value>Załóż konto</value>
+  </data>
+  <data name="auth.register.subtitle" xml:space="preserve">
+    <value>Dołącz do ratowników, którzy dbają o miejskie gołębie.</value>
+  </data>
+  <data name="auth.register.submit" xml:space="preserve">
+    <value>Załóż konto</value>
+  </data>
+  <data name="auth.register.haveAccount" xml:space="preserve">
+    <value>Masz już konto?</value>
+  </data>
+  <data name="auth.register.login" xml:space="preserve">
+    <value>Zaloguj się</value>
+  </data>
+  <data name="auth.register.passwordHint" xml:space="preserve">
+    <value>Minimalna liczba znaków: {0}. Hasło musi zawierać wielką literę, małą literę, cyfrę i symbol.</value>
+  </data>
+  <data name="auth.register.displayNameHint" xml:space="preserve">
+    <value>Widoczna dla innych ratowników. Liczba znaków: {0}–{1}, bez „@”.</value>
+  </data>
+  <data name="auth.errors.invalidCredentials" xml:space="preserve">
+    <value>Nieprawidłowy e-mail lub hasło.</value>
+  </data>
+  <data name="auth.errors.lockedOut" xml:space="preserve">
+    <value>Zbyt wiele nieudanych prób. Spróbuj ponownie za kilka minut.</value>
+  </data>
+  <data name="auth.errors.tooManyRequests" xml:space="preserve">
+    <value>Zbyt wiele prób z tego urządzenia. Odczekaj minutę i spróbuj ponownie.</value>
+  </data>
+  <data name="auth.errors.warmupFailed" xml:space="preserve">
+    <value>PigeonWatch jeszcze się budzi. Spróbuj ponownie za chwilę.</value>
+  </data>
+  <data name="auth.errors.registrationFailed" xml:space="preserve">
+    <value>Nie udało się założyć konta z tymi danymi.</value>
+  </data>
+  <data name="auth.errors.registrationUnconfirmed" xml:space="preserve">
+    <value>Nie udało się potwierdzić, czy konto zostało założone. Wyślij formularz ponownie albo zaloguj się, jeśli konto zostało założone przed chwilą.</value>
+  </data>
+  <data name="auth.errors.duplicateDisplayName" xml:space="preserve">
+    <value>Ta nazwa jest już zajęta.</value>
+  </data>
+  <data name="auth.errors.invalidEmail" xml:space="preserve">
+    <value>Podaj prawidłowy adres e-mail.</value>
+  </data>
+  <data name="auth.errors.invalidPassword" xml:space="preserve">
+    <value>To hasło nie spełnia wymagań.</value>
+  </data>
+  <data name="auth.errors.invalidDisplayName" xml:space="preserve">
+    <value>Ta nazwa nie spełnia wymagań.</value>
+  </data>
+  <data name="auth.errors.bannedUntil" xml:space="preserve">
+    <value>Twoje konto jest zablokowane do {0}. Powód: {1}</value>
+  </data>
+  <data name="auth.errors.bannedPermanently" xml:space="preserve">
+    <value>Twoje konto jest zablokowane na stałe. Powód: {0}</value>
+  </data>
+  <data name="auth.notices.accountCreated" xml:space="preserve">
+    <value>Konto zostało założone — zaloguj się.</value>
+  </data>
+  <data name="auth.validation.required" xml:space="preserve">
+    <value>To pole jest wymagane.</value>
+  </data>
+  <data name="auth.validation.email" xml:space="preserve">
+    <value>Podaj prawidłowy adres e-mail.</value>
+  </data>
+  <data name="auth.validation.passwordMinLength" xml:space="preserve">
+    <value>Minimalna liczba znaków: {0}.</value>
+  </data>
+  <data name="auth.validation.passwordRequiresDigit" xml:space="preserve">
+    <value>Dodaj co najmniej jedną cyfrę.</value>
+  </data>
+  <data name="auth.validation.passwordRequiresLowercase" xml:space="preserve">
+    <value>Dodaj co najmniej jedną małą literę.</value>
+  </data>
+  <data name="auth.validation.passwordRequiresUppercase" xml:space="preserve">
+    <value>Dodaj co najmniej jedną wielką literę.</value>
+  </data>
+  <data name="auth.validation.passwordRequiresNonAlphanumeric" xml:space="preserve">
+    <value>Dodaj co najmniej jeden symbol, np. ! lub #.</value>
+  </data>
+  <data name="auth.validation.passwordMismatch" xml:space="preserve">
+    <value>Hasła nie są takie same.</value>
+  </data>
+  <data name="auth.validation.displayNameMinLength" xml:space="preserve">
+    <value>Minimalna liczba znaków: {0}.</value>
+  </data>
+  <data name="auth.validation.displayNameMaxLength" xml:space="preserve">
+    <value>Maksymalna liczba znaków: {0}.</value>
+  </data>
+  <data name="auth.validation.displayNameInvalidCharacter" xml:space="preserve">
+    <value>Nazwa nie może zawierać znaku „{0}”.</value>
+  </data>
+  <data name="warmup.title" xml:space="preserve">
+    <value>Budzimy PigeonWatch</value>
+  </data>
+  <data name="warmup.messages.1" xml:space="preserve">
+    <value>Gratulacje! Zaglądasz tu dziś jako pierwsza osoba. Poczekaj, aż aplikacja się załaduje.</value>
+  </data>
+  <data name="warmup.messages.2" xml:space="preserve">
+    <value>Nasz serwer drzemał na ciepłym parapecie. Właśnie go budzimy…</value>
+  </data>
+  <data name="warmup.messages.3" xml:space="preserve">
+    <value>Zganiamy gołębie — to spotyka tylko rannych ptaszków.</value>
+  </data>
+  <data name="warmup.messages.4" xml:space="preserve">
+    <value>Parzymy kawę dla bazy danych. Chwileczkę!</value>
+  </data>
+  <data name="warmup.failed.title" xml:space="preserve">
+    <value>PigeonWatch nie spieszy się dziś</value>
+  </data>
+  <data name="warmup.failed.message" xml:space="preserve">
+    <value>Wciąż śpi. Daj mu jeszcze minutę.</value>
+  </data>
+  <data name="warmup.failed.retry" xml:space="preserve">
+    <value>Spróbuj ponownie</value>
+  </data>
+  <data name="sighting.form.title" xml:space="preserve">
+    <value>Nowe zgłoszenie</value>
+  </data>
+  <data name="sighting.form.subtitle" xml:space="preserve">
+    <value>Daj znać innym ratownikom, gdzie ptak potrzebuje pomocy.</value>
+  </data>
+  <data name="sighting.form.nameLabel" xml:space="preserve">
+    <value>Imię (opcjonalnie)</value>
+  </data>
+  <data name="sighting.form.nameHint" xml:space="preserve">
+    <value>Imię pomoże innym rozpoznać tego ptaka. Limit znaków: {0}.</value>
+  </data>
+  <data name="sighting.form.namePlaceholder" xml:space="preserve">
+    <value>np. Kulawy</value>
+  </data>
+  <data name="sighting.form.descriptionLabel" xml:space="preserve">
+    <value>Opis</value>
+  </data>
+  <data name="sighting.form.descriptionHint" xml:space="preserve">
+    <value>Jak wygląda ptak? Limit znaków: {0}.</value>
+  </data>
+  <data name="sighting.form.descriptionPlaceholder" xml:space="preserve">
+    <value>Kolor, znaki szczególne, widoczne obrażenia…</value>
+  </data>
+  <data name="sighting.form.behaviourLabel" xml:space="preserve">
+    <value>Zachowanie</value>
+  </data>
+  <data name="sighting.form.behaviourHint" xml:space="preserve">
+    <value>Jak zachowuje się ptak? Limit znaków: {0}.</value>
+  </data>
+  <data name="sighting.form.behaviourPlaceholder" xml:space="preserve">
+    <value>Czy lata albo chodzi? Czy je?</value>
+  </data>
+  <data name="sighting.form.statusLabel" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="sighting.form.statusHint" xml:space="preserve">
+    <value>Zauważony, jeśli ptak jest wciąż na wolności; Złapany, jeśli ktoś już się nim zajął.</value>
+  </data>
+  <data name="sighting.form.statusPlaceholder" xml:space="preserve">
+    <value>Wybierz status</value>
+  </data>
+  <data name="sighting.form.criticalityLabel" xml:space="preserve">
+    <value>Pilność</value>
+  </data>
+  <data name="sighting.form.criticalityHint" xml:space="preserve">
+    <value>Jak szybko ptak potrzebuje pomocy?</value>
+  </data>
+  <data name="sighting.form.criticalityPlaceholder" xml:space="preserve">
+    <value>Wybierz pilność</value>
+  </data>
+  <data name="sighting.form.locationLabel" xml:space="preserve">
+    <value>Lokalizacja</value>
+  </data>
+  <data name="sighting.form.locationHint" xml:space="preserve">
+    <value>Dotknij mapy, aby postawić pinezkę, a potem przeciągnij ją, aby poprawić położenie.</value>
+  </data>
+  <data name="sighting.form.locationSelected" xml:space="preserve">
+    <value>Pinezka w punkcie {0}, {1}</value>
+  </data>
+  <data name="sighting.form.locationNotSet" xml:space="preserve">
+    <value>Nie wybrano jeszcze lokalizacji.</value>
+  </data>
+  <data name="sighting.form.locationRequired" xml:space="preserve">
+    <value>Wybierz lokalizację na mapie.</value>
+  </data>
+  <data name="sighting.form.maxLength" xml:space="preserve">
+    <value>Maksymalna liczba znaków: {0}.</value>
+  </data>
+  <data name="sighting.form.submit" xml:space="preserve">
+    <value>Dodaj zgłoszenie</value>
+  </data>
+  <data name="sighting.form.cancel" xml:space="preserve">
+    <value>Anuluj</value>
+  </data>
+  <data name="sighting.form.photoLabel" xml:space="preserve">
+    <value>Zdjęcie (opcjonalnie)</value>
+  </data>
+  <data name="sighting.form.photoHint" xml:space="preserve">
+    <value>Zdjęcie w formacie JPEG, PNG lub WebP pomoże ratownikom rozpoznać ptaka. Przed wysłaniem zostanie zmniejszone.</value>
+  </data>
+  <data name="sighting.form.photoChoose" xml:space="preserve">
+    <value>Wybierz zdjęcie</value>
+  </data>
+  <data name="sighting.form.photoRemove" xml:space="preserve">
+    <value>Usuń zdjęcie</value>
+  </data>
+  <data name="sighting.form.photoPreviewAlt" xml:space="preserve">
+    <value>Podgląd wybranego zdjęcia</value>
+  </data>
+  <data name="sighting.form.photoProcessing" xml:space="preserve">
+    <value>Przygotowujemy zdjęcie…</value>
+  </data>
+  <data name="sighting.form.photoTooLarge" xml:space="preserve">
+    <value>To zdjęcie jest za duże. Wybierz mniejsze albo je usuń.</value>
+  </data>
+  <data name="sighting.form.photoUnsupportedType" xml:space="preserve">
+    <value>Ten typ pliku nie jest obsługiwany. Wybierz zdjęcie JPEG, PNG lub WebP.</value>
+  </data>
+  <data name="sighting.form.photoUnreadable" xml:space="preserve">
+    <value>Nie udało się odczytać tego zdjęcia. Wybierz inne albo je usuń.</value>
+  </data>
+  <data name="sighting.form.photoStorageUnavailable" xml:space="preserve">
+    <value>Nie udało się teraz zapisać zdjęcia. Spróbuj ponownie albo usuń zdjęcie i wyślij zgłoszenie bez niego.</value>
+  </data>
+  <data name="sighting.status.spotted" xml:space="preserve">
+    <value>Zauważony</value>
+  </data>
+  <data name="sighting.status.caught" xml:space="preserve">
+    <value>Złapany</value>
+  </data>
+  <data name="sighting.status.atTheVet" xml:space="preserve">
+    <value>U weterynarza</value>
+  </data>
+  <data name="sighting.status.inHomeCare" xml:space="preserve">
+    <value>Pod opieką domową</value>
+  </data>
+  <data name="sighting.status.awaitingAdoption" xml:space="preserve">
+    <value>Czeka na adopcję</value>
+  </data>
+  <data name="sighting.status.adopted" xml:space="preserve">
+    <value>Adoptowany</value>
+  </data>
+  <data name="sighting.status.released" xml:space="preserve">
+    <value>Wypuszczony na wolność</value>
+  </data>
+  <data name="sighting.status.passedAway" xml:space="preserve">
+    <value>Nie żyje</value>
+  </data>
+  <data name="sighting.status.notFound" xml:space="preserve">
+    <value>Nie znaleziono</value>
+  </data>
+  <data name="sighting.criticality.monitor" xml:space="preserve">
+    <value>Do obserwacji</value>
+  </data>
+  <data name="sighting.criticality.needsHelpSoon" xml:space="preserve">
+    <value>Wkrótce potrzebuje pomocy</value>
+  </data>
+  <data name="sighting.criticality.urgent" xml:space="preserve">
+    <value>Pilne</value>
+  </data>
+  <data name="sighting.detail.title" xml:space="preserve">
+    <value>Zgłoszenie</value>
+  </data>
+  <data name="sighting.detail.status" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="sighting.detail.criticality" xml:space="preserve">
+    <value>Pilność</value>
+  </data>
+  <data name="sighting.detail.description" xml:space="preserve">
+    <value>Opis</value>
+  </data>
+  <data name="sighting.detail.behaviour" xml:space="preserve">
+    <value>Zachowanie</value>
+  </data>
+  <data name="sighting.detail.reporter" xml:space="preserve">
+    <value>Zgłoszone przez</value>
+  </data>
+  <data name="sighting.detail.reportedAt" xml:space="preserve">
+    <value>Data zgłoszenia</value>
+  </data>
+  <data name="sighting.detail.location" xml:space="preserve">
+    <value>Lokalizacja</value>
+  </data>
+  <data name="sighting.detail.coordinates" xml:space="preserve">
+    <value>{0}, {1}</value>
+  </data>
+  <data name="sighting.detail.showMap" xml:space="preserve">
+    <value>Pokaż mapę</value>
+  </data>
+  <data name="sighting.detail.hideMap" xml:space="preserve">
+    <value>Ukryj mapę</value>
+  </data>
+  <data name="sighting.detail.back" xml:space="preserve">
+    <value>Wróć do mapy</value>
+  </data>
+  <data name="sighting.detail.backToList" xml:space="preserve">
+    <value>Wróć do listy</value>
+  </data>
+  <data name="sighting.detail.retry" xml:space="preserve">
+    <value>Spróbuj ponownie</value>
+  </data>
+  <data name="sighting.detail.mapLabel" xml:space="preserve">
+    <value>Mapa z miejscem tego zgłoszenia</value>
+  </data>
+  <data name="sighting.detail.pageTitle" xml:space="preserve">
+    <value>{0} – {1}</value>
+  </data>
+  <data name="sighting.detail.photoAlt" xml:space="preserve">
+    <value>Zdjęcie: {0}</value>
+  </data>
+  <data name="sighting.detail.photoLoading" xml:space="preserve">
+    <value>Ładowanie zdjęcia…</value>
+  </data>
+  <data name="sighting.detail.photoError" xml:space="preserve">
+    <value>Nie udało się teraz wczytać zdjęcia.</value>
+  </data>
+  <data name="sighting.detail.photoOpen" xml:space="preserve">
+    <value>Otwórz pełne zdjęcie</value>
+  </data>
+  <data name="sighting.detail.photoClose" xml:space="preserve">
+    <value>Zamknij</value>
+  </data>
+  <data name="sighting.detail.edit" xml:space="preserve">
+    <value>Edytuj</value>
+  </data>
+  <data name="sighting.detail.remove" xml:space="preserve">
+    <value>Usuń</value>
+  </data>
+  <data name="sighting.detail.restore" xml:space="preserve">
+    <value>Przywróć</value>
+  </data>
+  <data name="sighting.remove.confirmTitle" xml:space="preserve">
+    <value>Usunąć to zgłoszenie?</value>
+  </data>
+  <data name="sighting.remove.confirmMessage" xml:space="preserve">
+    <value>Zniknie z mapy i list dla wszystkich poza autorem zgłoszenia i administratorami. Nikt nie będzie mógł go komentować ani wysyłać o nim nowych wiadomości. Możesz je później przywrócić.</value>
+  </data>
+  <data name="sighting.remove.cancel" xml:space="preserve">
+    <value>Anuluj</value>
+  </data>
+  <data name="sighting.remove.confirmAction" xml:space="preserve">
+    <value>Usuń zgłoszenie</value>
+  </data>
+  <data name="sighting.remove.errors.forbidden" xml:space="preserve">
+    <value>Tylko administrator może usunąć zgłoszenie.</value>
+  </data>
+  <data name="sighting.remove.errors.generic" xml:space="preserve">
+    <value>Nie udało się usunąć tego zgłoszenia. Spróbuj ponownie.</value>
+  </data>
+  <data name="sighting.restore.errors.forbidden" xml:space="preserve">
+    <value>Tylko administrator może przywrócić zgłoszenie.</value>
+  </data>
+  <data name="sighting.restore.errors.generic" xml:space="preserve">
+    <value>Nie udało się przywrócić tego zgłoszenia. Spróbuj ponownie.</value>
+  </data>
+  <data name="sighting.removed.notice" xml:space="preserve">
+    <value>To zgłoszenie zostało usunięte przez administratora.</value>
+  </data>
+  <data name="sighting.removed.badge" xml:space="preserve">
+    <value>Usunięte</value>
+  </data>
+  <data name="sighting.edit.title" xml:space="preserve">
+    <value>Edytuj zgłoszenie</value>
+  </data>
+  <data name="sighting.edit.save" xml:space="preserve">
+    <value>Zapisz zmiany</value>
+  </data>
+  <data name="sighting.edit.cancel" xml:space="preserve">
+    <value>Anuluj</value>
+  </data>
+  <data name="sighting.edit.back" xml:space="preserve">
+    <value>Wróć do zgłoszenia</value>
+  </data>
+  <data name="sighting.edit.statusHint" xml:space="preserve">
+    <value>Status może zmieniać się tylko do przodu, więc zmiany nie da się cofnąć.</value>
+  </data>
+  <data name="sighting.edit.descriptionLocked" xml:space="preserve">
+    <value>Opisu nie można już zmienić, bo ktoś inny skomentował to zgłoszenie albo napisał do ciebie w jego sprawie.</value>
+  </data>
+  <data name="sighting.edit.currentPhoto" xml:space="preserve">
+    <value>Obecne zdjęcie</value>
+  </data>
+  <data name="sighting.edit.removePhoto" xml:space="preserve">
+    <value>Usuń obecne zdjęcie</value>
+  </data>
+  <data name="sighting.edit.notOwner" xml:space="preserve">
+    <value>Możesz edytować tylko swoje zgłoszenia.</value>
+  </data>
+  <data name="sighting.edit.errors.forbidden" xml:space="preserve">
+    <value>Tylko autor tego zgłoszenia może je zmienić. Odśwież stronę i spróbuj ponownie.</value>
+  </data>
+  <data name="sighting.edit.errors.descriptionLocked" xml:space="preserve">
+    <value>Ktoś inny właśnie skomentował to zgłoszenie albo napisał do ciebie, więc opisu nie można już zmienić. Przywróciliśmy zapisany tekst; zapisz ponownie, aby zachować pozostałe zmiany.</value>
+  </data>
+  <data name="sighting.edit.errors.invalidStatusTransition" xml:space="preserve">
+    <value>Zgłoszenie zmieniło się w międzyczasie, więc ta zmiana statusu nie jest już możliwa. Lista statusów została odświeżona; wybierz ponownie i zapisz.</value>
+  </data>
+  <data name="sighting.edit.errors.photoConflict" xml:space="preserve">
+    <value>Nie wiemy, czy zastąpić, czy usunąć zdjęcie. Spróbuj ponownie.</value>
+  </data>
+  <data name="sighting.edit.errors.photoStorageUnavailable" xml:space="preserve">
+    <value>Nie udało się teraz zapisać zdjęcia. Spróbuj ponownie albo zachowaj obecne zdjęcie.</value>
+  </data>
+  <data name="sighting.edit.errors.generic" xml:space="preserve">
+    <value>Nie udało się teraz zapisać zmian. Spróbuj ponownie.</value>
+  </data>
+  <data name="sighting.edit.errors.tooManyEdits" xml:space="preserve">
+    <value>Zapisano wiele zmian w krótkim czasie. Odczekaj minutę i spróbuj ponownie.</value>
+  </data>
+  <data name="sighting.edit.errors.removed" xml:space="preserve">
+    <value>To zgłoszenie zostało usunięte przez administratora i nie można go edytować.</value>
+  </data>
+  <data name="sighting.comments.title" xml:space="preserve">
+    <value>Komentarze</value>
+  </data>
+  <data name="sighting.comments.titleWithCount" xml:space="preserve">
+    <value>Komentarze: {0}</value>
+  </data>
+  <data name="sighting.comments.collapse" xml:space="preserve">
+    <value>Ukryj komentarze</value>
+  </data>
+  <data name="sighting.comments.expand" xml:space="preserve">
+    <value>Pokaż komentarze</value>
+  </data>
+  <data name="sighting.comments.empty" xml:space="preserve">
+    <value>Nie ma jeszcze komentarzy. Dodaj pierwszy.</value>
+  </data>
+  <data name="sighting.comments.loading" xml:space="preserve">
+    <value>Ładowanie komentarzy…</value>
+  </data>
+  <data name="sighting.comments.listLabel" xml:space="preserve">
+    <value>Komentarze, od najnowszych</value>
+  </data>
+  <data name="sighting.comments.retry" xml:space="preserve">
+    <value>Spróbuj ponownie</value>
+  </data>
+  <data name="sighting.comments.add.label" xml:space="preserve">
+    <value>Dodaj komentarz</value>
+  </data>
+  <data name="sighting.comments.add.hint" xml:space="preserve">
+    <value>Limit znaków: {0}.</value>
+  </data>
+  <data name="sighting.comments.add.submit" xml:space="preserve">
+    <value>Opublikuj komentarz</value>
+  </data>
+  <data name="sighting.comments.edit" xml:space="preserve">
+    <value>Edytuj</value>
+  </data>
+  <data name="sighting.comments.editLabel" xml:space="preserve">
+    <value>Edytuj swój komentarz</value>
+  </data>
+  <data name="sighting.comments.save" xml:space="preserve">
+    <value>Zapisz</value>
+  </data>
+  <data name="sighting.comments.cancel" xml:space="preserve">
+    <value>Anuluj</value>
+  </data>
+  <data name="sighting.comments.delete" xml:space="preserve">
+    <value>Usuń</value>
+  </data>
+  <data name="sighting.comments.deleting" xml:space="preserve">
+    <value>Usuwanie komentarza…</value>
+  </data>
+  <data name="sighting.comments.deleteConfirmTitle" xml:space="preserve">
+    <value>Usunąć ten komentarz?</value>
+  </data>
+  <data name="sighting.comments.deleteConfirmMessage" xml:space="preserve">
+    <value>Wszyscy zobaczą w jego miejscu „Komentarz usunięty”. Tej operacji nie można cofnąć.</value>
+  </data>
+  <data name="sighting.comments.deleteConfirmAction" xml:space="preserve">
+    <value>Usuń komentarz</value>
+  </data>
+  <data name="sighting.comments.deleted" xml:space="preserve">
+    <value>Komentarz usunięty</value>
+  </data>
+  <data name="sighting.comments.edited" xml:space="preserve">
+    <value>edytowany</value>
+  </data>
+  <data name="sighting.comments.showOlder" xml:space="preserve">
+    <value>Pokaż starsze komentarze</value>
+  </data>
+  <data name="sighting.comments.loadingOlder" xml:space="preserve">
+    <value>Ładowanie starszych komentarzy…</value>
+  </data>
+  <data name="sighting.comments.olderError" xml:space="preserve">
+    <value>Nie udało się wczytać starszych komentarzy.</value>
+  </data>
+  <data name="sighting.comments.errors.cooldown" xml:space="preserve">
+    <value>Kolejny komentarz możesz dodać lub edytować za {0} s.</value>
+  </data>
+  <data name="sighting.comments.errors.notFound" xml:space="preserve">
+    <value>Ten komentarz już nie istnieje. Odśwież komentarze.</value>
+  </data>
+  <data name="sighting.comments.errors.forbidden" xml:space="preserve">
+    <value>Możesz zmieniać tylko swoje komentarze.</value>
+  </data>
+  <data name="sighting.comments.errors.generic" xml:space="preserve">
+    <value>Nie udało się teraz połączyć z komentarzami. Spróbuj ponownie.</value>
+  </data>
+  <data name="sighting.comments.errors.removed" xml:space="preserve">
+    <value>To zgłoszenie zostało usunięte przez administratora. Nie można już dodawać ani zmieniać komentarzy.</value>
+  </data>
+  <data name="sighting.comments.validation.required" xml:space="preserve">
+    <value>Najpierw napisz komentarz.</value>
+  </data>
+  <data name="sighting.comments.validation.maxLength" xml:space="preserve">
+    <value>Maksymalna liczba znaków: {0}.</value>
+  </data>
+  <data name="sighting.messages.contactButton" xml:space="preserve">
+    <value>Napisz do użytkownika {0}</value>
+  </data>
+  <data name="sighting.messages.openConversation" xml:space="preserve">
+    <value>Otwórz rozmowę z użytkownikiem {0}</value>
+  </data>
+  <data name="sighting.messages.dialog.title" xml:space="preserve">
+    <value>Wiadomość do użytkownika {0}</value>
+  </data>
+  <data name="sighting.messages.dialog.intro" xml:space="preserve">
+    <value>Twoją wiadomość zobaczy tylko {0}. Twój adres e-mail nigdy nie jest udostępniany.</value>
+  </data>
+  <data name="sighting.messages.dialog.label" xml:space="preserve">
+    <value>Twoja wiadomość</value>
+  </data>
+  <data name="sighting.messages.dialog.send" xml:space="preserve">
+    <value>Wyślij wiadomość</value>
+  </data>
+  <data name="sighting.messages.dialog.cancel" xml:space="preserve">
+    <value>Anuluj</value>
+  </data>
+  <data name="sighting.messages.retry" xml:space="preserve">
+    <value>Spróbuj ponownie</value>
+  </data>
+  <data name="sighting.messages.hint" xml:space="preserve">
+    <value>Limit znaków: {0}.</value>
+  </data>
+  <data name="sighting.messages.thread.title" xml:space="preserve">
+    <value>Rozmowa z użytkownikiem {0}</value>
+  </data>
+  <data name="sighting.messages.thread.loading" xml:space="preserve">
+    <value>Ładowanie rozmowy…</value>
+  </data>
+  <data name="sighting.messages.thread.empty" xml:space="preserve">
+    <value>W tej rozmowie nie ma jeszcze wiadomości.</value>
+  </data>
+  <data name="sighting.messages.thread.listLabel" xml:space="preserve">
+    <value>Wiadomości, od najstarszych</value>
+  </data>
+  <data name="sighting.messages.thread.replyLabel" xml:space="preserve">
+    <value>Odpowiedz użytkownikowi {0}</value>
+  </data>
+  <data name="sighting.messages.thread.send" xml:space="preserve">
+    <value>Wyślij</value>
+  </data>
+  <data name="sighting.messages.thread.showOlder" xml:space="preserve">
+    <value>Pokaż starsze wiadomości</value>
+  </data>
+  <data name="sighting.messages.thread.loadingOlder" xml:space="preserve">
+    <value>Ładowanie starszych wiadomości…</value>
+  </data>
+  <data name="sighting.messages.thread.olderError" xml:space="preserve">
+    <value>Nie udało się wczytać starszych wiadomości.</value>
+  </data>
+  <data name="sighting.messages.thread.removedNotice" xml:space="preserve">
+    <value>To zgłoszenie zostało usunięte przez administratora. Nadal możesz czytać tę rozmowę, ale nie można wysyłać nowych wiadomości.</value>
+  </data>
+  <data name="sighting.messages.errors.generic" xml:space="preserve">
+    <value>Nie udało się teraz połączyć z wiadomościami. Spróbuj ponownie.</value>
+  </data>
+  <data name="sighting.messages.errors.send" xml:space="preserve">
+    <value>Nie udało się wysłać wiadomości. Spróbuj ponownie.</value>
+  </data>
+  <data name="sighting.messages.errors.notFound" xml:space="preserve">
+    <value>Ta rozmowa nie jest już dostępna. Odśwież stronę.</value>
+  </data>
+  <data name="sighting.messages.errors.ownSighting" xml:space="preserve">
+    <value>Nie możesz pisać do siebie w sprawie własnego zgłoszenia.</value>
+  </data>
+  <data name="sighting.messages.errors.removed" xml:space="preserve">
+    <value>To zgłoszenie zostało usunięte przez administratora, więc nie można wysyłać o nim nowych wiadomości.</value>
+  </data>
+  <data name="sighting.messages.validation.required" xml:space="preserve">
+    <value>Najpierw napisz wiadomość.</value>
+  </data>
+  <data name="sighting.messages.validation.maxLength" xml:space="preserve">
+    <value>Maksymalna liczba znaków: {0}.</value>
+  </data>
+  <data name="messages.page.title" xml:space="preserve">
+    <value>Wiadomości</value>
+  </data>
+  <data name="messages.inbox.label" xml:space="preserve">
+    <value>Rozmowy</value>
+  </data>
+  <data name="messages.inbox.loading" xml:space="preserve">
+    <value>Ładowanie twoich rozmów…</value>
+  </data>
+  <data name="messages.inbox.empty" xml:space="preserve">
+    <value>Nie masz jeszcze rozmów. Otwórz zgłoszenie innej osoby i napisz do jego autora, aby zacząć rozmowę.</value>
+  </data>
+  <data name="messages.inbox.error" xml:space="preserve">
+    <value>Nie udało się wczytać twoich rozmów. Spróbuj ponownie.</value>
+  </data>
+  <data name="messages.inbox.retry" xml:space="preserve">
+    <value>Spróbuj ponownie</value>
+  </data>
+  <data name="messages.inbox.showMore" xml:space="preserve">
+    <value>Pokaż więcej</value>
+  </data>
+  <data name="messages.inbox.loadingMore" xml:space="preserve">
+    <value>Ładowanie kolejnych rozmów…</value>
+  </data>
+  <data name="messages.inbox.moreError" xml:space="preserve">
+    <value>Nie udało się wczytać kolejnych rozmów.</value>
+  </data>
+  <data name="messages.inbox.unread" xml:space="preserve">
+    <value>Nieprzeczytane</value>
+  </data>
+  <data name="messages.inbox.refresh" xml:space="preserve">
+    <value>Odśwież</value>
+  </data>
+  <data name="messages.pane.empty" xml:space="preserve">
+    <value>Wybierz rozmowę, aby ją przeczytać i odpowiedzieć.</value>
+  </data>
+  <data name="messages.chat.back" xml:space="preserve">
+    <value>Wszystkie rozmowy</value>
+  </data>
+  <data name="messages.chat.titleUnknown" xml:space="preserve">
+    <value>Rozmowa</value>
+  </data>
+  <data name="messages.chat.sightingLink" xml:space="preserve">
+    <value>Zgłoszenie: {0}</value>
+  </data>
+  <data name="messages.chat.openSighting" xml:space="preserve">
+    <value>Otwórz zgłoszenie</value>
+  </data>
+  <data name="messages.chat.replyLabelUnknown" xml:space="preserve">
+    <value>Twoja odpowiedź</value>
+  </data>
+  <data name="messages.chat.maximize" xml:space="preserve">
+    <value>Otwórz na pełnym ekranie</value>
+  </data>
+  <data name="messages.chat.close" xml:space="preserve">
+    <value>Zamknij</value>
+  </data>
+  <data name="moderation.warning.title" xml:space="preserve">
+    <value>Ostrzeżenie od administratora PigeonWatch</value>
+  </data>
+  <data name="moderation.warning.acknowledge" xml:space="preserve">
+    <value>Rozumiem</value>
+  </data>
+  <data name="moderation.warning.openConversation" xml:space="preserve">
+    <value>Otwórz rozmowę</value>
+  </data>
+  <data name="moderation.warning.error" xml:space="preserve">
+    <value>Nie udało się potwierdzić, że ostrzeżenie zostało przeczytane. Spróbuj ponownie.</value>
+  </data>
+  <data name="messages.admin.name" xml:space="preserve">
+    <value>Administrator PigeonWatch</value>
+  </data>
+  <data name="messages.admin.threadTitle" xml:space="preserve">
+    <value>Rozmowa z administratorem PigeonWatch</value>
+  </data>
+  <data name="messages.admin.warning" xml:space="preserve">
+    <value>Ostrzeżenie</value>
+  </data>
+  <data name="messages.admin.acknowledged" xml:space="preserve">
+    <value>Potwierdzone</value>
+  </data>
+  <data name="messages.admin.empty" xml:space="preserve">
+    <value>Nie ma jeszcze wiadomości od administratora PigeonWatch.</value>
+  </data>
+  <data name="messages.admin.replyLabel" xml:space="preserve">
+    <value>Odpowiedz administratorowi PigeonWatch</value>
+  </data>
+  <data name="messages.admin.errors.load" xml:space="preserve">
+    <value>Nie udało się wczytać rozmowy z administratorem PigeonWatch. Spróbuj ponownie.</value>
+  </data>
+  <data name="messages.admin.errors.send" xml:space="preserve">
+    <value>Nie udało się wysłać odpowiedzi. Spróbuj ponownie.</value>
+  </data>
+  <data name="messages.admin.errors.notFound" xml:space="preserve">
+    <value>Ta rozmowa nie jest dostępna. Odśwież stronę.</value>
+  </data>
+  <data name="messages.moderation.title" xml:space="preserve">
+    <value>Moderacja</value>
+  </data>
+  <data name="messages.moderation.loading" xml:space="preserve">
+    <value>Ładowanie rozmów moderacyjnych…</value>
+  </data>
+  <data name="messages.moderation.error" xml:space="preserve">
+    <value>Nie udało się wczytać rozmów moderacyjnych. Spróbuj ponownie.</value>
+  </data>
+  <data name="messages.moderation.seeAll" xml:space="preserve">
+    <value>Zobacz wszystkie rozmowy moderacyjne</value>
+  </data>
+  <data name="messages.moderation.openPage" xml:space="preserve">
+    <value>Otwórz stronę moderacji</value>
+  </data>
+  <data name="sighting.row.hasPhoto" xml:space="preserve">
+    <value>Ma zdjęcie</value>
+  </data>
+  <data name="sighting.mine.title" xml:space="preserve">
+    <value>Moje zgłoszenia</value>
+  </data>
+  <data name="sighting.mine.empty" xml:space="preserve">
+    <value>Nie masz jeszcze żadnych zgłoszeń.</value>
+  </data>
+  <data name="sighting.mine.error" xml:space="preserve">
+    <value>Nie udało się wczytać twoich zgłoszeń.</value>
+  </data>
+  <data name="sighting.mine.retry" xml:space="preserve">
+    <value>Spróbuj ponownie</value>
+  </data>
+  <data name="sighting.errors.cooldown" xml:space="preserve">
+    <value>Kolejne zgłoszenie możesz dodać za {0} s.</value>
+  </data>
+  <data name="sighting.errors.generic" xml:space="preserve">
+    <value>Nie udało się teraz połączyć ze zgłoszeniami. Spróbuj ponownie.</value>
+  </data>
+  <data name="sighting.errors.notFound" xml:space="preserve">
+    <value>To zgłoszenie nie istnieje lub nie jest już dostępne.</value>
+  </data>
+  <data name="sighting.unnamed" xml:space="preserve">
+    <value>Ptak bez imienia</value>
+  </data>
+  <data name="sighting.age.justNow" xml:space="preserve">
+    <value>przed chwilą</value>
+  </data>
+  <data name="sighting.age.minutes" xml:space="preserve">
+    <value>{0} min temu</value>
+  </data>
+  <data name="sighting.age.hours" xml:space="preserve">
+    <value>{0} h temu</value>
+  </data>
+  <data name="sighting.age.days" xml:space="preserve">
+    <value>{0} d temu</value>
+  </data>
+  <data name="sighting.unknown" xml:space="preserve">
+    <value>Brak danych</value>
+  </data>
+  <data name="map.title" xml:space="preserve">
+    <value>Zgłoszenia w pobliżu</value>
+  </data>
+  <data name="map.titleArea" xml:space="preserve">
+    <value>Zgłoszenia w tym obszarze</value>
+  </data>
+  <data name="map.ariaLabel" xml:space="preserve">
+    <value>Mapa zgłoszeń</value>
+  </data>
+  <data name="map.markerLabel" xml:space="preserve">
+    <value>{0}, {1}</value>
+  </data>
+  <data name="map.markerLabelRemoved" xml:space="preserve">
+    <value>{0}, {1}, usunięte</value>
+  </data>
+  <data name="map.locating" xml:space="preserve">
+    <value>Ustalamy twoją lokalizację…</value>
+  </data>
+  <data name="map.hint" xml:space="preserve">
+    <value>Nie udało się ustalić twojej lokalizacji. Przesuń mapę na swoją okolicę i dotknij „Szukaj w tym obszarze”.</value>
+  </data>
+  <data name="map.zoomToSearch" xml:space="preserve">
+    <value>Przybliż mapę, aby przeszukać obszar</value>
+  </data>
+  <data name="map.searchArea" xml:space="preserve">
+    <value>Szukaj w tym obszarze</value>
+  </data>
+  <data name="map.useMyLocation" xml:space="preserve">
+    <value>Użyj mojej lokalizacji</value>
+  </data>
+  <data name="map.locateMe" xml:space="preserve">
+    <value>Pokaż moją lokalizację</value>
+  </data>
+  <data name="map.placePinAtCentre" xml:space="preserve">
+    <value>Postaw pinezkę na środku mapy</value>
+  </data>
+  <data name="map.locationUnavailable" xml:space="preserve">
+    <value>Nie udało się ustalić twojej lokalizacji. Zamiast tego postaw pinezkę na mapie.</value>
+  </data>
+  <data name="map.attribution" xml:space="preserve">
+    <value>© autorzy OpenStreetMap</value>
+  </data>
+  <data name="map.empty" xml:space="preserve">
+    <value>Brak otwartych zgłoszeń w promieniu {0} km od tego obszaru.</value>
+  </data>
+  <data name="map.found" xml:space="preserve">
+    <value>Otwarte zgłoszenia w promieniu {1} km: {0}</value>
+  </data>
+  <data name="map.error" xml:space="preserve">
+    <value>Nie udało się wczytać zgłoszeń dla tego obszaru.</value>
+  </data>
+  <data name="map.loadFailed" xml:space="preserve">
+    <value>Nie udało się wczytać mapy. Sprawdź połączenie i spróbuj ponownie.</value>
+  </data>
+  <data name="map.retry" xml:space="preserve">
+    <value>Spróbuj ponownie</value>
+  </data>
+  <data name="map.selected.title" xml:space="preserve">
+    <value>Wybrane zgłoszenie</value>
+  </data>
+  <data name="map.selected.status" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="map.selected.criticality" xml:space="preserve">
+    <value>Pilność</value>
+  </data>
+  <data name="map.selected.openDetails" xml:space="preserve">
+    <value>Zobacz szczegóły</value>
+  </data>
+  <data name="map.selected.close" xml:space="preserve">
+    <value>Zamknij</value>
+  </data>
+  <data name="map.selectPrompt" xml:space="preserve">
+    <value>Wybierz znacznik, aby zobaczyć szczegóły</value>
+  </data>
+  <data name="map.legend.title" xml:space="preserve">
+    <value>Pilność</value>
+  </data>
+  <data name="map.filters.title" xml:space="preserve">
+    <value>Filtruj zgłoszenia</value>
+  </data>
+  <data name="map.filters.status" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="map.filters.criticality" xml:space="preserve">
+    <value>Pilność</value>
+  </data>
+  <data name="map.filters.all" xml:space="preserve">
+    <value>Wszystkie</value>
+  </data>
+  <data name="map.filters.noMatch" xml:space="preserve">
+    <value>Żadne otwarte zgłoszenie w promieniu {0} km nie pasuje do wybranych filtrów.</value>
+  </data>
+  <data name="map.filters.show" xml:space="preserve">
+    <value>Pokaż filtry</value>
+  </data>
+  <data name="map.filters.showActive" xml:space="preserve">
+    <value>Pokaż filtry ({0})</value>
+  </data>
+  <data name="map.filters.hide" xml:space="preserve">
+    <value>Ukryj filtry</value>
+  </data>
+  <data name="map.filters.clear" xml:space="preserve">
+    <value>Wyczyść filtry</value>
+  </data>
+  <data name="map.listView" xml:space="preserve">
+    <value>Widok listy</value>
+  </data>
+  <data name="list.page.title" xml:space="preserve">
+    <value>Zgłoszenia w pobliżu</value>
+  </data>
+  <data name="list.page.titleWithCount" xml:space="preserve">
+    <value>Zgłoszenia w pobliżu: {0}</value>
+  </data>
+  <data name="list.page.subtitle" xml:space="preserve">
+    <value>W promieniu {0} km, najpilniejsze na początku</value>
+  </data>
+  <data name="list.page.mapView" xml:space="preserve">
+    <value>Widok mapy</value>
+  </data>
+  <data name="list.page.locating" xml:space="preserve">
+    <value>Ustalamy twoją lokalizację…</value>
+  </data>
+  <data name="list.page.locationUnavailable" xml:space="preserve">
+    <value>Nie udało się ustalić twojej lokalizacji, więc nie można pokazać listy. Otwórz mapę, przeszukaj obszar, a potem wybierz „Widok listy”.</value>
+  </data>
+  <data name="list.page.openMap" xml:space="preserve">
+    <value>Otwórz mapę</value>
+  </data>
+  <data name="list.page.error" xml:space="preserve">
+    <value>Nie udało się wczytać listy zgłoszeń.</value>
+  </data>
+  <data name="list.page.retry" xml:space="preserve">
+    <value>Spróbuj ponownie</value>
+  </data>
+  <data name="list.page.empty" xml:space="preserve">
+    <value>Brak otwartych zgłoszeń w promieniu {0} km.</value>
+  </data>
+  <data name="list.page.noMatch" xml:space="preserve">
+    <value>Żadne zgłoszenie w promieniu {0} km nie pasuje do wybranych filtrów.</value>
+  </data>
+  <data name="list.paginator.itemsPerPage" xml:space="preserve">
+    <value>Zgłoszeń na stronie</value>
+  </data>
+  <data name="list.paginator.firstPage" xml:space="preserve">
+    <value>Pierwsza strona</value>
+  </data>
+  <data name="list.paginator.previousPage" xml:space="preserve">
+    <value>Poprzednia strona</value>
+  </data>
+  <data name="list.paginator.nextPage" xml:space="preserve">
+    <value>Następna strona</value>
+  </data>
+  <data name="list.paginator.lastPage" xml:space="preserve">
+    <value>Ostatnia strona</value>
+  </data>
+  <data name="list.paginator.range" xml:space="preserve">
+    <value>{0} / {1}</value>
+  </data>
+  <data name="map.markerLabelHidden" xml:space="preserve">
+    <value>{0}, {1}, ukryte</value>
+  </data>
+  <data name="sighting.detail.moderate" xml:space="preserve">
+    <value>Moderuj</value>
+  </data>
+  <data name="sighting.detail.moderateUser" xml:space="preserve">
+    <value>Moderuj użytkownika {0}</value>
+  </data>
+  <data name="sighting.hiddenByBan.notice" xml:space="preserve">
+    <value>Ukryte przed innymi użytkownikami na czas blokady autora zgłoszenia.</value>
+  </data>
+  <data name="sighting.hiddenByBan.badge" xml:space="preserve">
+    <value>Ukryte</value>
+  </data>
+  <data name="admin.users.title" xml:space="preserve">
+    <value>Moderacja</value>
+  </data>
+  <data name="admin.users.conversations" xml:space="preserve">
+    <value>Rozmowy</value>
+  </data>
+  <data name="admin.users.noConversations" xml:space="preserve">
+    <value>Nie ma jeszcze rozmów.</value>
+  </data>
+  <data name="admin.users.users" xml:space="preserve">
+    <value>Użytkownicy</value>
+  </data>
+  <data name="admin.users.search" xml:space="preserve">
+    <value>Szukaj po nazwie wyświetlanej</value>
+  </data>
+  <data name="admin.users.perPage" xml:space="preserve">
+    <value>Użytkowników na stronie</value>
+  </data>
+  <data name="admin.users.empty" xml:space="preserve">
+    <value>Nie znaleziono użytkowników.</value>
+  </data>
+  <data name="admin.users.loadError" xml:space="preserve">
+    <value>Nie udało się wczytać tej listy. Spróbuj ponownie.</value>
+  </data>
+  <data name="admin.users.warnings" xml:space="preserve">
+    <value>Ostrzeżenia: {0}</value>
+  </data>
+  <data name="admin.retry" xml:space="preserve">
+    <value>Spróbuj ponownie</value>
+  </data>
+  <data name="admin.badge.admin" xml:space="preserve">
+    <value>Administrator</value>
+  </data>
+  <data name="admin.badge.bannedUntil" xml:space="preserve">
+    <value>Blokada do {0}</value>
+  </data>
+  <data name="admin.badge.bannedPermanently" xml:space="preserve">
+    <value>Blokada na stałe</value>
+  </data>
+  <data name="admin.user.joined" xml:space="preserve">
+    <value>Data dołączenia: {0}</value>
+  </data>
+  <data name="admin.user.back" xml:space="preserve">
+    <value>Wróć do moderacji</value>
+  </data>
+  <data name="admin.user.loadError" xml:space="preserve">
+    <value>Nie udało się wczytać tego użytkownika. Spróbuj ponownie.</value>
+  </data>
+  <data name="admin.user.ban" xml:space="preserve">
+    <value>Zablokuj</value>
+  </data>
+  <data name="admin.user.changeBan" xml:space="preserve">
+    <value>Zmień blokadę</value>
+  </data>
+  <data name="admin.user.unban" xml:space="preserve">
+    <value>Odblokuj</value>
+  </data>
+  <data name="admin.user.reason" xml:space="preserve">
+    <value>Powód: {0}</value>
+  </data>
+  <data name="admin.user.warningCounts" xml:space="preserve">
+    <value>Ostrzeżenia: {0}, niepotwierdzone: {1}</value>
+  </data>
+  <data name="admin.user.history" xml:space="preserve">
+    <value>Historia blokad</value>
+  </data>
+  <data name="admin.user.historyEmpty" xml:space="preserve">
+    <value>Brak blokad.</value>
+  </data>
+  <data name="admin.user.historyUntil" xml:space="preserve">
+    <value>{0}, do {1}</value>
+  </data>
+  <data name="admin.user.historyPermanent" xml:space="preserve">
+    <value>{0}, na stałe</value>
+  </data>
+  <data name="admin.user.historyLifted" xml:space="preserve">
+    <value>Zdjęta: {0}</value>
+  </data>
+  <data name="admin.user.conversation" xml:space="preserve">
+    <value>Rozmowa</value>
+  </data>
+  <data name="admin.user.noMessages" xml:space="preserve">
+    <value>Nie ma jeszcze wiadomości.</value>
+  </data>
+  <data name="admin.user.messageLabel" xml:space="preserve">
+    <value>Wiadomość do użytkownika {0}</value>
+  </data>
+  <data name="admin.user.sendWarning" xml:space="preserve">
+    <value>Wyślij jako ostrzeżenie</value>
+  </data>
+  <data name="admin.ban.title" xml:space="preserve">
+    <value>Zablokuj użytkownika {0}</value>
+  </data>
+  <data name="admin.ban.lastDay" xml:space="preserve">
+    <value>Ostatni dzień blokady</value>
+  </data>
+  <data name="admin.ban.permanent" xml:space="preserve">
+    <value>Na stałe</value>
+  </data>
+  <data name="admin.ban.reasonLabel" xml:space="preserve">
+    <value>Powód</value>
+  </data>
+  <data name="admin.ban.cancel" xml:space="preserve">
+    <value>Anuluj</value>
+  </data>
+  <data name="admin.ban.submit" xml:space="preserve">
+    <value>Zablokuj użytkownika</value>
+  </data>
+  <data name="admin.ban.dateRequired" xml:space="preserve">
+    <value>Wybierz datę albo „Na stałe”.</value>
+  </data>
+  <data name="admin.errors.forbidden" xml:space="preserve">
+    <value>Tylko administrator może to zrobić.</value>
+  </data>
+  <data name="admin.errors.notFound" xml:space="preserve">
+    <value>Ten użytkownik nie istnieje.</value>
+  </data>
+  <data name="admin.errors.cannotModerateAdmin" xml:space="preserve">
+    <value>Do kont administratorów nie można wysyłać wiadomości ani ostrzeżeń i nie można ich blokować.</value>
+  </data>
+  <data name="admin.errors.cannotModerateSelf" xml:space="preserve">
+    <value>Nie możesz moderować własnego konta.</value>
+  </data>
+  <data name="admin.errors.reasonRequired" xml:space="preserve">
+    <value>Podaj powód.</value>
+  </data>
+  <data name="admin.errors.endInPast" xml:space="preserve">
+    <value>Wybierz datę późniejszą niż dzisiejsza.</value>
+  </data>
+  <data name="admin.errors.textRequired" xml:space="preserve">
+    <value>Najpierw napisz wiadomość.</value>
+  </data>
+  <data name="common.datepicker.calendar" xml:space="preserve">
+    <value>Kalendarz</value>
+  </data>
+  <data name="common.datepicker.openCalendar" xml:space="preserve">
+    <value>Otwórz kalendarz</value>
+  </data>
+  <data name="common.datepicker.closeCalendar" xml:space="preserve">
+    <value>Zamknij kalendarz</value>
+  </data>
+  <data name="common.datepicker.previousMonth" xml:space="preserve">
+    <value>Poprzedni miesiąc</value>
+  </data>
+  <data name="common.datepicker.nextMonth" xml:space="preserve">
+    <value>Następny miesiąc</value>
+  </data>
+  <data name="common.datepicker.previousYear" xml:space="preserve">
+    <value>Poprzedni rok</value>
+  </data>
+  <data name="common.datepicker.nextYear" xml:space="preserve">
+    <value>Następny rok</value>
+  </data>
+  <data name="common.datepicker.previousYears" xml:space="preserve">
+    <value>Poprzednie 24 lata</value>
+  </data>
+  <data name="common.datepicker.nextYears" xml:space="preserve">
+    <value>Następne 24 lata</value>
+  </data>
+  <data name="common.datepicker.chooseDate" xml:space="preserve">
+    <value>Wybierz datę</value>
+  </data>
+  <data name="common.datepicker.chooseMonthAndYear" xml:space="preserve">
+    <value>Wybierz miesiąc i rok</value>
+  </data>
+</root>

@@ -240,7 +240,8 @@ The `var`, primary-constructor, block-body and field-naming rules fail the build
 - Every UI text the SPA shows is a key in `BusinessObjects/Resources/UiLabels.resx` (English, the neutral culture). Never hardcode UI text in the SPA; add a key here instead. The SPA bundles snapshots generated from these files and fetches `GET resources/{culture}` at runtime.
 - Keys are lowercase dot paths: `<area>.<group>.<name>` in camelCase segments (`common.appName`, `auth.login.title`, `auth.errors.invalidCredentials`, `warmup.messages.1`). Values use positional placeholders only (`{0}`, `{1}`), no ICU or plural syntax.
 - The resx is an embedded resource with no designer class, read through `ResourceManager` with `UiResources.BaseName`. `UiResourceService` serves `en` for an unknown, unsupported or malformed culture, and falls back to English per key.
-- A new culture is added as `UiLabels.<culture>.resx` next to the neutral file (for example `UiLabels.pl.resx`); it becomes supported as soon as its satellite assembly exists, and missing keys fall back to English.
+- A new culture is added as `UiLabels.<culture>.resx` next to the neutral file; it becomes supported as soon as its satellite assembly exists (SDK defaults build it, no csproj item), and missing keys fall back to English. Only the exact culture is served (`tryParents: false`), so `pl-PL` gets `en`.
+- Supported cultures are `en` and `pl` (`UiLabels.pl.resx`). Every new key gets an English and a Polish value in the same change, with the same `{n}` placeholders; the SPA's `label-parity.spec.ts` fails otherwise. Count labels use neutral wording (a "label: {0}" form or an abbreviated unit) instead of plural forms, since values have no plural syntax.
 - API-side texts (ProblemDetails titles, Identity error descriptions) stay English diagnostics; the SPA maps error codes to label keys.
 
 ## Commands

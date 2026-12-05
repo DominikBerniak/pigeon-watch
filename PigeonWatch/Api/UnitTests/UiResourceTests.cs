@@ -25,7 +25,8 @@ public class UiResourceTests
 
     [Theory]
     [InlineData("xx")]
-    [InlineData("pl")]
+    [InlineData("de")]
+    [InlineData("pl-PL")]
     [InlineData("EN")]
     [InlineData("en-US")]
     [InlineData("not a culture!")]
@@ -40,6 +41,19 @@ public class UiResourceTests
 
         Assert.Equal("en", labelSet.Culture);
         Assert.Equal(english.Labels, labelSet.Labels);
+    }
+
+    [Fact]
+    public async Task Polish_returns_every_key_in_polish()
+    {
+        UiResourceService service = new();
+        UiLabelSet english = await service.GetAsync("en", TestContext.Current.CancellationToken);
+
+        UiLabelSet labelSet = await service.GetAsync("pl", TestContext.Current.CancellationToken);
+
+        Assert.Equal("pl", labelSet.Culture);
+        Assert.Equal(english.Labels.Count, labelSet.Labels.Count);
+        Assert.Equal("Wyloguj się", labelSet.Labels["header.logout"]);
     }
 
     [Fact]
