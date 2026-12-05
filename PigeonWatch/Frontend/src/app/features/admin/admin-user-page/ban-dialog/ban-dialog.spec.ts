@@ -297,6 +297,17 @@ describe('BanDialog', () => {
     expect(errors(root)).toEqual(['Choose a date after today.']);
   });
 
+  it('treats a date the field cannot read as missing and sends nothing', async () => {
+    const root = await open();
+
+    type(dateField(root), '31/02/2099x');
+    type(reasonField(root), 'Spam');
+    await submit(root);
+
+    expect(ban).not.toHaveBeenCalled();
+    expect(errors(root)).toEqual(['Choose a date or Permanent.']);
+  });
+
   it('treats a whitespace-only reason as empty', async () => {
     const root = await open();
 

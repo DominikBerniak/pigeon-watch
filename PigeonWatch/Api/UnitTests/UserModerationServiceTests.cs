@@ -104,7 +104,7 @@ public class UserModerationServiceTests
     }
 
     [Fact]
-    public async Task Ban_writes_the_trimmed_reason_and_rotates_the_security_stamp()
+    public async Task Ban_writes_the_trimmed_reason_in_one_repository_call()
     {
         DateTime endsAt = now.UtcDateTime.AddDays(7);
 
@@ -115,11 +115,7 @@ public class UserModerationServiceTests
         Assert.NotNull(result.ActiveBan);
         Assert.Equal(reason, result.ActiveBan.Reason);
         Assert.Equal(endsAt, result.ActiveBan.EndsAt);
-        Received.InOrder(() =>
-        {
-            userBanRepository.BanAsync(targetId, endsAt, reason, adminId, now.UtcDateTime, Arg.Any<CancellationToken>());
-            userModerationRepository.RotateSecurityStampAsync(targetId, Arg.Any<CancellationToken>());
-        });
+        await userBanRepository.Received(1).BanAsync(targetId, endsAt, reason, adminId, now.UtcDateTime, Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -337,7 +333,6 @@ public class UserModerationServiceTests
     {
         await userBanRepository.DidNotReceive().BanAsync(Arg.Any<Guid>(), Arg.Any<DateTime?>(), Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<DateTime>(), Arg.Any<CancellationToken>());
         await userBanRepository.DidNotReceive().LiftActiveBanAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<DateTime>(), Arg.Any<CancellationToken>());
-        await userModerationRepository.DidNotReceive().RotateSecurityStampAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
     }
 
     private UserModerationService CreateService()

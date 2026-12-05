@@ -1,9 +1,9 @@
 ---
 change_id: admin-moderate-users
 title: Admin moderate users
-status: implemented
+status: impl_reviewed
 created: 2026-12-01
-updated: 2026-12-04
+updated: 2026-12-05
 archived_at: null
 ---
 

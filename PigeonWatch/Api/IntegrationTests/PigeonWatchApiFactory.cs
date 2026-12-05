@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Net.Http.Headers;
 using System.Text.Json;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -25,7 +26,8 @@ public sealed class PigeonWatchApiFactory(
     TimeProvider? timeProvider = null,
     CultureInfo? requestCulture = null,
     int? sightingEditPermitLimit = PigeonWatchApiFactory.SharedSightingEditPermitLimit,
-    IReadOnlyList<string>? adminEmails = null) : WebApplicationFactory<Program>
+    IReadOnlyList<string>? adminEmails = null,
+    IPasswordHasher<ApplicationUser>? passwordHasher = null) : WebApplicationFactory<Program>
 {
     public const int SharedSightingEditPermitLimit = 1000;
 
@@ -276,6 +278,12 @@ public sealed class PigeonWatchApiFactory(
             {
                 services.RemoveAll<TimeProvider>();
                 services.AddSingleton(timeProvider);
+            }
+
+            if (passwordHasher is not null)
+            {
+                services.RemoveAll<IPasswordHasher<ApplicationUser>>();
+                services.AddSingleton(passwordHasher);
             }
         });
     }

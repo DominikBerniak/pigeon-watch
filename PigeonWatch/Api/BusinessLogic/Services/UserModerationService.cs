@@ -42,7 +42,6 @@ public class UserModerationService(
             return UserBanResult.Failure([new ModerationError(ModerationErrorCodes.CannotModerateAdmin, "An admin account cannot be banned.")]);
 
         UserBan ban = await userBanRepository.BanAsync(targetId, endsAt, trimmedReason, adminId, now, cancellationToken);
-        await userModerationRepository.RotateSecurityStampAsync(targetId, cancellationToken);
 
         return UserBanResult.Success(ban);
     }

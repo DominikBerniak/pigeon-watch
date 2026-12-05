@@ -26,6 +26,8 @@ public class UserBanRepository(PigeonWatchDbContext db, IUserBanMapper userBanMa
 
     public async Task<UserBan> BanAsync(Guid userId, DateTime? endsAt, string reason, Guid bannedBy, DateTime now, CancellationToken cancellationToken = default)
     {
+        UserAccountEntity user = await db.UserAccounts.FindAsync([userId], cancellationToken)
+            ?? throw new InvalidOperationException($"User {userId} does not exist, so it cannot be banned.");
         List<UserBanEntity> activeBans = await ActiveBans(userId, now).ToListAsync(cancellationToken);
 
         foreach (UserBanEntity activeBan in activeBans)
@@ -41,6 +43,8 @@ public class UserBanRepository(PigeonWatchDbContext db, IUserBanMapper userBanMa
             Reason = reason,
             BannedBy = bannedBy
         };
+        user.SecurityStamp = Guid.NewGuid().ToString("N").ToUpperInvariant();
+        user.ConcurrencyStamp = Guid.NewGuid().ToString();
         db.UserBans.Add(entity);
         await db.SaveChangesAsync(cancellationToken);
 

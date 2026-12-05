@@ -153,6 +153,19 @@ describe('PendingWarningService', () => {
     expect(configuration.generalConfig()).toBeNull();
   });
 
+  it('does not let an older refresh overwrite a newer load of the general config', () => {
+    signIn();
+
+    service.navigated();
+    const stale = httpMock.expectOne(generalUrl);
+
+    configuration.loadGeneral().subscribe();
+    httpMock.expectOne(generalUrl).flush(general(null));
+    stale.flush(general(warning));
+
+    expect(configuration.generalConfig()?.pendingWarning).toBeNull();
+  });
+
   it('ignores an answer that belongs to a different user', () => {
     signIn();
 

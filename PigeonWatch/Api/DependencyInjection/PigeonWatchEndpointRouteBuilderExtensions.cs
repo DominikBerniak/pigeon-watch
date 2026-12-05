@@ -52,16 +52,28 @@ public static class PigeonWatchEndpointRouteBuilderExtensions
                         .GetRequiredService<IUserModerationService>()
                         .GetActiveBanAsync(user.Id, httpContext.RequestAborted);
 
-                    if (ban is not null && await userManager.CheckPasswordAsync(user, login.Password))
+                    if (ban is not null)
                     {
-                        result = TypedResults.Problem(
-                            detail: bannedDetail,
-                            statusCode: StatusCodes.Status401Unauthorized,
-                            extensions: new Dictionary<string, object?>
-                            {
-                                ["bannedUntil"] = ban.EndsAt,
-                                ["reason"] = ban.Reason
-                            });
+                        if (await userManager.CheckPasswordAsync(user, login.Password))
+                        {
+                            result = TypedResults.Problem(
+                                detail: bannedDetail,
+                                statusCode: StatusCodes.Status401Unauthorized,
+                                extensions: new Dictionary<string, object?>
+                                {
+                                    ["bannedUntil"] = ban.EndsAt,
+                                    ["reason"] = ban.Reason
+                                });
+                        }
+                        else
+                        {
+                            IdentityResult counted = await userManager.AccessFailedAsync(user);
+                            bool lockedOut = counted.Succeeded && await userManager.IsLockedOutAsync(user);
+
+                            result = TypedResults.Problem(
+                                detail: lockedOut ? "LockedOut" : "Failed",
+                                statusCode: StatusCodes.Status401Unauthorized);
+                        }
                     }
                 }
             }

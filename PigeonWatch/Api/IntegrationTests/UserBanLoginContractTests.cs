@@ -18,13 +18,14 @@ public sealed class UserBanLoginContractTests : IDisposable
     private const string reason = "Posted false sightings";
 
     private readonly ManualTimeProvider clock = new(DateTimeOffset.FromUnixTimeSeconds(DateTimeOffset.UtcNow.ToUnixTimeSeconds()));
+    private readonly CountingPasswordHasher passwordHasher = new();
     private readonly PigeonWatchApiFactory factory;
     private readonly List<TestUser> users = [];
     private readonly CancellationToken cancellationToken = TestContext.Current.CancellationToken;
 
     public UserBanLoginContractTests()
     {
-        factory = new PigeonWatchApiFactory(clock, adminEmails: [adminEmail]);
+        factory = new PigeonWatchApiFactory(clock, adminEmails: [adminEmail], passwordHasher: passwordHasher);
     }
 
     [Fact]
@@ -84,6 +85,26 @@ public sealed class UserBanLoginContractTests : IDisposable
         Assert.False(problem.RootElement.TryGetProperty("reason", out JsonElement _));
         Assert.DoesNotContain(reason, bannedWrongBody, StringComparison.Ordinal);
         Assert.Equal(memberWrongBody, bannedWrongBody);
+    }
+
+    [Fact]
+    public async Task Wrong_password_of_a_banned_user_is_verified_once_like_any_member()
+    {
+        World world = await SeedAsync();
+        using HttpResponseMessage ban = await BanAsync(world, clock.GetUtcNow().AddDays(7));
+
+        passwordHasher.Reset();
+        using HttpResponseMessage bannedWrong = await LoginAsync(bobEmail, wrongPassword);
+        int bannedVerifications = passwordHasher.Verifications;
+        passwordHasher.Reset();
+        using HttpResponseMessage memberWrong = await LoginAsync(carolEmail, wrongPassword);
+        int memberVerifications = passwordHasher.Verifications;
+
+        Assert.Equal(HttpStatusCode.OK, ban.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, bannedWrong.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, memberWrong.StatusCode);
+        Assert.Equal(1, memberVerifications);
+        Assert.Equal(memberVerifications, bannedVerifications);
     }
 
     [Fact]

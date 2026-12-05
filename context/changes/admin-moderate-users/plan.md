@@ -94,7 +94,7 @@ The API phases come first, each test-first: add the contract tests, see them fai
 
 - **Login ban check ordering.**
   - The check runs inside the `auth` group filter before `next`, and only on `auth/login`.
-  - It finds the user by email and continues only when the user exists, is not locked out, has an active ban, and `CheckPasswordAsync` returns true. In that case it returns a 401 ProblemDetails with detail `Banned` and the extensions `bannedUntil` (an ISO UTC string, or null when permanent) and `reason`, without calling `next`. Every other case calls `next` unchanged.
+  - It finds the user by email and continues only when the user exists, is not locked out, has an active ban, and `CheckPasswordAsync` returns true. In that case it returns a 401 ProblemDetails with detail `Banned` and the extensions `bannedUntil` (an ISO UTC string, or null when permanent) and `reason`, without calling `next`. With a wrong password on a banned account it calls `AccessFailedAsync` and returns Identity's own 401 `LockedOut` or `Failed` itself, so the password is hashed once (changed during impl-review F1). Every other case calls `next` unchanged.
   - So a wrong password, an unknown email or a locked account gets exactly today's answer. Identity's `CanSignInAsync` hook is not used, because it runs before the password check and would reveal that an account exists.
 - **The ban gate status.** The gate returns 401 (not 403) with a ProblemDetails body keyed `AccountBanned` and a Warning log. It runs after `[Authorize]` succeeds, and it skips `[AllowAnonymous]` actions and anonymous requests.
 - **What the admin sees on a hidden sighting.** A sighting hidden by a ban answers `isSightingRemoved: true` on threads and `SightingRemoved` on writes, exactly like an S-10 removal. Its `removedAt` stays null. The admin sees the new `isReporterBanned: true` instead, and the SPA shows the hidden-by-ban notice only to the admin.
@@ -168,7 +168,7 @@ Add the `USER_BAN` table, the admin ban and unban endpoints, the per-request ban
 - `BanAsync(Guid userId, DateTime? endsAt, string reason, Guid bannedBy, DateTime now, CancellationToken)` returns `UserBan`.
 - `LiftActiveBanAsync(Guid userId, Guid liftedBy, DateTime now, CancellationToken)` returns `UserBan?`.
 - User lookup returns exists or not, plus whether the user is an admin, read from `USER_ROLE`.
-- `RotateSecurityStampAsync(Guid userId, CancellationToken)`.
+- `RotateSecurityStampAsync(Guid userId, CancellationToken)`. Changed during impl-review F2: `BanAsync` writes the new security and concurrency stamps on the tracked user row in its own single save, and this separate method was removed, because a failure after the ban was saved left the stamp unrotated (no explicit transaction, since `EnableRetryOnFailure` rejects user-started transactions).
 
 #### 5. Moderation service
 
@@ -184,7 +184,7 @@ Add the `USER_BAN` table, the admin ban and unban endpoints, the per-request ban
   4. `UserNotFound`
   5. `CannotModerateSelf`
   6. `CannotModerateAdmin`
-  7. then writes the ban and rotates the stamp
+  7. then writes the ban and rotates the stamp (one repository call and one save since impl-review F2)
 - `UnbanAsync(Guid adminId, bool isAdmin, Guid targetId)` checks `NotAdmin`, then `UserNotFound`, then lifts the ban (idempotent).
 
 #### 6. Admin users controller (ban endpoints)
@@ -223,6 +223,7 @@ Add the `USER_BAN` table, the admin ban and unban endpoints, the per-request ban
 
 **Contract**: On `auth/login` only, before `next`, the filter reads the `LoginRequest` argument and does the following.
 - **When** the user exists, is not locked out, has an active ban and `CheckPasswordAsync` is true, it returns 401 ProblemDetails with detail `Banned` and the extensions `bannedUntil` and `reason`.
+- **When** the same user has a wrong password, it calls `AccessFailedAsync` and returns 401 `LockedOut` (if that attempt locked the account) or `Failed`, matching Identity's answer, without calling `next`, so the password is hashed once (changed during impl-review F1).
 - **Otherwise** it calls `next` unchanged.
 - The existing outcome logger maps detail `Banned` to the outcome `Banned` at Warning.
 
@@ -430,7 +431,8 @@ Add one admin conversation per user, with warning messages the user must acknowl
 - `GeneralConfigurationModel.pendingWarning: PendingWarningModel { id, text, createdAt } | null`.
 - Every GET sends `Cache-Control: private, no-store`.
 - Status mapping:
-  - `AdminThreadNotFound` and `MessageNotFound` → 404 at Information.
+  - `AdminThreadNotFound` and `MessageNotFound` → 404 at Information (since impl-review F7, `GET admin-thread`'s 404 logs at Debug).
+  - `SenderNotFound` (the admin's own user row is gone) → 401 through `UnauthorizedForMissingUser`, as in S-08 (recorded during impl-review F8).
   - `NotAWarning`, `CannotModerateAdmin` and `CannotModerateSelf` → 400 at Warning.
   - Text codes → 400, not logged.
 
@@ -515,7 +517,7 @@ Add the admin user search, the user detail and the admin conversation list. Add 
 **Contract**:
 - `GET admin/users?query=&page=` → `AdminUserPageModel { items, totalCount }`.
 - `GET admin/users/{userId:guid}` → `AdminUserModel { id, displayName, createdAt, isAdmin, activeBan: UserBanStateModel | null, bans: UserBanHistoryModel[], warningCount, unacknowledgedWarningCount }`.
-- `GET admin/threads?page=` → `AdminThreadPageModel { items: [{ userId, displayName, lastMessageAt, hasUnread }], totalCount }`.
+- `GET admin/threads?page=` → `AdminThreadPageModel { items: [{ userId, displayName, lastMessageAt, hasUnread }], totalCount }`. It leaves out the caller's own conversation, and so does the admin part of `GET threads/unread-count`: only a member who had a conversation and was later promoted to admin has one, and it belongs to their member side (recorded during impl-review F8).
 - All three send `private, no-store`.
 
 #### 4. Admin-only ids on existing responses
@@ -599,6 +601,7 @@ The banned message on login, the warning banner with "I understand", and the pin
 - A failure shows an inline error and is reported under `moderation.warning.acknowledge`.
 - `PendingWarningService` (`core/moderation/pending-warning.service.ts`) refreshes the general config on route changes while signed in, throttled to one leading and one trailing fetch per 5 s like `UnreadCountService`, never on sign-in (login already loaded it) and never while signed out. `ConfigurationService.refreshGeneral()` applies an answer only while the same user is still signed in, so a late answer never restores a cleared session. An unexpected failure is reported under `moderation.warning.refresh`.
 - Initial-bundle code imports `shared/ui` by file path. Check `npm run build` against the budget and record the new size in `Frontend/CLAUDE.md`.
+- The `initial` `maximumWarning` budget in `angular.json` goes from 550 kB to 570 kB (560 kB in phase 5, 570 kB after the phase 6 manual-verification changes; measured 566.62 kB). The moderation code that belongs in the initial chunk is what every signed-in page needs: `app-warning-banner`, `PendingWarningService`, `moderation-api.ts`, and the admin Moderation menu item with `adminGuard`. The admin pages, the ban dialog and the admin conversation stay lazy. The next feature that would cross 570 kB must trim the initial chunk or justify a raise in its own plan (accepted during impl-review F3).
 
 #### 4. Admin conversation in /messages
 

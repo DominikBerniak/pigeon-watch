@@ -36,7 +36,12 @@ public class AdminThreadController(
         AdminThreadResult result = await adminThreadService.GetThreadAsync(userId, cancellationToken);
 
         if (!result.Succeeded || result.Thread is null)
+        {
+            if (result.Errors.Any(error => error.Code == ModerationErrorCodes.AdminThreadNotFound))
+                return NotFoundForMissingOwnAdminThread();
+
             return GetFailure<AdminThreadModel>(null, result.Errors);
+        }
 
         return Ok(adminThreadViewModelCreator.CreateThread(result.Thread));
     }

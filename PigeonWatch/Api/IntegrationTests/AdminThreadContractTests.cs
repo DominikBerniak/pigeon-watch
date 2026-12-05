@@ -494,6 +494,9 @@ public sealed class AdminThreadContractTests : IDisposable
         using HttpResponseMessage missingThread = await world.Carol.Client.GetAsync("/admin-thread", cancellationToken);
         List<FakeLogRecord> missingThreadLogs = ControllerLogs();
         factory.ClearLogs();
+        using HttpResponseMessage missingThreadReply = await MemberReplyAsync(world.Carol, new { text = "Hello" });
+        List<FakeLogRecord> missingThreadReplyLogs = ControllerLogs();
+        factory.ClearLogs();
         using HttpResponseMessage whitespace = await MemberReplyAsync(world.Bob, new { text = "   " });
         List<FakeLogRecord> whitespaceLogs = ControllerLogs();
         factory.ClearLogs();
@@ -505,7 +508,9 @@ public sealed class AdminThreadContractTests : IDisposable
         Assert.Equal(LogLevel.Warning, notAWarningLog.Level);
         Assert.Contains("NotAWarning", notAWarningLog.Message, StringComparison.Ordinal);
         Assert.Equal(HttpStatusCode.NotFound, missingThread.StatusCode);
-        Assert.Equal(LogLevel.Information, Assert.Single(missingThreadLogs).Level);
+        Assert.DoesNotContain(missingThreadLogs, record => record.Level >= LogLevel.Information);
+        Assert.Equal(HttpStatusCode.NotFound, missingThreadReply.StatusCode);
+        Assert.Equal(LogLevel.Information, Assert.Single(missingThreadReplyLogs).Level);
         Assert.Equal(HttpStatusCode.BadRequest, whitespace.StatusCode);
         Assert.Empty(whitespaceLogs);
         Assert.Equal(HttpStatusCode.BadRequest, warnSelf.StatusCode);

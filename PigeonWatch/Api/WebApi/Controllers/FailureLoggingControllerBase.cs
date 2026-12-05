@@ -64,6 +64,13 @@ public abstract class FailureLoggingControllerBase(ILogger logger) : ControllerB
         return NotFound();
     }
 
+    protected NotFoundResult NotFoundForMissingOwnAdminThread()
+    {
+        logger.LogDebug("The current user has no admin conversation yet");
+
+        return NotFound();
+    }
+
     protected NotFoundResult NotFoundForAdminThread(Guid userId)
     {
         logger.LogInformation("The admin conversation of user {TargetUserId} was not found", userId);

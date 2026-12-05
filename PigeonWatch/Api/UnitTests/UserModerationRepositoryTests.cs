@@ -2,8 +2,8 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Logging.Abstractions;
-using NSubstitute;
 using PigeonWatch.BusinessObjects;
 using PigeonWatch.Data;
 using PigeonWatch.Data.Auditing;
@@ -19,8 +19,6 @@ public sealed class UserModerationRepositoryTests : IDisposable
     private readonly SqliteConnection connection = new("DataSource=:memory:");
     private readonly UpperInvariantLookupNormalizer normalizer = new();
     private readonly ManualTimeProvider timeProvider = new(new DateTimeOffset(2026, 12, 2, 12, 0, 0, TimeSpan.Zero));
-    private readonly UserManager<ApplicationUser> userManager = Substitute.For<UserManager<ApplicationUser>>(
-        Substitute.For<IUserStore<ApplicationUser>>(), null!, null!, null!, null!, null!, null!, null!, null!);
     private readonly CancellationToken cancellationToken = TestContext.Current.CancellationToken;
 
     public UserModerationRepositoryTests()
@@ -146,6 +144,68 @@ public sealed class UserModerationRepositoryTests : IDisposable
         Assert.Null(await GetUserAsync(Guid.NewGuid()));
     }
 
+    [Fact]
+    public async Task Ban_rotates_the_security_stamp_and_the_concurrency_stamp_with_the_ban_row()
+    {
+        Guid adminId = await CreateUserAsync("admin@example.com", "Admin");
+        Guid memberId = await CreateUserAsync("member@example.com", "Member");
+        UserAccountEntity before = await ReadUserAccountAsync(memberId);
+
+        await BanAsync(memberId, null, adminId);
+
+        UserAccountEntity after = await ReadUserAccountAsync(memberId);
+        AdminUserDetail? detail = await GetUserAsync(memberId);
+
+        Assert.False(string.IsNullOrWhiteSpace(after.SecurityStamp));
+        Assert.NotEqual(before.SecurityStamp, after.SecurityStamp);
+        Assert.NotEqual(before.ConcurrencyStamp, after.ConcurrencyStamp);
+        Assert.NotNull(detail?.ActiveBan);
+    }
+
+    [Fact]
+    public async Task Ban_writes_nothing_when_the_user_changed_after_it_was_read()
+    {
+        Guid adminId = await CreateUserAsync("admin@example.com", "Admin");
+        Guid memberId = await CreateUserAsync("member@example.com", "Member");
+        ConcurrentUserChangeInterceptor concurrentChange = new(memberId);
+
+        await using (PigeonWatchDbContext db = CreateContext(concurrentChange))
+        {
+            await Assert.ThrowsAsync<DbUpdateConcurrencyException>(() =>
+                new UserBanRepository(db, new UserBanMapper()).BanAsync(memberId, null, "Spam", adminId, timeProvider.UtcNow.UtcDateTime, cancellationToken));
+        }
+
+        await using PigeonWatchDbContext readDb = CreateContext();
+        int banRows = await readDb.UserBans.CountAsync(e => e.UserId == memberId, cancellationToken);
+
+        Assert.Equal(1, concurrentChange.ChangedRows);
+        Assert.Equal(0, banRows);
+    }
+
+    [Fact]
+    public async Task A_concurrent_second_ban_of_the_same_user_writes_nothing_and_leaves_one_active_ban()
+    {
+        Guid adminId = await CreateUserAsync("admin@example.com", "Admin");
+        Guid otherAdminId = await CreateUserAsync("other.admin@example.com", "OtherAdmin");
+        Guid memberId = await CreateUserAsync("member@example.com", "Member");
+        ConcurrentBanInterceptor concurrentBan = new(() => BanAsync(memberId, null, otherAdminId));
+
+        await using (PigeonWatchDbContext db = CreateContext(concurrentBan))
+        {
+            await Assert.ThrowsAsync<DbUpdateConcurrencyException>(() =>
+                new UserBanRepository(db, new UserBanMapper()).BanAsync(memberId, timeProvider.UtcNow.UtcDateTime.AddDays(1), "Spam", adminId, timeProvider.UtcNow.UtcDateTime, cancellationToken));
+        }
+
+        await using PigeonWatchDbContext readDb = CreateContext();
+        List<UserBanEntity> bans = await readDb.UserBans.AsNoTracking().Where(e => e.UserId == memberId).ToListAsync(cancellationToken);
+
+        Assert.Equal(1, concurrentBan.Runs);
+        UserBanEntity ban = Assert.Single(bans);
+        Assert.Equal(otherAdminId, ban.BannedBy);
+        Assert.Null(ban.EndsAt);
+        Assert.Null(ban.LiftedAt);
+    }
+
     public void Dispose()
     {
         connection.Dispose();
@@ -242,18 +302,64 @@ public sealed class UserModerationRepositoryTests : IDisposable
 
     private IUserModerationRepository CreateRepository(PigeonWatchDbContext db)
     {
-        return new UserModerationRepository(db, userManager, normalizer, new UserBanMapper(), new AdminUserMapper());
+        return new UserModerationRepository(db, normalizer, new UserBanMapper(), new AdminUserMapper());
     }
 
-    private PigeonWatchDbContext CreateContext()
+    private async Task<UserAccountEntity> ReadUserAccountAsync(Guid userId)
+    {
+        await using PigeonWatchDbContext db = CreateContext();
+
+        return await db.UserAccounts.AsNoTracking().SingleAsync(e => e.Id == userId, cancellationToken);
+    }
+
+    private PigeonWatchDbContext CreateContext(params IInterceptor[] extraInterceptors)
     {
         DbContextOptions<PigeonWatchDbContext> options = new DbContextOptionsBuilder<PigeonWatchDbContext>()
             .UseSqlite(connection)
             .AddInterceptors(new AuditSaveChangesInterceptor(
                 new HttpContextCurrentUserProvider(new HttpContextAccessor(), NullLogger<HttpContextCurrentUserProvider>.Instance),
                 timeProvider))
+            .AddInterceptors(extraInterceptors)
             .Options;
 
         return new PigeonWatchDbContext(options);
+    }
+
+    private sealed class ConcurrentUserChangeInterceptor(Guid userId) : SaveChangesInterceptor
+    {
+        public int ChangedRows { get; private set; }
+
+        public override async ValueTask<InterceptionResult<int>> SavingChangesAsync(
+            DbContextEventData eventData,
+            InterceptionResult<int> result,
+            CancellationToken cancellationToken = default)
+        {
+            string newStamp = Guid.NewGuid().ToString();
+            string id = userId.ToString().ToUpperInvariant();
+            ChangedRows += await eventData.Context!.Database.ExecuteSqlAsync(
+                $"UPDATE USER_ACCOUNT SET CONCURRENCY_STAMP = {newStamp} WHERE upper(ID) = {id}",
+                cancellationToken);
+
+            return result;
+        }
+    }
+
+    private sealed class ConcurrentBanInterceptor(Func<Task> concurrentBan) : SaveChangesInterceptor
+    {
+        public int Runs { get; private set; }
+
+        public override async ValueTask<InterceptionResult<int>> SavingChangesAsync(
+            DbContextEventData eventData,
+            InterceptionResult<int> result,
+            CancellationToken cancellationToken = default)
+        {
+            if (Runs == 0)
+            {
+                Runs++;
+                await concurrentBan();
+            }
+
+            return result;
+        }
     }
 }

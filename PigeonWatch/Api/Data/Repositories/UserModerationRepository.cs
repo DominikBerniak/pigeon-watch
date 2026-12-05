@@ -2,14 +2,12 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using PigeonWatch.BusinessObjects;
 using PigeonWatch.Data.Entities;
-using PigeonWatch.Data.Identity;
 using PigeonWatch.Data.Mappers;
 
 namespace PigeonWatch.Data.Repositories;
 
 public class UserModerationRepository(
     PigeonWatchDbContext db,
-    UserManager<ApplicationUser> userManager,
     ILookupNormalizer lookupNormalizer,
     IUserBanMapper userBanMapper,
     IAdminUserMapper adminUserMapper) : IUserModerationRepository
@@ -26,18 +24,6 @@ public class UserModerationRepository(
             .FirstOrDefaultAsync(cancellationToken);
 
         return target;
-    }
-
-    public async Task RotateSecurityStampAsync(Guid userId, CancellationToken cancellationToken = default)
-    {
-        cancellationToken.ThrowIfCancellationRequested();
-
-        ApplicationUser user = await userManager.FindByIdAsync(userId.ToString())
-            ?? throw new InvalidOperationException($"User {userId} does not exist, so its security stamp cannot be rotated.");
-        IdentityResult result = await userManager.UpdateSecurityStampAsync(user);
-
-        if (!result.Succeeded)
-            throw new InvalidOperationException($"Rotating the security stamp of user {userId} failed with {string.Join(", ", result.Errors.Select(error => error.Code))}.");
     }
 
     public async Task<AdminUserPage> SearchUsersAsync(string? query, int page, int pageSize, DateTime now, CancellationToken cancellationToken = default)
