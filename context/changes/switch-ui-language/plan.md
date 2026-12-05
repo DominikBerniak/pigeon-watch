@@ -365,24 +365,24 @@ No data migration. Users with nothing stored keep English. Ship the API and SPA 
 
 #### Automated
 
-- [x] 3.1 Switcher, flag, language menu, auth page and app specs pass
-- [x] 3.2 Parity and label-coverage specs pass with the new `language.*` keys
-- [x] 3.3 Production build succeeds
+- [x] 3.1 Switcher, flag, language menu, auth page and app specs pass — 89c3fe5
+- [x] 3.2 Parity and label-coverage specs pass with the new `language.*` keys — 89c3fe5
+- [x] 3.3 Production build succeeds — 89c3fe5
 
 #### Manual
 
-- [x] 3.4 On `/login` and `/register`, the flag dropdown sits next to the bottom link, switching reloads the page in the chosen language, and the choice survives closing and reopening the browser
-- [x] 3.5 In the account menu, hovering the language item opens the submenu, the Right arrow key opens it from the keyboard, and switching reloads in the chosen language
-- [x] 3.6 Flags render correctly on Windows and at 375 px; Polish labels do not break the header, the auth actions row or the nearby-map toolbar at 375 px
+- [x] 3.4 On `/login` and `/register`, the flag dropdown sits next to the bottom link, switching reloads the page in the chosen language, and the choice survives closing and reopening the browser — 89c3fe5
+- [x] 3.5 In the account menu, hovering the language item opens the submenu, the Right arrow key opens it from the keyboard, and switching reloads in the chosen language — 89c3fe5
+- [x] 3.6 Flags render correctly on Windows and at 375 px; Polish labels do not break the header, the auth actions row or the nearby-map toolbar at 375 px — 89c3fe5
 
 ### Phase 4: E2E coverage
 
 #### Automated
 
-- [ ] 4.1 The new spec passes against the local API and SPA
-- [ ] 4.2 The full E2E suite still passes in English
-- [ ] 4.3 SPA tests pass
+- [x] 4.1 The new spec passes against the local API and SPA
+- [x] 4.2 The full E2E suite still passes in English
+- [x] 4.3 SPA tests pass
 
 #### Manual
 
-- [ ] 4.4 The trace of the new spec shows the reload after each switch and no console errors
+- [x] 4.4 The trace of the new spec shows the reload after each switch and no console errors
