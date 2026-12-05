@@ -39,7 +39,7 @@ describe('CultureStore', () => {
   });
 
   it('returns a saved supported culture', () => {
-    store.save('pl');
+    expect(store.save('pl')).toBe(true);
 
     expect(localStorage.getItem(cultureStorageKey)).toBe('pl');
     expect(store.selected()).toBe('pl');
@@ -51,5 +51,19 @@ describe('CultureStore', () => {
     });
 
     expect(() => store.save('pl')).not.toThrow();
+  });
+
+  it('reports a failed save and returns false', () => {
+    const failure = new DOMException('Quota exceeded', 'QuotaExceededError');
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw failure;
+    });
+
+    expect(store.save('pl')).toBe(false);
+    expect(TestBed.inject(ErrorReportingService).report).toHaveBeenCalledWith(
+      'fallback',
+      'storage.culture',
+      failure,
+    );
   });
 });

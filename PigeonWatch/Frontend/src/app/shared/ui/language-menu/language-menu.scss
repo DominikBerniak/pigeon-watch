@@ -1,0 +1,16 @@
+:host {
+  display: none;
+}
+
+.language-menu__option {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pw-space-3);
+}
+
+.language-menu__item[aria-checked='true'] {
+  background-color: var(--pw-color-selected-surface);
+  font-weight: var(--pw-font-weight-semibold);
+  cursor: default;
+  opacity: 1;
+}

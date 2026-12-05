@@ -57,6 +57,15 @@
   <data name="header.profile" xml:space="preserve">
     <value>Profil</value>
   </data>
+  <data name="language.label" xml:space="preserve">
+    <value>Język</value>
+  </data>
+  <data name="language.names.en" xml:space="preserve">
+    <value>English</value>
+  </data>
+  <data name="language.names.pl" xml:space="preserve">
+    <value>Polski</value>
+  </data>
   <data name="profile.title" xml:space="preserve">
     <value>Profil</value>
   </data>

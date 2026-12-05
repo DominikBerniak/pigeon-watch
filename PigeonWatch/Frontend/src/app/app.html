@@ -33,10 +33,19 @@
           @if (isAdmin()) {
             <a mat-menu-item routerLink="/admin/users">{{ 'header.moderation' | translate }}</a>
           }
+          <button
+            mat-menu-item
+            type="button"
+            class="app-header__language"
+            [matMenuTriggerFor]="languageMenu.menu()"
+          >
+            {{ 'language.label' | translate }}
+          </button>
           <button mat-menu-item type="button" (click)="logout()">
             {{ 'header.logout' | translate }}
           </button>
         </mat-menu>
+        <app-language-menu #languageMenu="appLanguageMenu" />
       </div>
     </div>
   </header>

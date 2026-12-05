@@ -12,6 +12,7 @@ import {
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
+import { MatMenuTrigger } from '@angular/material/menu';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { safeReturnUrl } from '../../../core/auth/safe-return-url';
@@ -24,7 +25,9 @@ import {
   Alert,
   ErrorReference,
   FieldErrors,
+  Flag,
   FormSubmitState,
+  LanguageMenu,
   PageCard,
   SubmitButton,
   provideFormFieldDefaults,
@@ -64,16 +67,20 @@ interface RegisterModel {
     MatButtonModule,
     MatFormFieldModule,
     MatInputModule,
+    MatMenuTrigger,
     RouterLink,
     TranslatePipe,
     Alert,
     ErrorReference,
     FieldErrors,
+    Flag,
+    LanguageMenu,
     PageCard,
     SubmitButton,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './register-page.html',
+  styleUrl: './register-page.scss',
 })
 export class RegisterPage {
   private readonly session = inject(SessionService);

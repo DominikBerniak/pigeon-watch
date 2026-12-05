@@ -1,6 +1,6 @@
 import { formatDate, registerLocaleData } from '@angular/common';
 import localePl from '@angular/common/locales/pl';
-import { Component, LOCALE_ID, Provider } from '@angular/core';
+import { ApplicationRef, Component, LOCALE_ID, Provider } from '@angular/core';
 import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
@@ -195,6 +195,25 @@ describe('LoginPage', () => {
     await submit(root);
 
     expect(alertText(root)).toBe('Your account is banned permanently. Reason: Abuse');
+  });
+
+  it('offers the language menu in the actions row beside the create-account link', async () => {
+    const root = await open();
+    const actions = root.querySelector('[actions]');
+    const trigger = actions?.querySelector<HTMLButtonElement>('button.auth-actions__language');
+
+    expect(actions?.querySelector('a[href^="/register"]')).not.toBeNull();
+    expect(trigger?.getAttribute('aria-haspopup')).toBe('menu');
+    expect(trigger?.textContent?.replace(/\s+/g, ' ').trim()).toBe('Language English');
+    expect(trigger?.querySelector('app-flag svg')).not.toBeNull();
+
+    trigger?.click();
+    await TestBed.inject(ApplicationRef).whenStable();
+
+    const items = Array.from(document.body.querySelectorAll('[role="menuitemradio"]'));
+
+    expect(items.map((item) => item.textContent?.trim())).toEqual(['English', 'Polski']);
+    expect(items.map((item) => item.getAttribute('aria-checked'))).toEqual(['true', 'false']);
   });
 
   it('keeps returnUrl on the create-account link', async () => {

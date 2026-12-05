@@ -11,6 +11,7 @@ import { FormField, FormRoot, email, form, required } from '@angular/forms/signa
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
+import { MatMenuTrigger } from '@angular/material/menu';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { safeReturnUrl } from '../../../core/auth/safe-return-url';
@@ -22,7 +23,9 @@ import {
   Alert,
   ErrorReference,
   FieldErrors,
+  Flag,
   FormSubmitState,
+  LanguageMenu,
   PageCard,
   SubmitButton,
   provideFormFieldDefaults,
@@ -50,16 +53,20 @@ interface LoginModel {
     MatButtonModule,
     MatFormFieldModule,
     MatInputModule,
+    MatMenuTrigger,
     RouterLink,
     TranslatePipe,
     Alert,
     ErrorReference,
     FieldErrors,
+    Flag,
+    LanguageMenu,
     PageCard,
     SubmitButton,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './login-page.html',
+  styleUrl: './login-page.scss',
 })
 export class LoginPage {
   private readonly session = inject(SessionService);

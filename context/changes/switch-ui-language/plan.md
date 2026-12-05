@@ -351,29 +351,29 @@ No data migration. Users with nothing stored keep English. Ship the API and SPA 
 
 #### Automated
 
-- [x] 2.1 Date pipe, login page and map view specs pass with the new `pl` cases
-- [x] 2.2 Production build succeeds with Polish locale data
-- [x] 2.3 Parity spec still passes with the new `map.zoom.*` keys
+- [x] 2.1 Date pipe, login page and map view specs pass with the new `pl` cases — 0c93f68
+- [x] 2.2 Production build succeeds with Polish locale data — 0c93f68
+- [x] 2.3 Parity spec still passes with the new `map.zoom.*` keys — 0c93f68
 
 #### Manual
 
-- [x] 2.4 With `pl` stored, sighting detail, messages and admin user pages show Polish month names; English output is unchanged with `en`
-- [x] 2.5 The ban dialog's datepicker shows Polish month and day names
-- [x] 2.6 The map zoom buttons show Polish titles on hover
+- [x] 2.4 With `pl` stored, sighting detail, messages and admin user pages show Polish month names; English output is unchanged with `en` — 0c93f68
+- [x] 2.5 The ban dialog's datepicker shows Polish month and day names — 0c93f68
+- [x] 2.6 The map zoom buttons show Polish titles on hover — 0c93f68
 
 ### Phase 3: Language switcher
 
 #### Automated
 
-- [ ] 3.1 Switcher, flag, language menu, auth page and app specs pass
-- [ ] 3.2 Parity and label-coverage specs pass with the new `language.*` keys
-- [ ] 3.3 Production build succeeds
+- [x] 3.1 Switcher, flag, language menu, auth page and app specs pass
+- [x] 3.2 Parity and label-coverage specs pass with the new `language.*` keys
+- [x] 3.3 Production build succeeds
 
 #### Manual
 
-- [ ] 3.4 On `/login` and `/register`, the flag dropdown sits next to the bottom link, switching reloads the page in the chosen language, and the choice survives closing and reopening the browser
-- [ ] 3.5 In the account menu, hovering the language item opens the submenu, the Right arrow key opens it from the keyboard, and switching reloads in the chosen language
-- [ ] 3.6 Flags render correctly on Windows and at 375 px; Polish labels do not break the header, the auth actions row or the nearby-map toolbar at 375 px
+- [x] 3.4 On `/login` and `/register`, the flag dropdown sits next to the bottom link, switching reloads the page in the chosen language, and the choice survives closing and reopening the browser
+- [x] 3.5 In the account menu, hovering the language item opens the submenu, the Right arrow key opens it from the keyboard, and switching reloads in the chosen language
+- [x] 3.6 Flags render correctly on Windows and at 375 px; Polish labels do not break the header, the auth actions row or the nearby-map toolbar at 375 px
 
 ### Phase 4: E2E coverage
 

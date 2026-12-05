@@ -33,10 +33,23 @@
     </mat-form-field>
     <app-submit-button [busy]="busy()">{{ 'auth.login.submit' | translate }}</app-submit-button>
   </form>
-  <div actions class="pw-cluster pw-text-small">
-    <span class="pw-text-muted">{{ 'auth.login.noAccount' | translate }}</span>
-    <a mat-button routerLink="/register" queryParamsHandling="preserve">
-      {{ 'auth.login.createAccount' | translate }}
-    </a>
+  <div actions class="pw-cluster pw-text-small auth-actions">
+    <span class="pw-cluster">
+      <span class="pw-text-muted">{{ 'auth.login.noAccount' | translate }}</span>
+      <a mat-button routerLink="/register" queryParamsHandling="preserve">
+        {{ 'auth.login.createAccount' | translate }}
+      </a>
+    </span>
+    <button
+      mat-button
+      type="button"
+      class="auth-actions__language"
+      [matMenuTriggerFor]="languageMenu.menu()"
+    >
+      <app-flag class="auth-actions__flag" [culture]="languageMenu.current().culture" />
+      <span class="pw-visually-hidden">{{ 'language.label' | translate }}</span>
+      {{ languageMenu.current().name }}
+    </button>
+    <app-language-menu #languageMenu="appLanguageMenu" />
   </div>
 </app-page-card>

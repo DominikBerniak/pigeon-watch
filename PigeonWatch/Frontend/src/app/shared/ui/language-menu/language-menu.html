@@ -1,0 +1,20 @@
+<mat-menu>
+  @for (language of languages(); track language.culture) {
+    @let isCurrent = language.culture === current().culture;
+    <button
+      mat-menu-item
+      type="button"
+      role="menuitemradio"
+      class="language-menu__item"
+      [attr.lang]="language.culture"
+      [attr.aria-checked]="isCurrent"
+      [disabled]="isCurrent"
+      (click)="select(language.culture)"
+    >
+      <span class="language-menu__option">
+        <app-flag [culture]="language.culture" />
+        {{ language.name }}
+      </span>
+    </button>
+  }
+</mat-menu>
