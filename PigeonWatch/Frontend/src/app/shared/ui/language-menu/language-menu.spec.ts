@@ -1,4 +1,4 @@
-import { ApplicationRef, Component, signal } from '@angular/core';
+import { ApplicationRef, Component, LOCALE_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { MatMenuTrigger } from '@angular/material/menu';
 import { SUPPORTED_CULTURES } from '../../../core/resources/culture-store';
@@ -16,21 +16,25 @@ import { LanguageMenu } from './language-menu';
 class LanguageMenuHost {}
 
 describe('LanguageMenu', () => {
-  const culture = signal('en');
   let switchTo: ReturnType<typeof vi.fn<(culture: string) => void>>;
 
   beforeEach(() => {
-    culture.set('en');
     switchTo = vi.fn<(culture: string) => void>();
     TestBed.configureTestingModule({
       providers: [
         { provide: SUPPORTED_CULTURES, useValue: ['en', 'pl'] },
+        { provide: LOCALE_ID, useValue: 'en' },
         {
           provide: ResourceService,
           useValue: {
-            culture: culture.asReadonly(),
             translate: (key: string) =>
-              ({ 'language.names.en': 'English', 'language.names.pl': 'Polski' })[key] ?? key,
+              (
+                {
+                  'language.label': 'Language',
+                  'language.names.en': 'English',
+                  'language.names.pl': 'Polski',
+                } as Record<string, string>
+              )[key] ?? key,
           },
         },
         { provide: CultureSwitcher, useValue: { switchTo } },
@@ -56,20 +60,27 @@ describe('LanguageMenu', () => {
     expect(items.map((item) => item.getAttribute('lang'))).toEqual(['en', 'pl']);
   });
 
+  it('names the menu panel', async () => {
+    await open();
+
+    expect(document.body.querySelector('[role="menu"]')?.getAttribute('aria-label')).toBe('Language');
+  });
+
   it('marks the current language as checked', async () => {
-    culture.set('pl');
+    TestBed.overrideProvider(LOCALE_ID, { useValue: 'pl' });
 
     const items = await open();
 
     expect(items.map((item) => item.getAttribute('aria-checked'))).toEqual(['false', 'true']);
   });
 
-  it('disables the current language so it cannot be picked again', async () => {
-    culture.set('pl');
+  it('marks the current language disabled but keeps it reachable from the keyboard', async () => {
+    TestBed.overrideProvider(LOCALE_ID, { useValue: 'pl' });
 
     const items = await open();
 
-    expect(items.map((item) => (item as HTMLButtonElement).disabled)).toEqual([false, true]);
+    expect(items.map((item) => item.getAttribute('aria-disabled'))).toEqual([null, 'true']);
+    expect(items.map((item) => item.getAttribute('tabindex'))).toEqual(['0', '0']);
 
     items[1].click();
 
@@ -85,7 +96,7 @@ describe('LanguageMenu', () => {
   });
 
   it('exposes the current language for a trigger', () => {
-    culture.set('pl');
+    TestBed.overrideProvider(LOCALE_ID, { useValue: 'pl' });
     const fixture = TestBed.createComponent(LanguageMenu);
 
     expect(fixture.componentInstance.current()).toEqual({ culture: 'pl', name: 'Polski' });

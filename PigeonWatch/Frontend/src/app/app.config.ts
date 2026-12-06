@@ -2,6 +2,7 @@ import {
   ApplicationConfig,
   ErrorHandler,
   LOCALE_ID,
+  Provider,
   inject,
   provideAppInitializer,
   provideBrowserGlobalErrorListeners,
@@ -18,12 +19,19 @@ import { CultureStore } from './core/resources/culture-store';
 import { ResourceService } from './core/resources/resource.service';
 import { warmupInterceptor } from './core/warmup/warmup.interceptor';
 
-registerLocaleData(localePl);
+export const cultureLocaleData: Readonly<Record<string, unknown[]>> = { pl: localePl };
+
+for (const data of Object.values(cultureLocaleData)) registerLocaleData(data);
+
+export const localeIdProvider: Provider = {
+  provide: LOCALE_ID,
+  useFactory: () => inject(CultureStore).selected(),
+};
 
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
-    { provide: LOCALE_ID, useFactory: () => inject(CultureStore).selected() },
+    localeIdProvider,
     { provide: ErrorHandler, useClass: AppErrorHandler },
     provideRouter(routes, withNavigationErrorHandler(reportNavigationError)),
     provideHttpClient(withInterceptors([authInterceptor, warmupInterceptor])),

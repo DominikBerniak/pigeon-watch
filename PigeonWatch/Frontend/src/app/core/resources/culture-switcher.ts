@@ -1,7 +1,6 @@
 import { DOCUMENT } from '@angular/common';
-import { Injectable, InjectionToken, inject } from '@angular/core';
+import { Injectable, InjectionToken, LOCALE_ID, inject } from '@angular/core';
 import { CultureStore, SUPPORTED_CULTURES } from './culture-store';
-import { ResourceService } from './resource.service';
 
 export const PAGE_RELOAD = new InjectionToken<() => void>('PAGE_RELOAD', {
   providedIn: 'root',
@@ -14,13 +13,13 @@ export const PAGE_RELOAD = new InjectionToken<() => void>('PAGE_RELOAD', {
 
 @Injectable({ providedIn: 'root' })
 export class CultureSwitcher {
-  private readonly resources = inject(ResourceService);
+  private readonly locale = inject(LOCALE_ID);
   private readonly cultureStore = inject(CultureStore);
   private readonly supportedCultures = inject(SUPPORTED_CULTURES);
   private readonly reload = inject(PAGE_RELOAD);
 
   switchTo(culture: string): void {
-    if (culture === this.resources.culture()) return;
+    if (culture === this.locale) return;
 
     if (!this.supportedCultures.includes(culture)) return;
 

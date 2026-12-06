@@ -1,29 +1,29 @@
-import { signal } from '@angular/core';
+import { LOCALE_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ErrorReportingService } from '../error-reporting/error-reporting.service';
 import { SUPPORTED_CULTURES, cultureStorageKey } from './culture-store';
 import { CultureSwitcher, PAGE_RELOAD } from './culture-switcher';
-import { ResourceService } from './resource.service';
 
 describe('CultureSwitcher', () => {
-  const culture = signal('en');
   let reload: ReturnType<typeof vi.fn<() => void>>;
   let report: ReturnType<typeof vi.fn>;
   let switcher: CultureSwitcher;
 
-  beforeEach(() => {
-    culture.set('en');
-    reload = vi.fn<() => void>();
-    report = vi.fn();
+  function setUp(locale: string): void {
     TestBed.configureTestingModule({
       providers: [
         { provide: SUPPORTED_CULTURES, useValue: ['en', 'pl'] },
-        { provide: ResourceService, useValue: { culture: culture.asReadonly() } },
+        { provide: LOCALE_ID, useValue: locale },
         { provide: ErrorReportingService, useValue: { report } },
         { provide: PAGE_RELOAD, useValue: reload },
       ],
     });
     switcher = TestBed.inject(CultureSwitcher);
+  }
+
+  beforeEach(() => {
+    reload = vi.fn<() => void>();
+    report = vi.fn();
   });
 
   afterEach(() => {
@@ -32,6 +32,8 @@ describe('CultureSwitcher', () => {
   });
 
   it('saves the chosen culture and reloads the page', () => {
+    setUp('en');
+
     switcher.switchTo('pl');
 
     expect(localStorage.getItem(cultureStorageKey)).toBe('pl');
@@ -39,7 +41,7 @@ describe('CultureSwitcher', () => {
   });
 
   it('does nothing when the culture is already in use', () => {
-    culture.set('pl');
+    setUp('pl');
 
     switcher.switchTo('pl');
 
@@ -47,7 +49,29 @@ describe('CultureSwitcher', () => {
     expect(reload).not.toHaveBeenCalled();
   });
 
+  it('switches back to English when the page runs in Polish, even if the labels fell back to English', () => {
+    localStorage.setItem(cultureStorageKey, 'pl');
+    setUp('pl');
+
+    switcher.switchTo('en');
+
+    expect(localStorage.getItem(cultureStorageKey)).toBe('en');
+    expect(reload).toHaveBeenCalledOnce();
+  });
+
+  it('reloads into the chosen culture when another tab already stored it', () => {
+    localStorage.setItem(cultureStorageKey, 'pl');
+    setUp('en');
+
+    switcher.switchTo('pl');
+
+    expect(localStorage.getItem(cultureStorageKey)).toBe('pl');
+    expect(reload).toHaveBeenCalledOnce();
+  });
+
   it('ignores a culture that is not supported', () => {
+    setUp('en');
+
     switcher.switchTo('de');
 
     expect(localStorage.getItem(cultureStorageKey)).toBeNull();
@@ -59,6 +83,7 @@ describe('CultureSwitcher', () => {
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
       throw failure;
     });
+    setUp('en');
 
     switcher.switchTo('pl');
 

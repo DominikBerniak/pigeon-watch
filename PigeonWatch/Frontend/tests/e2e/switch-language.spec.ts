@@ -1,10 +1,16 @@
 import { test, expect, type Page } from '@playwright/test';
-import { emptyStorageState, nearbyGeolocation } from './helpers/session';
-import { apiResponse } from './helpers/sightings';
+import { emptyStorageState, logIn, nearbyGeolocation, type LoginLabels } from './helpers/session';
 
 test.use({ ...nearbyGeolocation, storageState: emptyStorageState });
 
 const cultureStorageKey = 'pigeonwatch.culture';
+
+const polishLoginLabels: LoginLabels = {
+  email: 'E-mail',
+  password: 'Hasło',
+  submit: 'Zaloguj się',
+  rejected: /Nieprawidłowy e-mail lub hasło\.|Zbyt wiele nieudanych prób\./,
+};
 
 const storedCulture = (page: Page): Promise<string | null> =>
   page.evaluate((key) => localStorage.getItem(key), cultureStorageKey);
@@ -45,16 +51,7 @@ test('a guest switches the login page to Polish, the choice survives a fresh vis
   await expect(page.locator('html')).toHaveAttribute('lang', 'pl');
   expect(await storedCulture(page)).toBe('pl');
 
-  await page.getByLabel('E-mail').fill(email);
-  await page.getByLabel('Hasło', { exact: true }).fill(password);
-
-  const login = apiResponse(page, 'POST', /\/auth\/login$/);
-  await page.getByRole('button', { name: 'Zaloguj się' }).click();
-
-  expect(
-    (await login).status(),
-    'Check E2E_USERNAME and E2E_PASSWORD; after 5 failed logins the account is locked for 5 minutes.',
-  ).toBe(200);
+  await logIn(page, email, password, 'E2E_USERNAME and E2E_PASSWORD', polishLoginLabels);
 
   const polishAccountMenu = page.getByRole('button', { name: /^Menu konta: / });
 

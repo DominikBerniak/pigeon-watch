@@ -1,4 +1,4 @@
-<mat-menu>
+<mat-menu [aria-label]="label()">
   @for (language of languages(); track language.culture) {
     @let isCurrent = language.culture === current().culture;
     <button
@@ -9,6 +9,7 @@
       [attr.lang]="language.culture"
       [attr.aria-checked]="isCurrent"
       [disabled]="isCurrent"
+      disabledInteractive
       (click)="select(language.culture)"
     >
       <span class="language-menu__option">

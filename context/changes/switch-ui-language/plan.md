@@ -238,6 +238,8 @@ Add the save-and-reload switch, the flag visuals and the two entry points: a dro
 
 **Contract**: A `mat-menu-item` with `[matMenuTriggerFor]` pointing at the shared language menu, labelled `language.label` with the current flag, placed before Log out. App spec asserts the item exists for a logged-in user and opens the language list.
 
+**Addendum (impl-review F4, 2026-12-06)**: Implemented without the flag. The item reads `language.label` as plain text, because the other account-menu items carry no icons. The flags appear in the submenu items, and `app.spec.ts` pins the absence.
+
 ### Success Criteria:
 
 #### Automated Verification:
