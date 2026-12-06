@@ -3,7 +3,7 @@ project: PigeonWatch
 version: 1
 status: draft
 created: 2026-10-03
-updated: 2026-12-05
+updated: 2026-12-06
 prd_version: 2
 main_goal: speed
 top_blocker: decisions
@@ -53,7 +53,7 @@ Active members of the city pigeon/bird rescue community coordinate sightings of 
 | S-09 | edit-own-sighting-with-lock | edit their own sighting, with a fixed location and the description locked once others engage | S-07, S-08 | FR-006                    | done |
 | S-10 | admin-remove-sightings      | (as admin) remove sightings                                                 | S-03          | FR-017                         | done        |
 | S-11 | admin-moderate-users        | (as admin) message, warn or ban users                                       | S-08, S-10    | FR-018                         | done        |
-| S-12 | switch-ui-language          | switch the UI language between English and Polish, remembered in the browser | S-01         | FR-021                         | in-progress |
+| S-12 | switch-ui-language          | switch the UI language between English and Polish, remembered in the browser | S-01         | FR-021                         | done        |
 
 ## Streams
 
@@ -245,7 +245,7 @@ Foundations below assume these are present and do NOT re-scaffold them.
   - Is the language switcher available before login (on the login and register pages) or only for logged-in users? — Owner: user. Block: no.
   - Does S-12 translate every label existing at that point, and must each later slice add Polish values for its own keys? — Owner: user. Block: no.
 - **Risk:** Mostly content work (`UiLabels.pl.resx` plus a switcher calling `CultureStore.save`); the longer it waits, the more keys need translating at once.
-- **Status:** in-progress
+- **Status:** done
 
 ## Backlog Handoff
 
@@ -304,3 +304,4 @@ Foundations below assume these are present and do NOT re-scaffold them.
 - **S-09: user can edit their own sighting (name, description, behaviour, criticality, photo) and change its status along the strict workflow; the location never changes after creation, and the description locks while another user has a visible comment or any message thread exists.** — Archived 2026-11-15 → `context/archive/2026-11-09-edit-own-sighting-with-lock/`. Lesson: —.
 - **S-10: as the admin, user can remove a sighting from the map and lists.** — Archived 2026-11-30 → `context/archive/2026-11-17-admin-remove-sightings/`. Lesson: —.
 - **S-11: as the admin, user can message, warn or ban another user.** — Archived 2026-12-05 → `context/archive/2026-12-01-admin-moderate-users/`. Lesson: —.
+- **S-12: user can switch the UI language between English and Polish; the choice is stored in the browser (`localStorage`, key `pigeonwatch.culture`) and applied on every later visit, falling back to English when nothing is stored.** — Archived 2026-12-06 → `context/archive/2026-12-05-switch-ui-language/`. Lesson: —.
