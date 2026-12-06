@@ -19,3 +19,5 @@ context/deployment/*.local.md
 .playwright-cli/
 # Angular CLI cache (created when hooks run ng from the repo root)
 /.angular/
+# 10xDevs course skills: not for public distribution (issue #40); kept locally, untracked
+/.claude/skills/10x-*/
