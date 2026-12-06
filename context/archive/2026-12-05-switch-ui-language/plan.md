@@ -337,54 +337,54 @@ No data migration. Users with nothing stored keep English. Ship the API and SPA 
 
 #### Automated
 
-- [x] 1.1 API unit tests pass, including the new Polish test and the updated unsupported-culture cases — e45d7e4
-- [x] 1.2 API builds with no style violations — e45d7e4
-- [x] 1.3 Integration tests still pass — e45d7e4
-- [x] 1.4 The generator emits `ui-labels.pl.json` and `supportedCultures` lists `en` and `pl` — e45d7e4
-- [x] 1.5 The parity spec fails when a Polish key or placeholder is removed locally, and passes with the full file — e45d7e4
-- [x] 1.6 SPA tests pass — e45d7e4
+- [x] 1.1 API unit tests pass, including the new Polish test and the updated unsupported-culture cases — 3e77ae5
+- [x] 1.2 API builds with no style violations — 3e77ae5
+- [x] 1.3 Integration tests still pass — 3e77ae5
+- [x] 1.4 The generator emits `ui-labels.pl.json` and `supportedCultures` lists `en` and `pl` — 3e77ae5
+- [x] 1.5 The parity spec fails when a Polish key or placeholder is removed locally, and passes with the full file — 3e77ae5
+- [x] 1.6 SPA tests pass — 3e77ae5
 
 #### Manual
 
-- [x] 1.7 A Polish speaker reviews the Polish values for meaning, tone and neutral count wording — e45d7e4
-- [x] 1.8 With `pigeonwatch.culture` set to `pl` in devtools, the app renders in Polish after a reload and `GET /resources/pl` answers `culture: "pl"` — e45d7e4
+- [x] 1.7 A Polish speaker reviews the Polish values for meaning, tone and neutral count wording — 3e77ae5
+- [x] 1.8 With `pigeonwatch.culture` set to `pl` in devtools, the app renders in Polish after a reload and `GET /resources/pl` answers `culture: "pl"` — 3e77ae5
 
 ### Phase 2: Culture-aware formatting
 
 #### Automated
 
-- [x] 2.1 Date pipe, login page and map view specs pass with the new `pl` cases — 0c93f68
-- [x] 2.2 Production build succeeds with Polish locale data — 0c93f68
-- [x] 2.3 Parity spec still passes with the new `map.zoom.*` keys — 0c93f68
+- [x] 2.1 Date pipe, login page and map view specs pass with the new `pl` cases — 3e77ae5
+- [x] 2.2 Production build succeeds with Polish locale data — 3e77ae5
+- [x] 2.3 Parity spec still passes with the new `map.zoom.*` keys — 3e77ae5
 
 #### Manual
 
-- [x] 2.4 With `pl` stored, sighting detail, messages and admin user pages show Polish month names; English output is unchanged with `en` — 0c93f68
-- [x] 2.5 The ban dialog's datepicker shows Polish month and day names — 0c93f68
-- [x] 2.6 The map zoom buttons show Polish titles on hover — 0c93f68
+- [x] 2.4 With `pl` stored, sighting detail, messages and admin user pages show Polish month names; English output is unchanged with `en` — 3e77ae5
+- [x] 2.5 The ban dialog's datepicker shows Polish month and day names — 3e77ae5
+- [x] 2.6 The map zoom buttons show Polish titles on hover — 3e77ae5
 
 ### Phase 3: Language switcher
 
 #### Automated
 
-- [x] 3.1 Switcher, flag, language menu, auth page and app specs pass — 89c3fe5
-- [x] 3.2 Parity and label-coverage specs pass with the new `language.*` keys — 89c3fe5
-- [x] 3.3 Production build succeeds — 89c3fe5
+- [x] 3.1 Switcher, flag, language menu, auth page and app specs pass — 3e77ae5
+- [x] 3.2 Parity and label-coverage specs pass with the new `language.*` keys — 3e77ae5
+- [x] 3.3 Production build succeeds — 3e77ae5
 
 #### Manual
 
-- [x] 3.4 On `/login` and `/register`, the flag dropdown sits next to the bottom link, switching reloads the page in the chosen language, and the choice survives closing and reopening the browser — 89c3fe5
-- [x] 3.5 In the account menu, hovering the language item opens the submenu, the Right arrow key opens it from the keyboard, and switching reloads in the chosen language — 89c3fe5
-- [x] 3.6 Flags render correctly on Windows and at 375 px; Polish labels do not break the header, the auth actions row or the nearby-map toolbar at 375 px — 89c3fe5
+- [x] 3.4 On `/login` and `/register`, the flag dropdown sits next to the bottom link, switching reloads the page in the chosen language, and the choice survives closing and reopening the browser — 3e77ae5
+- [x] 3.5 In the account menu, hovering the language item opens the submenu, the Right arrow key opens it from the keyboard, and switching reloads in the chosen language — 3e77ae5
+- [x] 3.6 Flags render correctly on Windows and at 375 px; Polish labels do not break the header, the auth actions row or the nearby-map toolbar at 375 px — 3e77ae5
 
 ### Phase 4: E2E coverage
 
 #### Automated
 
-- [x] 4.1 The new spec passes against the local API and SPA — c087119
-- [x] 4.2 The full E2E suite still passes in English — c087119
-- [x] 4.3 SPA tests pass — c087119
+- [x] 4.1 The new spec passes against the local API and SPA — 3e77ae5
+- [x] 4.2 The full E2E suite still passes in English — 3e77ae5
+- [x] 4.3 SPA tests pass — 3e77ae5
 
 #### Manual
 
-- [x] 4.4 The trace of the new spec shows the reload after each switch and no console errors — c087119
+- [x] 4.4 The trace of the new spec shows the reload after each switch and no console errors — 3e77ae5

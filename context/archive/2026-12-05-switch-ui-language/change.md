@@ -1,10 +1,10 @@
 ---
 change_id: switch-ui-language
 title: Switch ui language
-status: impl_reviewed
+status: archived
 created: 2026-12-05
 updated: 2026-12-06
-archived_at: null
+archived_at: 2026-12-06T12:10:21Z
 ---
 
 ## Notes
