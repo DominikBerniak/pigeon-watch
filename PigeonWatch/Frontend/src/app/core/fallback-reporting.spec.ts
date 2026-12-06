@@ -12,6 +12,7 @@ import { ResourceService } from './resources/resource.service';
 const reportUrl = `${environment.apiUrl}/client-errors`;
 const tokenValue = 'refresh-secret-value';
 const mutableSnapshots = snapshots as Record<string, () => Promise<Record<string, string>>>;
+const originalPlSnapshot = mutableSnapshots['pl'];
 
 describe('fallback reporting', () => {
   let httpMock: HttpTestingController;
@@ -42,7 +43,7 @@ describe('fallback reporting', () => {
   afterEach(() => {
     vi.restoreAllMocks();
     localStorage.clear();
-    delete mutableSnapshots['pl'];
+    mutableSnapshots['pl'] = originalPlSnapshot;
   });
 
   it('reports a failed labels load as a fallback and keeps the snapshot', async () => {

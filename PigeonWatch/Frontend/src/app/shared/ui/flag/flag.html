@@ -1,0 +1,29 @@
+@switch (culture()) {
+  @case ('pl') {
+    <svg
+      class="flag__image"
+      viewBox="0 0 3 2"
+      preserveAspectRatio="none"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <rect class="flag__fill-white" width="3" height="1" />
+      <rect class="flag__fill-red-pl" y="1" width="3" height="1" />
+    </svg>
+  }
+  @default {
+    <svg
+      class="flag__image"
+      viewBox="0 0 60 30"
+      preserveAspectRatio="none"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <rect class="flag__fill-blue-gb" width="60" height="30" />
+      <path class="flag__stroke-white" d="M0 0 60 30M60 0 0 30" stroke-width="6" />
+      <path class="flag__stroke-red-gb" d="M0 0 60 30M60 0 0 30" stroke-width="2" />
+      <path class="flag__stroke-white" d="M30 0v30M0 15h60" stroke-width="10" />
+      <path class="flag__stroke-red-gb" d="M30 0v30M0 15h60" stroke-width="6" />
+    </svg>
+  }
+}

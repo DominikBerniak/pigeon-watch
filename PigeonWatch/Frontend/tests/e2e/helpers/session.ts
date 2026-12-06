@@ -32,26 +32,39 @@ export const register = async (
   await expect(page.getByRole('banner').getByRole('button')).toBeVisible();
 };
 
-const loginRejectedText = /Invalid email or password\.|Too many failed attempts\./;
+export interface LoginLabels {
+  email: string;
+  password: string;
+  submit: string;
+  rejected: RegExp;
+}
+
+export const englishLoginLabels: LoginLabels = {
+  email: 'Email',
+  password: 'Password',
+  submit: 'Log in',
+  rejected: /Invalid email or password\.|Too many failed attempts\./,
+};
 
 export const logIn = async (
   page: Page,
   email: string,
   password: string,
   credentialVariables: string,
+  labels: LoginLabels = englishLoginLabels,
 ): Promise<void> => {
-  const rejectedAlert = page.getByRole('alert').filter({ hasText: loginRejectedText });
+  const rejectedAlert = page.getByRole('alert').filter({ hasText: labels.rejected });
   const attempt: { rejection: string | null } = { rejection: null };
 
   await page.goto('/login');
   await expect(async () => {
     if (attempt.rejection !== null) return;
 
-    await page.getByLabel('Email').fill('');
-    await page.getByLabel('Email').fill(email);
-    await page.getByLabel('Password', { exact: true }).fill('');
-    await page.getByLabel('Password', { exact: true }).fill(password);
-    await page.getByRole('button', { name: 'Log in' }).click();
+    await page.getByLabel(labels.email).fill('');
+    await page.getByLabel(labels.email).fill(email);
+    await page.getByLabel(labels.password, { exact: true }).fill('');
+    await page.getByLabel(labels.password, { exact: true }).fill(password);
+    await page.getByRole('button', { name: labels.submit }).click();
     await expect(async () => {
       if (await rejectedAlert.isVisible()) {
         attempt.rejection = (await rejectedAlert.innerText()).trim();

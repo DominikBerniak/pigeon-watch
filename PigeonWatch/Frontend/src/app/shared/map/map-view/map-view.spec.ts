@@ -3,6 +3,7 @@ import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { from, throwError } from 'rxjs';
 import { GeoPoint } from '../../../core/geolocation/geo-point';
+import { CultureStore } from '../../../core/resources/culture-store';
 import { MapMarker } from '../map-marker';
 import { LEAFLET_LOADER, MapView, leafletStylesheetHref } from './map-view';
 
@@ -123,6 +124,47 @@ describe('MapView', () => {
     );
     expect(root.querySelector('.leaflet-control-attribution a')?.textContent).toBe(
       '© OpenStreetMap contributors',
+    );
+  });
+
+  it('shows one zoom control in the top-left corner with translated titles', async () => {
+    const root = await render();
+    const zoomIn = root.querySelector('.leaflet-top.leaflet-left a.leaflet-control-zoom-in');
+    const zoomOut = root.querySelector('.leaflet-top.leaflet-left a.leaflet-control-zoom-out');
+
+    expect(root.querySelectorAll('.leaflet-control-zoom')).toHaveLength(1);
+    expect(zoomIn?.getAttribute('title')).toBe('Zoom in');
+    expect(zoomIn?.getAttribute('aria-label')).toBe('Zoom in');
+    expect(zoomOut?.getAttribute('title')).toBe('Zoom out');
+    expect(zoomOut?.getAttribute('aria-label')).toBe('Zoom out');
+  });
+
+  it('shows Polish zoom titles when the stored culture is Polish', async () => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: CultureStore, useValue: { selected: () => 'pl' } },
+      ],
+    });
+    fixture = TestBed.createComponent(MapView);
+    fixture.componentRef.setInput('label', 'Mapa zgłoszeń');
+    fixture.componentRef.setInput('center', centre);
+    fixture.componentRef.setInput('zoom', 6);
+    await fixture.whenStable();
+
+    const root = fixture.nativeElement as HTMLElement;
+
+    await vi.waitFor(() =>
+      expect(root.querySelector('a.leaflet-control-zoom-in')?.getAttribute('title')).toBe(
+        'Powiększ',
+      ),
+    );
+    expect(root.querySelector('a.leaflet-control-zoom-out')?.getAttribute('title')).toBe(
+      'Pomniejsz',
+    );
+    expect(root.querySelectorAll('.leaflet-top.leaflet-left .leaflet-control-zoom')).toHaveLength(
+      1,
     );
   });
 

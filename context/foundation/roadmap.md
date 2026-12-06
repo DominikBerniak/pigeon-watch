@@ -53,7 +53,7 @@ Active members of the city pigeon/bird rescue community coordinate sightings of 
 | S-09 | edit-own-sighting-with-lock | edit their own sighting, with a fixed location and the description locked once others engage | S-07, S-08 | FR-006                    | done |
 | S-10 | admin-remove-sightings      | (as admin) remove sightings                                                 | S-03          | FR-017                         | done        |
 | S-11 | admin-moderate-users        | (as admin) message, warn or ban users                                       | S-08, S-10    | FR-018                         | done        |
-| S-12 | switch-ui-language          | switch the UI language between English and Polish, remembered in the browser | S-01         | FR-021                         | proposed |
+| S-12 | switch-ui-language          | switch the UI language between English and Polish, remembered in the browser | S-01         | FR-021                         | in-progress |
 
 ## Streams
 
@@ -245,7 +245,7 @@ Foundations below assume these are present and do NOT re-scaffold them.
   - Is the language switcher available before login (on the login and register pages) or only for logged-in users? — Owner: user. Block: no.
   - Does S-12 translate every label existing at that point, and must each later slice add Polish values for its own keys? — Owner: user. Block: no.
 - **Risk:** Mostly content work (`UiLabels.pl.resx` plus a switcher calling `CultureStore.save`); the longer it waits, the more keys need translating at once.
-- **Status:** proposed
+- **Status:** in-progress
 
 ## Backlog Handoff
 

@@ -24,11 +24,15 @@ export class CultureStore {
     return this.supportedCultures.includes(culture) ? culture : defaultCulture;
   }
 
-  save(culture: string): void {
+  save(culture: string): boolean {
     try {
       localStorage.setItem(cultureStorageKey, culture);
+
+      return true;
     } catch (error) {
       this.reportStorage(error);
+
+      return false;
     }
   }
 

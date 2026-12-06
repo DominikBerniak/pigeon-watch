@@ -84,10 +84,15 @@ export class MapView {
   private readonly attribution = computed(() =>
     attributionHtml(this.resources.translate('map.attribution')),
   );
+  private readonly zoomTitles = computed(() => ({
+    zoomInTitle: this.resources.translate('map.zoom.in'),
+    zoomOutTitle: this.resources.translate('map.zoom.out'),
+  }));
   private readonly ready = signal(false);
   private leaflet: LeafletModule | null = null;
   private map: Leaflet.Map | null = null;
   private markerLayer: Leaflet.LayerGroup | null = null;
+  private zoomControl: Leaflet.Control.Zoom | null = null;
   private resizeObserver: ResizeObserver | null = null;
   private pinMarker: Leaflet.Marker | null = null;
   private readonly shownMarkers = new Map<string, Leaflet.Marker>();
@@ -118,6 +123,7 @@ export class MapView {
     effect(() => this.applySelection(this.selectedId()));
     effect(() => this.applyPin());
     effect(() => this.applyAttribution());
+    effect(() => this.applyZoomControl());
     this.destroyRef.onDestroy(() => {
       this.resizeObserver?.disconnect();
       this.map?.remove();
@@ -157,6 +163,7 @@ export class MapView {
       zoom: untracked(this.zoom),
       minZoom: mapTiles.minZoom,
       maxZoom: mapTiles.maxZoom,
+      zoomControl: false,
     });
 
     map.attributionControl.setPrefix(false);
@@ -314,6 +321,19 @@ export class MapView {
 
     control.addAttribution(attribution);
     this.shownAttribution = attribution;
+  }
+
+  private applyZoomControl(): void {
+    if (!this.ready()) return;
+
+    const titles = this.zoomTitles();
+    const leaflet = this.leaflet;
+    const map = this.map;
+
+    if (!leaflet || !map) return;
+
+    this.zoomControl?.remove();
+    this.zoomControl = leaflet.control.zoom({ ...titles, position: 'topleft' }).addTo(map);
   }
 }
 

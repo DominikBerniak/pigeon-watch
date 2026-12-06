@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { ApplicationRef, Component } from '@angular/core';
 import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
@@ -133,6 +133,25 @@ describe('RegisterPage', () => {
 
     expect(register).not.toHaveBeenCalled();
     expect(fieldError(root, fieldIndex)).toBe(message);
+  });
+
+  it('offers the language menu in the actions row beside the log-in link', async () => {
+    const root = await open();
+    const actions = root.querySelector('[actions]');
+    const trigger = actions?.querySelector<HTMLButtonElement>('button.auth-actions__language');
+
+    expect(actions?.querySelector('a[href^="/login"]')).not.toBeNull();
+    expect(trigger?.getAttribute('aria-haspopup')).toBe('menu');
+    expect(trigger?.textContent?.replace(/\s+/g, ' ').trim()).toBe('Language English');
+    expect(trigger?.querySelector('app-flag svg')).not.toBeNull();
+
+    trigger?.click();
+    await TestBed.inject(ApplicationRef).whenStable();
+
+    const items = Array.from(document.body.querySelectorAll('[role="menuitemradio"]'));
+
+    expect(items.map((item) => item.textContent?.trim())).toEqual(['English', 'Polski']);
+    expect(items.map((item) => item.getAttribute('aria-checked'))).toEqual(['true', 'false']);
   });
 
   it('registers and navigates to the safe return URL', async () => {

@@ -1,4 +1,6 @@
-import { Component } from '@angular/core';
+import { formatDate, registerLocaleData } from '@angular/common';
+import localePl from '@angular/common/locales/pl';
+import { ApplicationRef, Component, LOCALE_ID, Provider } from '@angular/core';
 import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
@@ -15,7 +17,7 @@ describe('LoginPage', () => {
   let login: ReturnType<typeof vi.fn<(email: string, password: string) => Observable<void>>>;
   let harness: RouterTestingHarness;
 
-  beforeEach(async () => {
+  async function setUp(providers: Provider[] = []): Promise<void> {
     login = vi.fn<(email: string, password: string) => Observable<void>>(() => of(undefined));
     TestBed.configureTestingModule({
       providers: [
@@ -26,9 +28,14 @@ describe('LoginPage', () => {
           { path: '**', component: BlankPage },
         ]),
         { provide: SessionService, useValue: { login } },
+        ...providers,
       ],
     });
     harness = await RouterTestingHarness.create();
+  }
+
+  beforeEach(async () => {
+    await setUp();
   });
 
   async function open(url = '/login'): Promise<HTMLElement> {
@@ -144,11 +151,9 @@ describe('LoginPage', () => {
     expect(root.querySelector('app-submit-button button')?.hasAttribute('disabled')).toBe(false);
   });
 
-  it('shows the ban end date as a medium date in the browser locale and the reason', async () => {
+  it('shows the ban end date as a medium date in the app locale and the reason', async () => {
     const bannedUntil = '2026-12-24T22:59:59Z';
-    const date = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(
-      new Date(bannedUntil),
-    );
+    const date = formatDate(new Date(bannedUntil), 'mediumDate', 'en-US');
 
     failWith(401, { detail: 'Banned', bannedUntil, reason: 'Spam in comments' });
     const root = await open();
@@ -160,6 +165,29 @@ describe('LoginPage', () => {
     expect(TestBed.inject(Router).url).toBe('/login');
   });
 
+  it('shows the ban end date with the Polish day and month order for the pl locale', async () => {
+    registerLocaleData(localePl);
+    TestBed.resetTestingModule();
+    await setUp([{ provide: LOCALE_ID, useValue: 'pl' }]);
+    const bannedUntil = new Date(2026, 11, 24, 12, 0, 0).toISOString();
+
+    failWith(401, { detail: 'Banned', bannedUntil, reason: 'Spam' });
+    const root = await open();
+
+    await submit(root);
+
+    expect(alertText(root)).toBe('Your account is banned until 24 gru 2026. Reason: Spam');
+  });
+
+  it('shows an unreadable ban end date as it came', async () => {
+    failWith(401, { detail: 'Banned', bannedUntil: 'soon', reason: 'Spam' });
+    const root = await open();
+
+    await submit(root);
+
+    expect(alertText(root)).toBe('Your account is banned until soon. Reason: Spam');
+  });
+
   it('shows a permanent ban with its reason', async () => {
     failWith(401, { detail: 'Banned', bannedUntil: null, reason: 'Abuse' });
     const root = await open();
@@ -167,6 +195,25 @@ describe('LoginPage', () => {
     await submit(root);
 
     expect(alertText(root)).toBe('Your account is banned permanently. Reason: Abuse');
+  });
+
+  it('offers the language menu in the actions row beside the create-account link', async () => {
+    const root = await open();
+    const actions = root.querySelector('[actions]');
+    const trigger = actions?.querySelector<HTMLButtonElement>('button.auth-actions__language');
+
+    expect(actions?.querySelector('a[href^="/register"]')).not.toBeNull();
+    expect(trigger?.getAttribute('aria-haspopup')).toBe('menu');
+    expect(trigger?.textContent?.replace(/\s+/g, ' ').trim()).toBe('Language English');
+    expect(trigger?.querySelector('app-flag svg')).not.toBeNull();
+
+    trigger?.click();
+    await TestBed.inject(ApplicationRef).whenStable();
+
+    const items = Array.from(document.body.querySelectorAll('[role="menuitemradio"]'));
+
+    expect(items.map((item) => item.textContent?.trim())).toEqual(['English', 'Polski']);
+    expect(items.map((item) => item.getAttribute('aria-checked'))).toEqual(['true', 'false']);
   });
 
   it('keeps returnUrl on the create-account link', async () => {

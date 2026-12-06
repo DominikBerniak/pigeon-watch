@@ -109,7 +109,7 @@ describe('App', () => {
     expect(menuItems()).toEqual([]);
   });
 
-  it('opens a menu headed by the user name, then Profile and Log out', async () => {
+  it('opens a menu headed by the user name, then Profile, Language and Log out', async () => {
     await openUserMenu();
 
     const menu = document.body.querySelector<HTMLElement>('[role="menu"]');
@@ -121,11 +121,15 @@ describe('App', () => {
     expect(name?.hasAttribute('tabindex')).toBe(false);
     expect(name?.compareDocumentPosition(items[0])).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     expect(menu?.textContent).not.toContain('jan@example.com');
-    expect(items.map((item) => item.textContent?.trim())).toEqual(['Profile', 'Log out']);
+    expect(items.map((item) => item.textContent?.trim())).toEqual([
+      'Profile',
+      'Language',
+      'Log out',
+    ]);
     expect(items[0].getAttribute('href')).toBe('/profile');
   });
 
-  it('adds Moderation between Profile and Log out for an admin', async () => {
+  it('adds Moderation between Profile and Language for an admin', async () => {
     currentUser.set({ id: '1', email: 'jan@example.com', displayName: 'Jan K', roles: ['Admin'] });
     const element = await render();
 
@@ -137,6 +141,7 @@ describe('App', () => {
     expect(items.map((item) => item.textContent?.trim())).toEqual([
       'Profile',
       'Moderation',
+      'Language',
       'Log out',
     ]);
     expect(items[1].getAttribute('href')).toBe('/admin/users');
@@ -304,9 +309,36 @@ describe('App', () => {
   it('logs out from the menu', async () => {
     await openUserMenu();
 
-    menuItems()[1].click();
+    menuItems()[2].click();
 
     expect(logout).toHaveBeenCalledOnce();
+  });
+
+  it('opens the language list as a submenu of the Language item', async () => {
+    await openUserMenu();
+
+    const item = document.body.querySelector<HTMLElement>('.app-header__language');
+
+    expect(item?.getAttribute('role')).toBe('menuitem');
+    expect(item?.getAttribute('aria-haspopup')).toBe('menu');
+    expect(item?.textContent?.trim()).toBe('Language');
+    expect(item?.querySelector('app-flag')).toBeNull();
+    expect(document.body.querySelectorAll('[role="menuitemradio"]').length).toBe(0);
+
+    item?.click();
+    await TestBed.inject(ApplicationRef).whenStable();
+
+    const languages = Array.from(document.body.querySelectorAll('[role="menuitemradio"]'));
+
+    expect(item?.getAttribute('aria-expanded')).toBe('true');
+    expect(languages.map((language) => language.textContent?.trim())).toEqual([
+      'English',
+      'Polski',
+    ]);
+    expect(languages.map((language) => language.getAttribute('aria-checked'))).toEqual([
+      'true',
+      'false',
+    ]);
   });
 
   async function renderSignedIn(): Promise<{ main: HTMLElement }> {

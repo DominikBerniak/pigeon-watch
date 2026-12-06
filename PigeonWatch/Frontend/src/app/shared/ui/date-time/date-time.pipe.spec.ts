@@ -1,10 +1,16 @@
+import { registerLocaleData } from '@angular/common';
+import localePl from '@angular/common/locales/pl';
 import { LOCALE_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { DateTimePipe } from './date-time.pipe';
+import { DateTimePipe, dateTimeFormat, dateTimeFormatFor } from './date-time.pipe';
 
 describe('DateTimePipe', () => {
   const transform = (value: string | number | Date | null | undefined) =>
     TestBed.runInInjectionContext(() => new DateTimePipe()).transform(value);
+
+  beforeAll(() => {
+    registerLocaleData(localePl);
+  });
 
   beforeEach(() => {
     TestBed.configureTestingModule({ providers: [{ provide: LOCALE_ID, useValue: 'en-US' }] });
@@ -26,5 +32,26 @@ describe('DateTimePipe', () => {
     expect(transform(null)).toBeNull();
     expect(transform(undefined)).toBeNull();
     expect(transform('')).toBeNull();
+  });
+
+  describe('in Polish', () => {
+    beforeEach(() => {
+      TestBed.configureTestingModule({ providers: [{ provide: LOCALE_ID, useValue: 'pl' }] });
+    });
+
+    it('puts the day before the abbreviated Polish month', () => {
+      expect(transform(new Date(2026, 11, 5, 14, 3, 0))).toBe('5 gru 2026, 14:03:00');
+    });
+
+    it('pads the hour before noon to two digits', () => {
+      expect(transform(new Date(2026, 2, 7, 9, 5, 3))).toBe('7 mar 2026, 09:05:03');
+    });
+  });
+
+  it('chooses the format by the language of the locale', () => {
+    expect(dateTimeFormatFor('en')).toBe(dateTimeFormat);
+    expect(dateTimeFormatFor('en-US')).toBe(dateTimeFormat);
+    expect(dateTimeFormatFor('pl')).toBe('d MMM y, HH:mm:ss');
+    expect(dateTimeFormatFor('pl-PL')).toBe('d MMM y, HH:mm:ss');
   });
 });

@@ -21,12 +21,14 @@ import { TranslatePipe } from './core/resources/translate.pipe';
 import { WarmupPanel } from './core/warmup/warmup-panel/warmup-panel';
 import { Brand } from './shared/ui/brand/brand';
 import { Icon } from './shared/ui/icon/icon';
+import { LanguageMenu } from './shared/ui/language-menu/language-menu';
 import { Tooltip } from './shared/ui/tooltip/tooltip';
 
 @Component({
   imports: [
     Brand,
     Icon,
+    LanguageMenu,
     MatButtonModule,
     MatMenu,
     MatMenuItem,

@@ -57,6 +57,15 @@
   <data name="header.profile" xml:space="preserve">
     <value>Profile</value>
   </data>
+  <data name="language.label" xml:space="preserve">
+    <value>Language</value>
+  </data>
+  <data name="language.names.en" xml:space="preserve">
+    <value>English</value>
+  </data>
+  <data name="language.names.pl" xml:space="preserve">
+    <value>Polski</value>
+  </data>
   <data name="profile.title" xml:space="preserve">
     <value>Profile</value>
   </data>
@@ -902,6 +911,12 @@
   </data>
   <data name="map.attribution" xml:space="preserve">
     <value>© OpenStreetMap contributors</value>
+  </data>
+  <data name="map.zoom.in" xml:space="preserve">
+    <value>Zoom in</value>
+  </data>
+  <data name="map.zoom.out" xml:space="preserve">
+    <value>Zoom out</value>
   </data>
   <data name="map.empty" xml:space="preserve">
     <value>No open sightings within {0} km of this area.</value>

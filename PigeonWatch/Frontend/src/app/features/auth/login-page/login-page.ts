@@ -1,8 +1,17 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { formatDate } from '@angular/common';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  LOCALE_ID,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { FormField, FormRoot, email, form, required } from '@angular/forms/signals';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
+import { MatMenuTrigger } from '@angular/material/menu';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { safeReturnUrl } from '../../../core/auth/safe-return-url';
@@ -14,7 +23,9 @@ import {
   Alert,
   ErrorReference,
   FieldErrors,
+  Flag,
   FormSubmitState,
+  LanguageMenu,
   PageCard,
   SubmitButton,
   provideFormFieldDefaults,
@@ -42,16 +53,20 @@ interface LoginModel {
     MatButtonModule,
     MatFormFieldModule,
     MatInputModule,
+    MatMenuTrigger,
     RouterLink,
     TranslatePipe,
     Alert,
     ErrorReference,
     FieldErrors,
+    Flag,
+    LanguageMenu,
     PageCard,
     SubmitButton,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './login-page.html',
+  styleUrl: './login-page.scss',
 })
 export class LoginPage {
   private readonly session = inject(SessionService);
@@ -59,6 +74,7 @@ export class LoginPage {
   private readonly router = inject(Router);
   private readonly resources = inject(ResourceService);
   private readonly reporting = inject(ErrorReportingService);
+  private readonly locale = inject(LOCALE_ID);
   private readonly returnUrl = inject(ActivatedRoute).snapshot.queryParamMap.get('returnUrl');
   private readonly navigationState = readNavigationState(this.router);
   private readonly model = signal<LoginModel>({
@@ -125,16 +141,20 @@ export class LoginPage {
 
     if (!bannedUntil) return this.resources.translate('auth.errors.bannedPermanently', reason);
 
-    return this.resources.translate('auth.errors.bannedUntil', formatBanDate(bannedUntil), reason);
+    return this.resources.translate(
+      'auth.errors.bannedUntil',
+      formatBanDate(bannedUntil, this.locale),
+      reason,
+    );
   }
 }
 
-function formatBanDate(value: string): string {
+function formatBanDate(value: string, locale: string): string {
   const date = new Date(value);
 
   if (Number.isNaN(date.getTime())) return value;
 
-  return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(date);
+  return formatDate(date, 'mediumDate', locale);
 }
 
 function readNavigationState(router: Router): LoginNavigationState | null {

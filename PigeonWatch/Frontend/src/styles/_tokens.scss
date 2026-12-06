@@ -20,6 +20,7 @@
   --pw-color-success-surface: #e4f3e9;
   --pw-color-info: #1e5a92;
   --pw-color-info-surface: #e5eef8;
+  --pw-color-selected-surface: #dbe4ff;
   --pw-color-warning: #8a4b00;
   --pw-color-warning-surface: #fff3e0;
   --pw-color-criticality-monitor: #2b8a3e;
@@ -32,6 +33,10 @@
   --pw-color-unread-badge: #c92a2a;
   --pw-color-on-unread-badge: #ffffff;
   --pw-color-unread-dot: #3b5bdb;
+  --pw-color-flag-white: #ffffff;
+  --pw-color-flag-red-gb: #c8102e;
+  --pw-color-flag-blue-gb: #012169;
+  --pw-color-flag-red-pl: #dc143c;
 
   --pw-gradient-brand: linear-gradient(135deg, #3b5bdb 0%, #8b5cf6 55%, #14b8a6 100%);
   --pw-gradient-backdrop:
@@ -113,6 +118,8 @@
   --pw-row-icon-size: 1rem;
   --pw-inline-icon-size: 1.25rem;
   --pw-header-icon-size: 1.5rem;
+  --pw-flag-width: 1.5rem;
+  --pw-flag-height: 1rem;
   --pw-unread-badge-size: 1.125rem;
   --pw-unread-badge-offset: 0.125rem;
   --pw-unread-badge-padding: 0.25rem;

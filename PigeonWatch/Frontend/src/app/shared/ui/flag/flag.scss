@@ -1,0 +1,38 @@
+:host {
+  display: inline-block;
+  flex: none;
+  width: var(--pw-flag-width);
+  height: var(--pw-flag-height);
+  overflow: hidden;
+  vertical-align: middle;
+  border-radius: var(--pw-radius-sm);
+  box-shadow: 0 0 0 var(--pw-border-width) var(--pw-color-border-subtle);
+}
+
+.flag__image {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.flag__fill-white {
+  fill: var(--pw-color-flag-white);
+}
+
+.flag__fill-red-pl {
+  fill: var(--pw-color-flag-red-pl);
+}
+
+.flag__fill-blue-gb {
+  fill: var(--pw-color-flag-blue-gb);
+}
+
+.flag__stroke-white {
+  fill: none;
+  stroke: var(--pw-color-flag-white);
+}
+
+.flag__stroke-red-gb {
+  fill: none;
+  stroke: var(--pw-color-flag-red-gb);
+}
