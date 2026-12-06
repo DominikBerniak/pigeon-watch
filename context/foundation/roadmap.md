@@ -9,7 +9,7 @@ main_goal: speed
 top_blocker: decisions
 milestone_id: rescue-coordination-mvp
 milestone_seq: 1
-milestone_status: open
+milestone_status: done
 ---
 
 # Roadmap: PigeonWatch
@@ -20,7 +20,7 @@ milestone_status: open
 
 ## Milestone
 
-**M-01: Rescue coordination MVP** — Status: open
+**M-01: Rescue coordination MVP** — Status: done
 
 - **Intent:** A logged-in rescuer can report a distressed pigeon, find sightings by location and urgency, discuss them with other members, and an admin can moderate. No dates; the milestone closes when its items are done.
 - **Source materials:** `context/foundation/prd.md` (v2)
@@ -290,6 +290,8 @@ Foundations below assume these are present and do NOT re-scaffold them.
 - **A single worldwide unranked feed** — Why parked: PRD Non-Goal; map and list are always nearby-scoped.
 
 ## Milestone History
+
+- **M-01: Rescue coordination MVP** (`rescue-coordination-mvp`) — closed 2026-12-06. A logged-in rescuer can report a distressed pigeon, find sightings by location and urgency, discuss them with other members, and an admin can moderate; F-01 and S-01 to S-12 are done.
 
 ## Done
 - **F-01: (foundation) the deployed API connects to the already-provisioned database and applies a schema migration through CI, proving a record can be stored and read in the live environment.** — Archived 2026-10-04 → `context/archive/2026-10-03-persistence-wiring-smoke/`. Lesson: —.
